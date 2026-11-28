@@ -96,8 +96,8 @@ piece's points next to its name, then the stats in a column in the game's words:
 then the substats, "LV 2 Attack +8.0%" — check them against the game's piece card line by line. A main line has its
 number at a known T (T0–T4); an old «T?» record has none. The piece's points are green from 6 — a good piece by points — and grey at 0 — its substats
 give the hero nothing (fine for a recommended weapon: the passive isn't points). A substat is coloured by the hero's points: green
-counts in full, yellow at half. Above the cards — only the set bonuses that are turned on. Armor shows the set icon
-before its name, a Legendary weapon or accessory its own picture, as in the game. An empty slot has **"Enter"**: "Rate" opens for that slot, and
+counts in full, yellow at half. Above the cards — only the set bonuses that are turned on. Armor shows its slot's picture (helmet, armor, gloves, boots), then the set icon and name; a Legendary weapon or
+accessory its own picture, as in the game. An empty slot has **"Enter"**: "Rate" opens for that slot, and
 after "Equip" the form moves to the next empty one. If the hero has at most one piece per slot, "Yes, all worn"
 replaces the entry.
 

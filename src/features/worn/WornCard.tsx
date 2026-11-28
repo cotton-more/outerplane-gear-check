@@ -16,12 +16,13 @@ export function WornCard({ ctx, p, tokens, pts, onClick, shown }: {
   ctx: Ctx; p: Piece; tokens: WornToken[]; pts: ReactNode; onClick?: () => void; shown: boolean;
 }) {
   // a Legendary weapon or accessory — its own picture, as in game (owner 2026-10-25); an Epic or an unknown item — the slot's;
-  // armor — the set's icon before its name (PieceName)
+  // armor — the slot's too (owner 2026-11-28: helmet or armor at a glance — the name says only the set), then the set's
+  // icon before its name (PieceName)
   const item = !isArmor(p.slot) && p.itemKey ? ctx.idx.ITEM[p.slot as GearKind]?.[p.itemKey] : undefined;
   const body = (
     <>
       <span className="wcard-h">
-        {isArmor(p.slot) ? null : item ? <Frame item={item} /> : <SlotIcon slot={p.slot} />}
+        {item ? <Frame item={item} /> : <SlotIcon slot={p.slot} />}
         <span className="bgear-n"><PieceName ctx={ctx} p={p} noMain /></span>
         <BtLabel p={p} />
         {pts}

@@ -171,6 +171,8 @@ html.xs .bgear-t { grid-row: 3; }
 .wcard-h .bgear-n { flex: 1; white-space: normal; }
 .wcard-h .bgear-n .pn { overflow: visible; overflow-wrap: anywhere; } /* the whole name, on two lines if needed — as in game */
 .wcard-h .frame { width: 34px; height: 34px; border-radius: 6px; }
+/* an Epic weapon or accessory, and armor (no picture of its own): the slot's picture at the frame's size — what the card is */
+.wcard-h > img, .wcard-h > .noimg, .wcard-h > .ico { width: 34px; height: 34px; }
 .wcard-h .frame > img { width: 100%; height: 100%; } /* over .bgear-row img (22 px): the grade frame and the item fill the frame */
 .wcard-st { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 8px; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
 .wst { display: contents; }
