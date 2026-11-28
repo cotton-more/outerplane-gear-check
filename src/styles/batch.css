@@ -152,3 +152,12 @@ html.wide .ig-panel .bstep-subs > span { max-width: none; }
 .vb-ig { position: absolute; top: -7px; right: -7px; min-width: 19px; height: 19px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: var(--accent); color: var(--surface); font: 700 11.5px/19px var(--font-body); text-align: center; box-shadow: 0 0 0 2px var(--surface); }
 .more-ig { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 46px; font-size: 14px; font-weight: 700; }
 .more-ig-go { margin-left: auto; color: var(--ink-3); }
+/* «Проверь в игре» above the plan (owner 2026-11-28): closed — one line with the names; open — per hero the slots the plan
+   reads, as the «Надето» cards (two in a row where they fit, as on the card) */
+.bcheck { margin: 2px 0 12px; }
+.bcheck .xp-b { display: grid; gap: 12px; container-type: inline-size; }
+.bcheck-h { display: grid; gap: 6px; min-width: 0; }
+.bcheck-n { justify-self: start; font-weight: 600; }
+.bcheck-s { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+@container (min-width: 440px) { .bcheck-s { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.bcheck-s > li { display: grid; min-width: 0; }

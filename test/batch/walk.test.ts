@@ -6,6 +6,7 @@ import type { GearStore, Piece, Worn } from '@/features/gear/model/gear';
 import { entriesOf, fitsKind, kindOf, NEW_BATCH, putItem, removeItem, restoreBatch, type Batch, type BatchEntry } from '@/features/batch/batch';
 import { inputOfPiece, planBatch, type Plan } from '@/features/batch/plan';
 import { btRange, walkOf } from '@/features/batch/walk';
+import { touchedOf } from '@/features/batch/check';
 import { gameSubs } from '@/features/gear/ui/pieceText';
 import { char, idx, mk } from '../gear/statSets';
 
@@ -171,5 +172,29 @@ describe('the walk', () => {
     // the targets are #1 and #4: each is «Caren's set-aside helmet (its substats)», found by those — not by a row and place
     const targets = steps.filter((s) => s.stage === 3).map((s) => s.stage === 3 && 'where' in s.target && 'off' in s.target.where ? [s.target.where.c.name, s.target.where.was, s.target.where.off.lit] : null);
     expect(targets).toEqual([['Caren', 'stash', inputOfPiece(weak('p1', 1)).subs], ['Caren', 'stash', inputOfPiece(weak('p4', 4)).subs]]);
+  });
+});
+
+// «Проверь в игре» (owner 2026-11-28): the heroes a plan touches and the slots its decisions read
+describe('touchedOf', () => {
+  it('owner case: Caren gets a helmet fed by a weak one — her helmet slot, once', () => {
+    const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), epicHelm()] });
+    const b = batchOf([piece(weak('w')), piece(good('g'))]);
+    expect(touchedOf(planBatch(ctx, st, entriesOf(b))).map((x) => [x.c.name, x.slots])).toEqual([['Caren', ['helmet']]]);
+  });
+  it('a worn piece fed, a reserve, a hand-made plan: heroes in the plan\'s order, slots in the game\'s order; junk touches nobody', () => {
+    const [luna, caren] = [char('Luna'), char('Caren')];
+    const x = (id: string, slot: Piece['slot'] = 'helmet') => inputOfPiece({ ...weak(id), slot });
+    const worn = { ...weak('cw'), slot: 'gloves' as const };
+    const plan = {
+      lines: [
+        { id: '1', n: 1, input: x('a', 'shoes'), fate: { kind: 'reserve', c: luna } },
+        { id: '2', n: 2, input: x('b'), fate: { kind: 'feed', to: { c: caren, piece: worn } } },
+        { id: '3', n: 3, input: x('c'), fate: { kind: 'wear', c: luna } },
+        { id: '4', n: 4, input: x('d'), fate: { kind: 'feed', to: { entry: 3 } } },
+        { id: '5', n: 5, input: x('e'), fate: { kind: 'junk' } },
+      ],
+    } as unknown as Plan;
+    expect(touchedOf(plan).map((t) => [t.c.name, t.slots])).toEqual([['Luna', ['helmet', 'shoes']], ['Caren', ['gloves']]]);
   });
 });

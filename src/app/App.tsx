@@ -22,10 +22,11 @@ import { readGearCode } from '@/features/gear/store/gearStore';
 import { decodeBackup } from '@/features/roster/backup';
 import { FindPiece } from '@/screens/find/FindPiece';
 import { ParkedList } from '@/screens/parked/ParkedList';
-import { fitsData } from '@/features/eval/form/formState';
+import { fitsData, itemInput } from '@/features/eval/form/formState';
 import { GEAR_MSG_MS, type GearMsg } from '@/features/gear/ui/gearMsg';
 import { replacedX } from '@/features/gear/model/fusion';
-import { parkedCount, type GearStore } from '@/features/gear/model/gear';
+import { parkedCount, type GearStore, type Piece } from '@/features/gear/model/gear';
+import type { Char, SlotId } from '@/game/data/types';
 import { gearBadges } from '@/features/gear/model/poolVs';
 import { poolView } from '@/features/gear/pool';
 import { useGear, type GearApi } from '@/features/gear/store/useGear';
@@ -37,7 +38,7 @@ import { countOf, promisedAll, sectionsOf, type Line } from '@/features/ingame/i
 import { IngameBody, IngameList } from '@/features/ingame/ui/IngameList';
 import { TradeSheet } from '@/features/trade/ui/TradeSheet';
 import { useBatchMode } from '@/features/batch/useBatchMode';
-import { BatchStrip } from '@/features/batch/ui/BatchStrip';
+import { BatchPaused, BatchStrip } from '@/features/batch/ui/BatchStrip';
 import { BatchMarks } from '@/features/batch/ui/BatchMarks';
 import { BatchPanel, batchTitle } from '@/features/batch/ui/BatchPanel';
 import { AskSheet } from '@/shared/ui/AskSheet';
@@ -141,7 +142,6 @@ export function App() {
   // «Партия» (features/batch, MODEL.md §8): a filter of pieces in a row, no verdict on the way, one plan; not during a tour
   // and not without a roster scope (the plan is about the player's heroes) — the saved batch waits for it
   const batch = useBatchMode({ idx, t, ctx, gear, dispatch, persist: !touring, narrow: layout.narrow, say });
-  const batchOn = batch.on && !touring && ctx.scoped;
 
   // обновление: новые данные — плашка сверху; только приложение — «Готова новая версия» в «Ещё» (app/usePwa), and it
   // switches on by itself when a reload loses nothing (owner, 2026-10-15): never in a tour; in the background — any time
@@ -173,6 +173,21 @@ export function App() {
     load: (item) => dispatch({ type: 'load', item }), toEval: () => onTab('eval'), closeVerdict: () => setVerdictOpen(false), setFormUndo,
   });
   const { hero, replace, dropReplace } = heroMode;
+  // hero mode from the card while a batch is open pauses the batch (owner 2026-11-28): the form is the hero's until the mode
+  // ends — «вернуться», ✕, or «Надеть» — then the batch is back with the piece that was half-entered for it
+  const batchOn = batch.on && !touring && ctx.scoped && !hero;
+  const batchPaused = batch.on && !touring && ctx.scoped && !!hero;
+  const heroFromCard = (c: Char, slot?: SlotId, from?: Piece, replacing?: boolean, slotOnly?: boolean) => {
+    if (batchOn) batch.hold(itemInput(s));
+    heroMode.start(c, slot, from, replacing, slotOnly);
+    if (batchOn) setFormUndo(null); // the half-entered piece waits with the batch, not in the form's «Вернуть»
+  };
+  const resumeBatch = () => { heroMode.tryOn.set(null); onTab('eval'); };
+  useEffect(() => {
+    if (hero || !batch.held) return;
+    dispatch({ type: 'load', item: batch.held });
+    batch.release();
+  }, [hero]); // eslint-disable-line react-hooks/exhaustive-deps
   // «Надеть в игре» (features/ingame): promises of «Надеть», against the player's own store (never the tour's)
   const ingame = useIngame(idx, realGear.store, !touring && !realGear.newer);
   // the verdict's same-piece guard covers a promised record too (HISTORY.md 0230 addendum); none in a tour or on the demo
@@ -207,6 +222,7 @@ export function App() {
     dropReplace, backReplace: heroMode.backReplace, formUndo, setFormUndo,
     closeVerdict: () => setVerdictOpen(false),
     fusionGate: ros.fusionGate, joinRoster: ros.joinRoster, say,
+    onEquipped: batchPaused ? resumeBatch : undefined,
   });
   const { doEquip, doStash, nextNote } = flow;
   // the batch mode: «Следующий» (and Esc) add the piece to the batch — «В партию · #8» / «Сохранить #3»
@@ -302,10 +318,11 @@ export function App() {
               onReset={onReset} nextNote={nextNote} onOpenVerdict={() => setVerdictOpen(true)} sameLine={sameLine} onTwin={onTwin}
               holders={vm.holders && <Holders idx={idx} h={vm.holders} className="vc-holders" onOpenChar={openChar} />}
               strip={batchOn ? <BatchStrip n={batch.batch.items.length} onList={() => batch.show('list')} onEnd={batch.end} /> : null}
+              paused={batchPaused ? <BatchPaused n={batch.batch.items.length} onResume={resumeBatch} /> : null}
               marks={layout.narrow ? undefined : batchMarks}
               nextLabel={batchNext} onBatch={layout.narrow ? undefined : onBatch} lock={lock} ask={batchOn ? batch.ask : null} />}
             {!layout.narrow && (batchOn
-              ? <aside key={batch.view ?? 'list'} className="panel verdict eval-out batch-col" id="verdict"><h3 className="batch-h">{batchTitle(t, batch)}</h3><BatchPanel ctx={ctx} m={batch} /></aside>
+              ? <aside key={batch.view ?? 'list'} className="panel verdict eval-out batch-col" id="verdict"><h3 className="batch-h">{batchTitle(t, batch)}</h3><BatchPanel ctx={ctx} m={batch} store={gear.store} view={view} onHero={openChar} /></aside>
               : <Verdict r={shown} s={s} dispatch={dispatch} onOpenChar={openChar} {...listProps} offNote={offNote} nextNote={nextNote} onTwin={onTwin} holders={vm.holders} />)}
           </section>
           <section id="view-chars" className="view chars" role="tabpanel" aria-labelledby="tab-chars" hidden={s.tab !== 'chars'}>
@@ -313,7 +330,7 @@ export function App() {
               onTrade={canEquip ? () => setTrade({ hero: null }) : undefined} />
             <CharDetail key={(s.charId ?? '') + (demo ? ':demo' : '')} charId={s.charId} ctx={ctx} view={view} rosterApi={ros.rosterUi} gear={gear} active={s.tab === 'chars'} onOpenChar={openChar}
               onGearToast={onGearToast} onPieceEdit={onPieceEdit}
-              sheetOpen={!!s.charId && layout.sheet && s.tab === 'chars'} onClose={() => dispatch({ type: 'selectChar', id: null })} canWear={canEquip} onTryOn={canEquip && !batchOn ? heroMode.start : undefined}
+              sheetOpen={!!s.charId && layout.sheet && s.tab === 'chars'} onClose={() => dispatch({ type: 'selectChar', id: null })} canWear={canEquip} onTryOn={canEquip ? heroFromCard : undefined}
               onRateFor={canEquip && !batchOn ? (c) => heroMode.start(c) : undefined}
               onPieceOpen={setPieceOpen} onTrade={canEquip ? (c) => setTrade({ hero: c.id }) : undefined}
               canShare={!tour.run && !gear.newer} />
@@ -364,7 +381,7 @@ export function App() {
             onBatch={onBatch ? () => { onTab('eval'); onBatch(); } : undefined} />
         )}
         {batchOn && layout.narrow && batch.view && s.tab === 'eval' && (
-          <Sheet title={batchTitle(t, batch)} onClose={() => batch.show(null)} className={batchResult ? 'vdrawer batch-sheet batch-full' : 'vdrawer batch-sheet'}><BatchPanel ctx={ctx} m={batch} /></Sheet>
+          <Sheet title={batchTitle(t, batch)} onClose={() => batch.show(null)} className={batchResult ? 'vdrawer batch-sheet batch-full' : 'vdrawer batch-sheet'}><BatchPanel ctx={ctx} m={batch} store={gear.store} view={view} onHero={openChar} /></Sheet>
         )}
         {batchOn && batch.asking && (
           <AskSheet title={t.batch.end} text={t.batch.endAsk(batch.batch.items.length)} yes={t.batch.endYes} kind="batch-ask" onYes={batch.endNow} onClose={batch.cancelEnd} />

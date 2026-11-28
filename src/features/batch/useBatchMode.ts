@@ -59,6 +59,11 @@ export interface BatchMode {
   addWorn: (c: string, slot: SlotId, from: Element | null) => void; // from — the tapped button: it flies into the list
   addLock: (input: ItemInput, complete: boolean) => void; // «🔒»: entered like «В партию» (owner 2026-10-10: its stats say which piece)
   tick: (step: string) => void;    // ✓ a walk step
+  // the pause (owner 2026-11-28): hero mode from the card while a batch is open — the form's half-entered piece waits
+  // here and comes back when the mode ends (App); memory only: a reload brings the batch back, not that piece
+  held: ItemInput | null;
+  hold: (form: ItemInput) => void;
+  release: () => void;
   end: () => void;                 // ✕: asks when the batch has pieces
   endNow: () => void;
   cancelEnd: () => void;
@@ -81,6 +86,7 @@ export function useBatchMode({ idx, t, ctx, gear, dispatch, persist, narrow, say
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useTimed<string>(4000);
   const [ask, setAsk] = useState<BatchAsk | null>(null);
+  const [held, setHeld] = useState<ItemInput | null>(null);
   const askNote = (a: BatchAsk) => setNote(t.batch.askFirst(a.slot, a.grade));
   const batch = value ?? NEW_BATCH;
   const current = useRef(value);          // the batch as it is when «Вернуть» is tapped, not as it was at ✕
@@ -135,7 +141,7 @@ export function useBatchMode({ idx, t, ctx, gear, dispatch, persist, narrow, say
     toForm();
   };
   const toForm = () => { if (narrow) document.getElementById('eval-in')?.scrollIntoView({ block: 'start' }); };
-  const close = () => { setAsk(null); setValue(null); if (persist) storage.set('batch', null); setEditing(null); setView(null); setFresh(null); setAsking(false); };
+  const close = () => { setHeld(null); setAsk(null); setValue(null); if (persist) storage.set('batch', null); setEditing(null); setView(null); setFresh(null); setAsking(false); };
   return {
     on: !!value, batch, editing, fresh, note, view, plan, walk, lock, asking,
     wornOf: (c, slot) => { const id = gear.store.worn?.[c]?.[slot]; return id ? gear.store.pieces[id] ?? null : null; },
@@ -198,6 +204,9 @@ export function useBatchMode({ idx, t, ctx, gear, dispatch, persist, narrow, say
     ask: value ? ask : null,
     answer: (what) => setAsk((a) => (a ? { ...a, [what]: false } : a)),
     tick: (step) => { if (value) set(toggleDone(value, step)); },
+    held,
+    hold: (form) => setHeld(form),
+    release: () => setHeld(null),
     end: () => { if (value?.items.length) setAsking(true); else close(); },
     endNow: close,
     cancelEnd: () => setAsking(false),

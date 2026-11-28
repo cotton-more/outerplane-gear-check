@@ -10,7 +10,19 @@ import { Frame, SlotIcon } from '@/game/icons/Img';
 import type { Piece } from '@/features/gear/model/gear';
 import { BtLabel, gameMains, gameSub, PieceName } from '@/features/gear/ui/pieceText';
 import { tourItem } from '@/tour/anchors';
+import { useT } from '@/i18n';
+import { milli } from '@/game/build/points';
 import type { WornToken } from './wearing';
+
+// a card's points in colour (owner 2026-11-22): green — a good piece by points alone (6, the bar of MODEL §4), grey — the
+// substats give the hero nothing, neutral otherwise. By the number as shown (one decimal): a 5.96 reads «6» and is green, a
+// 0.04 reads «0» and is grey. A recommended weapon at 0 is still right — its passive isn't points. Only what the number
+// measures: the armor bar's old rule and the passive rank don't colour it. «Надето» and the batch's «Проверь в игре»
+const ptsTone = (x: number): string => { const m = milli(x); return m >= 5950 ? ' good' : m < 50 ? ' nil' : ''; };
+export function WornPts({ x }: { x: number }) {
+  const t = useT();
+  return <b className={'wpts bgear-pts' + ptsTone(x)}>{t.fit.pts(x)}</b>;
+}
 
 export function WornCard({ ctx, p, tokens, pts, onClick, shown }: {
   ctx: Ctx; p: Piece; tokens: WornToken[]; pts: ReactNode; onClick?: () => void; shown: boolean;

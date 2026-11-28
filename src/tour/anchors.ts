@@ -16,6 +16,7 @@ export const ANCHORS = [
   'bt', // T0…T4 рядом с сетом брони: Breakthrough вещи
   'trade', // «К обмену ▸» в карточке персонажа
   'batch', // «Партия»: next to «Следующий» on a wide screen, in «Ещё» on a phone
+  'bcheck', // «Проверь в игре» above the batch plan (owner 2026-11-28)
   'share', // «Поделиться» во вкладке «Надето»
   'team', // the four spots on «Команда»
   'teamBoss', // the boss slot beside the team on «Команда» (HISTORY.md 0206)

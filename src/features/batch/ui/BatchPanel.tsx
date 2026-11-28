@@ -1,18 +1,25 @@
 // What the batch shows outside the form: the list or the plan, with a heading. Phone — inside a sheet opened from the
 // strip; wide screen — the right column instead of the verdict.
+import { useMemo } from 'react';
 import type { Ctx } from '@/game/context';
 import { useT } from '@/i18n';
+import type { GearStore } from '@/features/gear/model/gear';
+import type { PoolView } from '@/features/gear/pool/view';
+import { touchedOf } from '@/features/batch/check';
+import { BatchCheck } from './BatchCheck';
 import type { BatchMode } from '@/features/batch/useBatchMode';
 import { BatchList } from './BatchList';
 import { BatchPlan } from './BatchPlan';
 import { BatchWalk } from './BatchWalk';
 
-export function BatchPanel({ ctx, m }: { ctx: Ctx; m: BatchMode }) {
+// store, view — the player's gear now, for «Проверь в игре» above the plan; onHero opens a hero's card from it
+export function BatchPanel({ ctx, m, store, view, onHero }: { ctx: Ctx; m: BatchMode; store: GearStore; view: PoolView; onHero?: (id: string) => void }) {
   const t = useT();
+  const touched = useMemo(() => (m.view === 'plan' && m.plan ? touchedOf(m.plan) : []), [m.view, m.plan]);
   const back = <button type="button" className="linkbtn batch-back hit" onClick={() => m.show('list')}>{t.batch.back}</button>;
   if (m.view === 'walk' && m.plan && m.walk) return <>{back}<BatchWalk ctx={ctx} batch={m.batch} plan={m.plan} walk={m.walk} what={m.what} onTick={m.tick} onDone={m.done} /></>;
   if (m.view === 'plan' && m.plan) {
-    return <>{back}<BatchPlan ctx={ctx} plan={m.plan} onSkip={m.skip} onTwin={m.twin} onWalk={() => m.show('walk')} /></>;
+    return <>{back}<BatchCheck ctx={ctx} store={store} view={view} touched={touched} onHero={onHero} /><BatchPlan ctx={ctx} plan={m.plan} onSkip={m.skip} onTwin={m.twin} onWalk={() => m.show('walk')} /></>;
   }
   return <BatchList ctx={ctx} items={m.batch.items} editing={m.editing} fresh={m.fresh} wornOf={m.wornOf} onFix={m.fix} onRemove={m.remove} onPlan={() => m.show('plan')} />;
 }

@@ -72,6 +72,13 @@ anything else. Both grades? Two batches: Legendary first, then Epic — the seco
    piece that looks like one already set aside asks: "Same as Hilde's set-aside (Oct 5)? Then do nothing." — if you
    have two of them, tap "It's a different one". **"Don't take"** on a line — plan it again without that hero. A piece
    that would suit only heroes outside your roster is "Dismantle": there's no one to set it aside for.
+
+   Above the plan — **"Check in the game: Luna, Ember ▾"**: the heroes the plan touches. Open it — under each, the slots
+   the plan depends on (what it puts on, feeds or keeps a reserve for) as the app has them, or "Gloves: empty". Check
+   them in the game — it's advice, the walk works without it. Different in the game — tap the hero: their card opens,
+   and any slot can be fixed, not only these. "Enter" on an empty slot and "Try a replacement" on a piece work mid-batch
+   too: the batch pauses — "Batch · 6 paused — back" above the form — and comes back by itself after "Equip", with the
+   half-entered piece on the form. The plan recalculates from the new worn gear by itself.
 4. **"Walk ▸"** — steps by game screen. At the top — the game filter to set: "Game filter: Epic Speed · worn
    shown · by date." The steps name no numbers or places in the game's list: find each piece by its substats; several
    identical — take the first.

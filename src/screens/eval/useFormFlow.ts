@@ -26,7 +26,7 @@ const sameRecord = (a: Piece, b: Piece) => a.slot === b.slot && a.grade === b.gr
 const both = (f?: () => void, g?: () => void) => (f || g ? () => { f?.(); g?.(); } : undefined);
 
 export function useFormFlow({ idx, t, ctx, s, dispatch, gear, input, hero, via, heroVs, replace, tview, list, same, canEquip, touring, narrow,
-  dropReplace, backReplace, formUndo, setFormUndo, closeVerdict, fusionGate, joinRoster, say, ingame }: {
+  dropReplace, backReplace, formUndo, setFormUndo, closeVerdict, fusionGate, joinRoster, say, ingame, onEquipped }: {
   idx: Index; t: Texts; ctx: Ctx;
   s: FormState; dispatch: Dispatch<FormAction>; gear: GearApi; input: ItemInput;
   hero: Hero | null; heroVs: CharVs | null; replace: string | null; tview: PoolView; list: HeroGroup[];
@@ -38,6 +38,7 @@ export function useFormFlow({ idx, t, ctx, s, dispatch, gear, input, hero, via, 
   dropReplace: () => void; backReplace: (charId: string, rep: string | null) => void;
   formUndo: ItemInput | null; setFormUndo: (u: ItemInput | null) => void; // «Следующий» убрал вещь — её «Вернуть»
   closeVerdict: () => void;
+  onEquipped?: () => void;               // after a «Надеть» is recorded: a paused batch comes back (App, owner 2026-11-28)
   fusionGate: (id: string, then?: (sw: Switched) => void) => boolean;
   joinRoster: (id: string) => (() => void) | undefined;
   say: (m: GearMsg) => void;
@@ -187,6 +188,7 @@ export function useFormFlow({ idx, t, ctx, s, dispatch, gear, input, hero, via, 
       undo,
       after: both(both(joined, sw?.after), () => { dispatch({ type: 'load', item: was }); backReplace(c.id, rep); if (line) ingame.undo(line, prev); }),
     });
+    onEquipped?.();
   };
   // что стало с убранными вещами её слота (mine; другие слоты — строкой prunedNote): такая же Epic — материал новой,
   // такая же Legendary — «сначала оцени» (features/gear/model/material oldFate, MODEL.md §4). Кому отдать снятую —

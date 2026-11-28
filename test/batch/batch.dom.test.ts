@@ -125,11 +125,40 @@ describe('«Партия» on a phone', () => {
     expect(batch()).toEqual(saved);
   });
 
-  it('during a batch the character card keeps «Yes, all worn»; hero-mode «Enter» is off', async () => {
+  it('during a batch the character card keeps «Yes, all worn»', async () => {
     const items = [{ slot: 'helmet', grade: 'unique', itemKey: null, main: null, bt: 0, ...WEAK }];
     await mount(GOOD, { gear: { ...GEAR, worn: {} }, state: { tab: 'chars', slot: 'helmet', grade: 'unique', charId: caren.id }, batch: { v: 1, items, skip: [], twin: [] } });
     expect(byText('button', 'Yes, all worn')).toBeTruthy();
-    expect($$('button').filter((b) => b.textContent === 'Enter')).toHaveLength(0);
+  });
+
+  // owner 2026-11-28: a hero's slot is fixed mid-batch — hero mode from the card pauses the batch; the half-entered piece waits
+  it('«Enter» on the card during a batch pauses it; «back» brings the batch and the half-entered piece back', async () => {
+    const items = [{ slot: 'helmet', grade: 'unique', itemKey: null, main: null, bt: 0, ...WEAK }];
+    const gear = { ...GEAR, worn: { [caren.id]: { gloves: 'g', shoes: 'b' } } };   // her helmet slot is empty
+    await mount(GOOD, { gear, state: { tab: 'chars', slot: 'helmet', grade: 'unique', charId: caren.id }, batch: { v: 1, items, skip: [], twin: [] } });
+    await click($$('button').find((b) => b.textContent === 'Enter'));
+    expect($('.batch-paused')?.textContent).toBe('Batch · 1 pausedback');
+    expect($('.batch-strip:not(.batch-paused)')).toBeNull();
+    expect(JSON.parse(localStorage.getItem('ogc.item') ?? '{}').subs ?? {}).toEqual({});   // the form is the hero's: an empty helmet
+    await click($('.batch-paused button'));
+    expect($('.batch-paused')).toBeNull();
+    expect($('.batch-strip')).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem('ogc.item') ?? '{}').subs).toEqual(GOOD.subs);   // the half-entered piece is back
+  });
+
+  it('«Try a replacement» mid-batch: «Replace» records the hero\'s piece, the batch comes back by itself with its piece', async () => {
+    const items = [{ slot: 'helmet', grade: 'unique', itemKey: null, main: null, bt: 0, ...WEAK }];
+    await mount(GOOD, { state: { tab: 'chars', slot: 'helmet', grade: 'unique', charId: caren.id }, batch: { v: 1, items, skip: [], twin: [] } });
+    await click($$('.wcard').find((c) => c.textContent?.includes('Speed') && c.textContent.includes('Health')));   // her Epic helmet
+    await click(byText('.piece-act button', 'Try a replacement'));
+    expect($('.batch-paused')).toBeTruthy();
+    await click($('.vcard'));
+    await click(byText('.vs-act', "Replace Caren's helmet"));
+    expect(gear().worn[caren.id].helmet).not.toBe('h');                                  // recorded
+    expect($('.batch-paused')).toBeNull();                                                // …and the batch is back
+    expect($('.batch-strip')).toBeTruthy();
+    expect(localStorage.getItem('ogc.tryon')).toBe('null');
+    expect(JSON.parse(localStorage.getItem('ogc.item') ?? '{}').subs).toEqual(GOOD.subs); // the piece held for the batch
   });
 
   it('the list: a tap loads the piece to fix it («Save #1»), ✕ removes it', async () => {
@@ -315,6 +344,21 @@ describe('«Партия»: обход по шагам', () => {
     expect($('[data-tour="pick"]')?.classList.contains('locked')).toBe(true);
     await click($('[data-tour="pick"]'));
     expect($('.drawer .sets')).toBeNull();
+  });
+
+  // owner 2026-11-28: advice above the plan — the heroes it touches and what the app has in those slots
+  it('the plan opens with «Check in the game: Caren»; open — her helmet as the app has it; a tap on her name opens her card', async () => {
+    const piece = (x: Record<string, unknown>) => ({ kind: 'piece', input: { slot: 'helmet', grade: 'unique', itemKey: null, main: null, bt: 0, ...x } });
+    await mount({ setId: speed, subs: {} }, { batch: { v: 2, items: [piece(WEAK), piece(GOOD)], skip: [], twin: [], done: [] } });
+    await click($('.batch-strip .batch-list'));
+    await click(byText('.batch button', 'Plan it'));
+    expect([$('.bcheck .xp-t')?.textContent, $('.bcheck .xp-n')?.textContent]).toEqual(['Check in the game:', 'Caren']);
+    expect($('.bcheck .wcard')).toBeNull();                                   // closed: names only
+    await click($('.bcheck .xp-h'));
+    expect($$('.bcheck .wcard')).toHaveLength(1);                             // only the slot the plan reads: her helmet
+    expect($('.bcheck .wcard')?.textContent).toContain('Speed');
+    await click($('.bcheck .bcheck-n'));
+    expect($('.char-detail')).toBeTruthy();
   });
 
   it('the walk: equip at Caren with its Breakthrough in the same step (owner 2026-11-28), substats as in the game; ✓ is saved', async () => {

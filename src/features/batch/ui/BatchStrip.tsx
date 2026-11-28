@@ -17,3 +17,15 @@ export function BatchStrip({ n, onList, onEnd }: { n: number; onList: () => void
     </>
   );
 }
+
+// the batch paused by hero mode from a hero's card (owner 2026-11-28): above the hero's strip, «вернуться» ends the mode and
+// brings the batch back where it was (App)
+export function BatchPaused({ n, onResume }: { n: number; onResume: () => void }) {
+  const t = useT();
+  return (
+    <div className="tryon batch-strip batch-paused" role="status">
+      <span className="tryon-k">{t.batch.paused(n)}</span>
+      <button type="button" className="linkbtn batch-list hit" onClick={onResume}>{t.batch.resume}</button>
+    </div>
+  );
+}

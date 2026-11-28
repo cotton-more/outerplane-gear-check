@@ -472,6 +472,14 @@ It reuses the model: `world:worldOf` builds each hero's **gauge** from `piecePoi
     already took it off), and the hero's record goes too if the pool still kept it (`removeFrom`, undone with the plan).
     No advice where an Epic goes — the player may rate it later; only a taken-off Legendary is worn by another, set aside or
     fed. Was: every taken-off piece got the usual verdict (an Epic could be worn by another hero, fed or dismantled).
+11a. **«Проверь в игре»** (owner 2026-11-28, `check.ts:touchedOf`, `ui/BatchCheck`): above the plan, closed, the names of
+    the heroes the plan touches; open — each hero's slots its decisions read (wear: the slot it puts on; feed: the target's
+    slot; keep / reserve: the slot kept for — a reserve exists only while the hero holds no strong piece there), as the
+    «Надето» cards, or «пусто». Advice only, nothing waits for it, nothing is stored. A tap on a hero opens the card.
+    **Pause**: «Ввести» and «Примерить замену» on the card work during a batch — hero mode pauses it (`App` `batchOn` is
+    off while hero mode is on); the form's half-entered piece waits (`useBatchMode.held`, memory only) and comes back when
+    the mode ends — «вернуться» on the strip, ✕, or a recorded «Надеть» (`useFormFlow.onEquipped`). The plan is a memo of
+    the current store, so it is new by then.
 11. **«Record the plan» recomputes** (`useBatchMode.done`): the plan is made again on the *current* store at the tap,
     never applied stale — the batch can live for days in `ogc.batch` and the worn pieces may have changed meanwhile.
     Then the plan's store is written, the batch is cleared and a message with «Вернуть» (item 6) is shown.

@@ -35,7 +35,7 @@ import { BatchButton } from '@/features/batch/ui/BatchButton';
 // (vs.asWorn, подпись «Надеть на X», не «Заменить») — под ней «Носит в игре — нажми…». nextNote — «Дальше: Ботинки» под кнопкой
 // «Надеть» / «Заменить»: where the form goes after it. sameLine and onTwin — the piece looks like one already set aside
 // (guard, useVerdictModel): the card says so and «Это другой» brings the offers back
-export function EvalPanel({ s, dispatch, ctx, verdict, cardShown, hint, onReset, nextNote = null, onOpenVerdict, hero, heroNote, onTryOnEnd, vs, onEquip, next = [], onStash, sameLine = null, onTwin, holders = null, below = null, strip = null, nextLabel, marks, onBatch, lock = null, ask = null }: {
+export function EvalPanel({ s, dispatch, ctx, verdict, cardShown, hint, onReset, nextNote = null, onOpenVerdict, hero, heroNote, onTryOnEnd, vs, onEquip, next = [], onStash, sameLine = null, onTwin, holders = null, below = null, strip = null, paused = null, nextLabel, marks, onBatch, lock = null, ask = null }: {
   s: FormState; dispatch: Dispatch<FormAction>; ctx: Ctx; verdict: VerdictData; cardShown: boolean; hint: string | null;
   onReset: () => void; nextNote?: string | null; onOpenVerdict: () => void;
   hero?: { c: Char } | null; heroNote?: string | null; onTryOnEnd?: () => void; vs?: CharVs | null; onEquip?: (vs: CharVs) => void;
@@ -45,6 +45,7 @@ export function EvalPanel({ s, dispatch, ctx, verdict, cardShown, hint, onReset,
   holders?: React.ReactNode;      // who already has this very piece (features/gear/ui/Holders): under the phone card
   below?: React.ReactNode;        // under the form panel, in the left column: «Надеть в игре» (wide screen)
   strip?: React.ReactNode;        // «Партия · 7 · Список ▸ ✕» instead of the hero strip (features/batch)
+  paused?: React.ReactNode;       // «Партия · 7 на паузе · вернуться» above the hero strip (a batch paused by hero mode)
   nextLabel?: string;             // «В партию · #8» / «Сохранить #3» instead of «Следующий»
   marks?: React.ReactNode;        // «E» and «🔒» after it (features/batch BatchMarks)
   onBatch?: () => void;           // «Партия» next to «Следующий» (wide screen)
@@ -58,6 +59,7 @@ export function EvalPanel({ s, dispatch, ctx, verdict, cardShown, hint, onReset,
     <div className="eval-left">
     <div className="panel eval-in" id="eval-in">
       <div className="form">
+        {paused}
         {strip ?? (hero && onTryOnEnd && <TryOnStrip c={hero.c} onEnd={onTryOnEnd} />)}
         <div className={ask?.slot ? 'slotrow need' : 'slotrow'} role="group" aria-label={t.ui.slot} {...tour('slot')}>
           {SLOTS.map((sl, i) => (
