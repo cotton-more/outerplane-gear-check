@@ -64,6 +64,9 @@ function screens(lang: Lang, ctx: Ctx, b: Batch, p: Plan, walk: Walk): { plan: s
       return [...(g ? [flat(g.textContent)] : []), c.querySelector('.bt-pips')!.getAttribute('aria-label')!, toks(c)];
     }
     if (c.classList.contains('bt-feed')) return [...c.querySelectorAll('.bt-mat')].map(line);
+    // an equip's own Breakthrough (owner 2026-11-28): «Then Breakthrough with these · T0 → T2», then the feed
+    if (c.classList.contains('bt-then')) return [`${flat(c.querySelector('.bt-top b')?.textContent ?? '')} · ${c.querySelector('.bt-pips')!.getAttribute('aria-label')}`,
+      ...[...c.querySelectorAll('.bstep-m')].map((x) => flat(x.textContent)), ...[...c.querySelectorAll('.bt-mat')].map(line)];
     return [flat(c.textContent)];
   };
   return {
@@ -81,7 +84,7 @@ describe('A1: a Breakthrough target that is a set-aside piece', () => {
     const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), cA, cK] }, { Caren: ['sG', 'sB', 'cA'] });
     const b = batchOf([piece(weak('w1')), piece(weak('w2', 1))]);
     const p = plan(ctx, st, b);
-    return { ctx, b, p, walk: walkOf(b, p) };
+    return { ctx, b, p, walk: walkOf(p) };
   };
   it("the plan feeds the set-aside cK, the walk names it set aside — not «Caren's helmet»", () => {
     const { ctx, b, p, walk } = make();
@@ -101,7 +104,7 @@ describe('A1: a Breakthrough target that is a set-aside piece', () => {
     const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), mk('cA', 'helmet', 'Speed', { 'DEF%': 3, CHC: 3, CHD: 2, SPD: 1 }, 0)] });
     const b = batchOf([piece(weak('w1'))]);
     const p = plan(ctx, st, b);
-    const en = screens('en', ctx, b, p, walkOf(b, p));
+    const en = screens('en', ctx, b, p, walkOf(p));
     expect(en.walk.find((s) => s[0].includes('Breakthrough'))![0]).toBe("Caren's helmet → Breakthrough: up to 1");
     expect(en.plan.some((r) => r.includes("Feed to Caren's helmet"))).toBe(true);
   });
@@ -116,7 +119,7 @@ describe('A1: a Breakthrough target that is a set-aside piece', () => {
     const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), mk('cA', 'helmet', 'Speed', { 'DEF%': 4, CHC: 4, CHD: 3, SPD: 3 }, 0)] });
     const b = batchOf([piece(good('g')), piece(weak('w1')), piece(weak('w2', 1))]);
     const p = plan(ctx, st, b);
-    const walk = walkOf(b, p);
+    const walk = walkOf(p);
     const en = screens('en', ctx, b, p, walk);
     const titles = en.walk.map((s) => s[0]).filter((x) => x.includes('→ Breakthrough'));
     expect(titles.length).toBeGreaterThan(0);
@@ -127,21 +130,23 @@ describe('A1: a Breakthrough target that is a set-aside piece', () => {
 
 describe('weapons: the item is named once, by stats', () => {
   const W = (id: string, main: string, lit: Record<string, number>) => mk(id, 'weapon', null, lit, 0, { itemKey: '17', main });
-  it('a worn target: a bare caption line (no «это») under the title; the feed lines without «#n»', () => {
+  it('a weapon put on and fed: its Breakthrough sits in the equip step, the feed piece by piece, no «#n» (owner 2026-11-28)', () => {
     // FC: #2 goes on Roxie, #1 and her taken-off weapon feed it
     const { ctx, st } = world(['Gnosis Domine', 'Roxie'], { 'Gnosis Domine': [], Roxie: [{ ...W('q2', 'ATK%', { CHD: 3, SPD: 5, CHC: 4, HP: 3 }), bt: null }] });
     const b = batchOf([piece(W('a', 'DEF%', { 'ATK%': 1, RES: 1, CHC: 2, SPD: 2 })), piece(W('b', 'ATK%', { CHC: 5, 'DMG UP%': 4, SPD: 6, 'DMG RED%': 2 })), piece(W('c', 'DEF%', { CHC: 1, DEF: 4, EFF: 3, 'HP%': 4 }))]);
     const p = plan(ctx, st, b);
-    const bt = screens('ru', ctx, b, p, walkOf(b, p)).walk.find((s) => s[0].includes('→ Breakthrough'))!;
-    // the target as a card: its item, how far the feed takes it, all its substats (owner 2026-10-10); then the feed
-    expect(bt).toEqual(['Оружие Roxie → Breakthrough: до 2', 'Thumping Odyssey · ATK%', 'T0 → T2', 'CHC 5, DMG UP% 4, SPD 6, DMG RED% 2',
+    const walk = screens('ru', ctx, b, p, walkOf(p)).walk;
+    expect(walk.some((s) => s[0].includes('→ Breakthrough'))).toBe(false);          // no stage 3 for it
+    // the equip, the piece's substats, then «Затем Breakthrough этими» with the tiers, the feed — her old one comes off here
+    expect(walk.find((s) => s[0].startsWith('Roxie →'))).toEqual(['Roxie → Thumping Odyssey · ATK%',
+      'LV 5 Crit Chance +15.0%LV 4 DMG Increase +8.0%LV 6 Speed +18LV 2 DMG Reduction +4.8%', 'Затем Breakthrough этими · T0 → T2',
       'Thumping Odyssey · DEF% · ATK% 1, RES% 1, CHC 2, SPD 2', 'Снятое оружие Roxie — Thumping Odyssey · ATK% (CHD 3, SPD 5, CHC 4, HP 3)']);
   });
   it('a set-aside target: the title names hero, item and stats, and there is no separate caption line', () => {
     const { ctx, st } = world(['Roxie'], { Roxie: [W('w1', 'ATK%', { CHD: 3, SPD: 5, CHC: 4, HP: 3 }), W('w2', 'ATK%', { CHD: 4, SPD: 5, CHC: 5, HP: 3 })] }, { Roxie: ['w1'] });
     const b = batchOf([piece(W('a', 'DEF%', { 'ATK%': 1, RES: 1, CHC: 2, SPD: 2 })), piece(W('b', 'ATK%', { CHC: 1, 'DMG UP%': 4, SPD: 1, 'DMG RED%': 2 }))]);
     const p = plan(ctx, st, b);
-    const bt = screens('ru', ctx, b, p, walkOf(b, p)).walk.find((s) => s[0].includes('→ Breakthrough'))!;
+    const bt = screens('ru', ctx, b, p, walkOf(p)).walk.find((s) => s[0].includes('→ Breakthrough'))!;
     expect(bt[0]).toBe('Отложенное оружие Roxie — Thumping Odyssey · ATK% (CHD 4, SPD 5, CHC 5, HP 3) → Breakthrough: до 2');
     expect(bt.slice(1, 4)).toEqual(['Thumping Odyssey · ATK%', 'T0 → T2', 'CHD 4, SPD 5, CHC 5, HP 3']);   // the card repeats what the title names
   });
@@ -150,9 +155,9 @@ describe('weapons: the item is named once, by stats', () => {
     const { ctx, st } = world(['Roxie'], { Roxie: [W('w1', 'ATK%', { CHD: 3, SPD: 5, CHC: 4, HP: 3 }), { ...W('w2', 'ATK%', { CHD: 4, SPD: 5, CHC: 5, HP: 3 }), bt: from }] }, { Roxie: ['w1'] });
     const b = batchOf([piece(W('a', 'DEF%', { 'ATK%': 1, RES: 1, CHC: 2, SPD: 2 })), piece(W('b', 'ATK%', { CHC: 1, 'DMG UP%': 4, SPD: 1, 'DMG RED%': 2 }))]);
     const p = plan(ctx, st, b);
-    expect(screens('ru', ctx, b, p, walkOf(b, p)).walk.find((s) => s[0].includes('→ Breakthrough'))![2]).toBe(label);
+    expect(screens('ru', ctx, b, p, walkOf(p)).walk.find((s) => s[0].includes('→ Breakthrough'))![2]).toBe(label);
     const doc = new JSDOM(`<body>${renderToStaticMarkup(createElement(IndexContext.Provider, { value: idx }, createElement(LangContext.Provider, { value: TEXTS.ru },
-      createElement(BatchWalk, { ctx, batch: b, plan: p, walk: walkOf(b, p), what: '', onTick: () => {}, onDone: () => {} }))))}</body>`).window.document;
+      createElement(BatchWalk, { ctx, batch: b, plan: p, walk: walkOf(p), what: '', onTick: () => {}, onDone: () => {} }))))}</body>`).window.document;
     expect([doc.querySelectorAll('.bt-pips i.have').length, doc.querySelectorAll('.bt-pips i.gain').length]).toEqual([have, gain]);
   });
 });
@@ -163,7 +168,7 @@ describe('A2 / A3: the dismantle step', () => {
     const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), weak('cR')] }, { Caren: ['sG', 'sB'] });
     const b = batchOf([piece(good('g')), ...['x1', 'x2', 'x3', 'x4'].map((id, i) => piece(weak(id, i + 3)))]);
     const p = plan(ctx, st, b);
-    return { ctx, b, p, walk: walkOf(b, p) };
+    return { ctx, b, p, walk: walkOf(p) };
   };
   it('a set-aside piece in the dismantle is locked: «first unlock 1 set-aside» comes first; the leftover feed line last', () => {
     const { ctx, b, p, walk } = make();
@@ -178,7 +183,7 @@ describe('A2 / A3: the dismantle step', () => {
     const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), mk('eH', 'helmet', 'Speed', { 'DEF%': 3, CHC: 3, CHD: 2 }, 0, { grade: 'rare' })] });
     const b = batchOf([piece(mk('j', 'weapon', null, { SPD: 1, RES: 1, EFF: 1, HP: 1 }, 0, { grade: 'rare', itemKey: '9950001', main: 'ATK%' }))]);   // an Epic weapon: never fed
     const p = plan(ctx, st, b);
-    const walk = walkOf(b, p);
+    const walk = walkOf(p);
     expect(walk.steps.some((s) => s.stage === 3)).toBe(false);
     const dz = walk.steps.find((s) => s.stage === 4);
     expect(dz).toBeTruthy();
@@ -188,20 +193,25 @@ describe('A2 / A3: the dismantle step', () => {
     expect(en.notes).toEqual([]);                                                    // no Breakthrough stage — no note
   });
   it('the Breakthrough note is once, under the heading', () => {
-    const { ctx, b, p, walk } = make();
+    // a worn helmet fed by two weak ones: its own stage 3 (the equip-step Breakthrough has no note — it names the feed)
+    const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), mk('cA', 'helmet', 'Speed', { 'DEF%': 3, CHC: 3, CHD: 2, SPD: 1 }, 0)] });
+    const b = batchOf([piece(weak('w1')), piece(weak('w2', 1))]);
+    const p = plan(ctx, st, b);
+    const walk = walkOf(p);
     expect(screens('ru', ctx, b, p, walk).notes).toEqual(['Подойдёт любая вещь из списка игры. Что не вошло — в разбор.']);
     expect(screens('en', ctx, b, p, walk).notes).toEqual(["Any piece from the game's list works. What the game doesn't take — dismantle."]);
   });
-  it('no «#n» in the Breakthrough feed lines and in the dismantle lines; equip keeps its number', () => {
+  it('no «#n» anywhere; the new helmet is fed right in its equip step', () => {
     const { ctx, b, p, walk } = make();
     const en = screens('en', ctx, b, p, walk);
     const stage = (re: RegExp) => en.walk.filter((s) => re.test(s[0]));
     expect(stage(/→ Breakthrough/).flat().join('\n')).not.toMatch(/#\d/);
     expect(stage(/^Select in the game/).flat().join('\n')).not.toMatch(/#\d/);
-    expect(stage(/^Caren → helmet$/)).toHaveLength(1);                        // «Caren → helmet» + the grey hint «No. 1»; no «#n» in the title
-    const bt = stage(/→ Breakthrough/)[0];
-    expect(bt[1]).toMatch(/^(\+\d|T4|T\d → T\d)$/);                           // armor: no item line, the tiers it adds, then the substats
-    expect(bt.slice(2).every((x) => /^[A-Z%]+ \d/.test(x))).toBe(true);   // armor: the substats alone
+    expect(en.walk.flat().join('\n')).not.toMatch(/#\d|Row \d|No\.\s?\d/);
+    const eq = stage(/^Caren → helmet$/);
+    expect(eq).toHaveLength(1);
+    expect(eq[0][2]).toBe('Then Breakthrough with these · T0 → T4');
+    expect(eq[0].slice(3).every((x) => /^[A-Z%]+ \d/.test(x))).toBe(true);   // armor feed: the substats alone
   });
 });
 

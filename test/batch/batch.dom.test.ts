@@ -317,7 +317,7 @@ describe('«Партия»: обход по шагам', () => {
     expect($('.drawer .sets')).toBeNull();
   });
 
-  it('the walk: equip at Caren by her slot list (E entry counts), substats as in the game, Breakthrough with the weak one; ✓ is saved', async () => {
+  it('the walk: equip at Caren with its Breakthrough in the same step (owner 2026-11-28), substats as in the game; ✓ is saved', async () => {
     const piece = (x: Record<string, unknown>) => ({ kind: 'piece', input: { slot: 'helmet', grade: 'unique', itemKey: null, main: null, bt: 0, ...x } });
     const items = [{ kind: 'worn', c: caren.id, slot: 'helmet' }, piece(WEAK), piece(GOOD)];
     await mount({ setId: speed, subs: {} }, { batch: { v: 2, items, skip: [], twin: [], choice: {}, done: [] } });
@@ -329,21 +329,18 @@ describe('«Партия»: обход по шагам', () => {
     expect(byText('.batch button', 'Walk ▸')?.hasAttribute('disabled')).toBe(false);
     await click(byText('.batch button', 'Walk ▸'));
     const steps = $$('.bwalk .bstep');
-    expect(steps.map((s) => s.querySelector('.bstep-h > b')?.textContent)).toEqual([
-      'Caren → helmet',
-      "Caren's helmet → Breakthrough: up\u00A0to\u00A01",
-    ]);
-    expect(steps[0].querySelector('.bstep-no')?.textContent).toBe('No.\u00A03');         // her slot list: the «E» entry (#1), the weak one (#2), this (#3) — a quiet hint on the right
+    expect(steps.map((s) => s.querySelector('.bstep-h > b')?.textContent)).toEqual(['Caren → helmet']);
+    expect(steps[0].querySelector('.bstep-no')).toBeNull();                                        // no position (owner 2026-11-28)
     expect(steps[0].textContent).toContain('LV 3 Defense +');
-    expect(steps[1].querySelector('.bt-pips')?.getAttribute('aria-label')).toBe('+1');             // the target's card: the tiers the feed adds
-    expect(steps[1].querySelectorAll('.bt-card .tok')).toHaveLength(4);                           // …and all its substats
-    expect(steps[1].querySelector('.bt-mat')?.textContent).toBe('SPD1RES%1EFF%1HP1');              // the feed, piece by piece: its stats — no number, armor has no name
-    expect($$('.bwalk .bstage > p').map((x) => x.textContent)).toEqual(["Any piece from the game's list works. What the game doesn't take — dismantle."]);   // once, under «Breakthrough»
-    expect($('.drawer-h h3')?.textContent).toBe('Walk · 0 of 2');
+    expect(steps[0].querySelector('.bt-then b')?.textContent).toBe('Then Breakthrough with these');
+    expect(steps[0].querySelector('.bt-then .bt-pips')?.getAttribute('aria-label')).toBe('+1');           // an old batch (no btx): the T is «T?», the feed adds one
+    expect(steps[0].querySelector('.bt-then .bt-mat')?.textContent).toBe('SPD1RES%1EFF%1HP1');      // the feed, piece by piece: its stats
+    expect($$('.bwalk .bstage > p')).toEqual([]);                                                  // no stage 3 — no «any piece» note
+    expect($('.drawer-h h3')?.textContent).toBe('Walk · 0 of 1');
     // the whole card is the checkbox's label: a tap on the step's text ticks it, a second one unticks it
     await click(steps[0].querySelector('.bstep-h > b'));
     expect(batch().done).toEqual(['eq:3']);
-    expect($('.drawer-h h3')?.textContent).toBe('Walk · 1 of 2');
+    expect($('.drawer-h h3')?.textContent).toBe('Walk · 1 of 1');
     expect((document.querySelector('.bwalk .bstep input') as HTMLInputElement).checked).toBe(true);
     expect($('.bwalk .bstep input')?.getAttribute('aria-label')).toBe(steps[0].querySelector('.bstep-h > b')?.textContent);
     await click(steps[0].querySelector('.bstep-h > b'));

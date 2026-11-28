@@ -80,12 +80,13 @@ html.narrow .vbar .bm-long { display: none; }
 .bstep:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .bstep-t { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; padding-top: 2px; }
 .bstep-m { color: var(--ink-2); }
+/* the piece's caption under a step's title — what to find («Шлем», «Noblewoman's Guile · HP%»): bold, in the grade's colour */
+.bstep-m.gname { font-weight: 600; }
 /* the title of a step: the title, and after it a quiet hint (the position in the hero's slot list) floated to the right —
    it sits on the title's last line when there is room, else right under it. The caption is one unit: it moves to the
    next line whole («Stella →» / «Meteor Mashers · ATK%»), and wraps inside only when it is wider than the line */
 .bstep-h { display: flow-root; }
 .bstep-h .gname { display: inline-block; }
-.bstep-no { float: right; margin-left: 8px; padding-top: 2px; font-size: 12px; color: var(--ink-3); white-space: nowrap; }
 .bstep.done .bstep-t { opacity: .6; }
 .bstep-subs { display: grid; gap: 1px; font-size: 12.5px; color: var(--ink-2); }
 .bstep-subs > span { display: flex; justify-content: space-between; gap: 12px; max-width: 300px; white-space: nowrap; }
@@ -104,6 +105,10 @@ html.narrow .vbar .bm-long { display: none; }
 .bt-pips i.gain { border-color: var(--accent); background: var(--accent); }
 .bt-pips i:last-of-type { margin-right: 4px; }
 .bt-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+/* an equip step's own Breakthrough (owner 2026-11-28): under the piece's substats, a hairline above — «Затем Breakthrough
+   этими» with the pips, then the feed piece by piece */
+.bt-then { display: grid; gap: 2px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line-2); max-width: 300px; }
+.bt-then .bt-top b { font-size: 13px; }
 .bt-feed { display: grid; gap: 6px; margin-left: 10px; padding: 6px 0 2px 14px; border-left: 2px solid var(--line-2); }
 .bt-mat { position: relative; display: grid; gap: 3px; color: var(--ink-2); }
 .bt-mat::before { content: '⤷'; position: absolute; left: -14px; top: 0; color: var(--ink-3); }

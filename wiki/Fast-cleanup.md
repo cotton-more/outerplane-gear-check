@@ -72,20 +72,22 @@ anything else. Both grades? Two batches: Legendary first, then Epic — the seco
    piece that looks like one already set aside asks: "Same as Hilde's set-aside (Oct 5)? Then do nothing." — if you
    have two of them, tap "It's a different one". **"Don't take"** on a line — plan it again without that hero. A piece
    that would suit only heroes outside your roster is "Dismantle": there's no one to set it aside for.
-4. **"Walk ▸"** — steps by game screen, in an order where the numbers don't drift (equipping and taking off don't move
-   a piece — it only gains or loses its E). At the top — the game filter to set: "Game filter: Epic Speed · worn
-   shown · by date."
-   1. **Equip — at the heroes:** "Caren → helmet", on the right in grey "No. 7" — its place in the hero's helmet list in the game (it holds
-      only helmets, with the same filter). The class icon by the name, in the element's colour, helps find the
+4. **"Walk ▸"** — steps by game screen. At the top — the game filter to set: "Game filter: Epic Speed · worn
+   shown · by date." The steps name no numbers or places in the game's list: find each piece by its substats; several
+   identical — take the first.
+   1. **Equip — at the heroes:** "Caren → helmet". The class icon by the name, in the element's colour, helps find the
       hero with the game's roster filters. For a weapon or accessory the item and its main stand in the title ("Lambda →
       Steel Sword · ATK%"). Below, in a column, the substats as the game shows them after a tap: "LV 3 Crit Chance
-      +9.0%" — check them. A piece taken off another hero: "Maxie → Tamara's removed weapon".
-   2. **Lock** what you keep: "Row 3, no. 1 · #21" (10 pieces per row), for a weapon or accessory the item below it,
-      then for whom: "for Gnosis Domine" (set aside to wear when the set comes together), "for Gnosis Domine ·
+      +9.0%" — check them. A piece taken off another hero: "Maxie → Tamara's removed weapon". When the plan feeds the
+      piece at once, below comes "Then Breakthrough with these" with the tiers (◆◆◇◇, "T0 → T2") and each piece of
+      feed by its substats: equip it and do the Breakthrough right there, at that hero — with exactly these pieces,
+      not any: nothing is locked yet, and "any" could be a piece you keep.
+   2. **Lock** what you keep: the title says what it is — armor its slot ("Helmet"), a weapon or accessory its item;
+      below it for whom: "for Gnosis Domine" (set aside to wear when the set comes together), "for Gnosis Domine ·
       reserve: feed once a good Speed helmet drops" — Breakthrough material for a piece the hero doesn't have yet (a
       weapon or accessory names the main stat it waits for: "…once a Spirit of Unification · PEN% drops", the item in red), and the substats to check. A lock means "in someone's
       Pool": whose — on the hero's card, the Pool tab.
-   3. **Breakthrough:** "Caren's helmet → Breakthrough: up to 4" — any piece from the game's list works (the app
+   3. **Breakthrough** of pieces worn or set aside before the batch: "Caren's helmet → Breakthrough: up to 4" — any piece from the game's list works (the app
       doesn't know the exact T — "T?" — the game takes no more than it needs); what the game doesn't take goes to
       the dismantle. Material is interchangeable, worn and locked pieces aren't in that list, so a set-aside piece
       can't be fed by mistake; "first unlock 2 set-aside" — when the plan feeds a reserve. A target you set aside is
@@ -98,9 +100,6 @@ anything else. Both grades? Two batches: Legendary first, then Epic — the seco
       name and main first (Epic blue, Legendary red): "Sublime Melody · HP% · DMG UP% 3, EFF% 1, …"; "T4" shows only
       at T4. When there was a Breakthrough step, the last line "+ feed the Breakthrough didn't take" — dismantle it too. A set-aside piece in this list
       is locked in the game: "first unlock N set-aside".
-
-   These two last steps have no numbers or places: after the Breakthrough the game's list has moved, so find the pieces
-   by their substats; several identical — take the first.
 
    Tick steps ✓ — the walk is saved, even if the phone unloads the page. If the substats in the game differ from the
    step's, the batch and the game list have drifted apart: fix it in "List ▸".

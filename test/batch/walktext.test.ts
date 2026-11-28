@@ -40,7 +40,7 @@ const W = (id: string, main: string, lit: Record<string, number>, bt: 0 | 4 | nu
 const plan = (ctx: Ctx, st: GearStore, b: Batch): Plan => planBatch(ctx, st, entriesOf(b), new Set(b.skip));
 
 // the walk steps as the player reads them: title, then the lines under it (caption, for whom, substat column…)
-function steps(lang: Lang, ctx: Ctx, b: Batch, p: Plan, walk: Walk = walkOf(b, p)): string[][] {
+function steps(lang: Lang, ctx: Ctx, b: Batch, p: Plan, walk: Walk = walkOf(p)): string[][] {
   const html = renderToStaticMarkup(createElement(IndexContext.Provider, { value: idx }, createElement(LangContext.Provider, { value: TEXTS[lang] },
     createElement(BatchWalk, { ctx, batch: b, plan: p, walk, what: '', onTick: () => {}, onDone: () => {} }))));
   const body = new JSDOM(`<body>${html}</body>`).window.document.body;
@@ -64,9 +64,9 @@ const NB = ' ';
 // the caption's «·» hangs on both neighbours (itemCaption)
 const nb = (x: string) => x.replace(/ · /g, `${NB}·${NB}`);
 
-describe('equip title: «Hero → caption», the position as a quiet hint on the right', () => {
+describe('equip title: «Hero → caption», no position (owner 2026-11-28: pieces are found by substats)', () => {
   // a step built by hand: the title and the hint do not depend on the verdicts
-  const stepOf = (c: string, x: Piece, k: number | null, n = 1) => ({ key: `eq:${x.id}`, stage: 1 as const, c: char(c), slot: x.slot, k, where: { n }, subs: x.lit, input: inputOfPiece(x) });
+  const stepOf = (c: string, x: Piece, n = 1) => ({ key: `eq:${x.id}`, stage: 1 as const, c: char(c), slot: x.slot, where: { n }, subs: x.lit, input: inputOfPiece(x) });
   const render = (lang: Lang, step: ReturnType<typeof stepOf>) => {
     const { ctx, st } = world([step.c.name]);
     const b = batchOf([]);
@@ -75,51 +75,44 @@ describe('equip title: «Hero → caption», the position as a quiet hint on the
     return { title: steps(lang, ctx, b, p, walk)[0][0], h: head(lang, walk, ctx, b, p)[0], lines: steps(lang, ctx, b, p, walk)[0] };
   };
   const epicW = (bt: 0 | 4 = 0) => mk('ew', 'weapon', null, { CHC: 3, SPD: 3 }, bt, { grade: 'rare', itemKey: null, main: 'ATK%' });
-  it('weapon: «Lambda → Steel Sword · ATK%» in the grade colour, the hint «№ 1» / «No. 1» apart from the title', () => {
-    const ru = render('ru', stepOf('Lambda', epicW(), 1)), en = render('en', stepOf('Lambda', epicW(), 1));
+  it('weapon: «Lambda → Steel Sword · ATK%» in the grade colour, no hint', () => {
+    const ru = render('ru', stepOf('Lambda', epicW())), en = render('en', stepOf('Lambda', epicW()));
     expect(ru.title).toBe(nb('Lambda → Steel Sword · ATK%'));
-    expect(ru.h).toMatchObject({ hint: `№${NB}1`, tail: nb('Steel Sword · ATK%'), cls: 'gname epic' });
+    expect(ru.h).toMatchObject({ hint: null, tail: nb('Steel Sword · ATK%'), cls: 'gname epic' });
     expect(en.title).toBe(nb('Lambda → Steel Sword · ATK%'));
-    expect(en.h).toMatchObject({ hint: `No.${NB}1`, tail: nb('Steel Sword · ATK%') });
+    expect(en.h).toMatchObject({ hint: null, tail: nb('Steel Sword · ATK%') });
     expect(ru.lines.slice(0, 2)).toEqual([ru.title, expect.stringMatching(/^LV 3 /)]);     // no caption line under the title: it moved into it
   });
   it('a Legendary weapon: the item name, the Legendary colour', () => {
-    const r = render('en', stepOf('Lambda', mk('lw', 'weapon', null, { CHC: 3, SPD: 3 }, 0, { itemKey: '17', main: 'DEF%' }), 4));
+    const r = render('en', stepOf('Lambda', mk('lw', 'weapon', null, { CHC: 3, SPD: 3 }, 0, { itemKey: '17', main: 'DEF%' })));
     expect(r.title).toBe(nb('Lambda → Thumping Odyssey · DEF%'));
-    expect(r.h).toMatchObject({ hint: `No.${NB}4`, cls: 'gname legend' });
+    expect(r.h).toMatchObject({ hint: null, cls: 'gname legend' });
   });
-  it('armor: «Eliza → броня» / «Eliza → armor» — the slot word, no item, hint «№ 3»', () => {
+  it('armor: «Eliza → броня» / «Eliza → armor» — the slot word, no item, no hint', () => {
     const a = mk('ea', 'armor', 'Speed', { 'DEF%': 3, CHC: 3, CHD: 2, SPD: 3 }, 0);
-    const ru = render('ru', stepOf('Eliza', a, 3, 9)), en = render('en', stepOf('Eliza', a, 3, 9));
+    const ru = render('ru', stepOf('Eliza', a, 9)), en = render('en', stepOf('Eliza', a, 9));
     expect(ru.title).toBe('Eliza → броня');
-    expect(ru.h).toMatchObject({ hint: `№${NB}3`, tail: 'броня' });
+    expect(ru.h).toMatchObject({ hint: null, tail: 'броня' });
     expect(en.title).toBe('Eliza → armor');
-    expect(en.h.hint).toBe(`No.${NB}3`);
+    expect(en.h.hint).toBeNull();
     for (const x of [ru.title, en.title]) expect(x).not.toMatch(/#|в списке|in the list/);
   });
   it('T4: « · T4» ends the caption — a weapon and armor', () => {
-    expect(render('ru', stepOf('Lambda', epicW(4), 1)).title).toBe(`Lambda → Steel Sword${NB}·${NB}ATK%${NB}·${NB}T4`);
-    expect(render('en', stepOf('Eliza', mk('a4', 'armor', 'Speed', { SPD: 3 }, 4), 2)).title).toBe(`Eliza → armor${NB}·${NB}T4`);
-  });
-  it('no hint when the piece has no position in the hero\'s list', () => {
-    expect(render('en', stepOf('Lambda', epicW(), null)).h.hint).toBeNull();
+    expect(render('ru', stepOf('Lambda', epicW(4))).title).toBe(`Lambda → Steel Sword${NB}·${NB}ATK%${NB}·${NB}T4`);
+    expect(render('en', stepOf('Eliza', mk('a4', 'armor', 'Speed', { SPD: 3 }, 4))).title).toBe(`Eliza → armor${NB}·${NB}T4`);
   });
   it('the title texts: both languages', () => {
     const [ru, en] = [TEXTS.ru.batch, TEXTS.en.batch];
     expect(ru.equipTo('Eliza', 'шлем')).toBe('Eliza → шлем');
     expect(en.equipTo('Eliza', 'helmet')).toBe('Eliza → helmet');
-    expect(ru.equipNo(17)).toBe(`№${NB}17`);
-    expect(en.equipNo(17)).toBe(`No.${NB}17`);
-    expect(ru.lockStep(2, 5, 15)).toBe(`Ряд 2, 5-й${NB}·${NB}#15`);
-    expect(en.lockStep(2, 5, 15)).toBe(`Row 2, no.${NB}5${NB}·${NB}#15`);
   });
-  it('from a real plan: a helmet that is Caren\'s first helmet — «Caren → helmet» + «No. 1»; the position counts the slot, not the batch', () => {
+  it('from a real plan: «Caren → helmet», no position hint', () => {
     const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), epicHelm()] });
     const b = batchOf([{ kind: 'lock', slot: 'gloves' }, piece(good('g'))]);
     const p = plan(ctx, st, b);
     expect(steps('en', ctx, b, p)[0][0]).toBe('Caren → helmet');
-    expect(head('en', walkOf(b, p), ctx, b, p)[0].hint).toBe(`No.${NB}1`);
-    expect(head('ru', walkOf(b, p), ctx, b, p)[0].hint).toBe(`№${NB}1`);
+    expect(head('en', walkOf(p), ctx, b, p)[0].hint).toBeNull();
+    expect(head('ru', walkOf(p), ctx, b, p)[0].hint).toBeNull();
   });
 });
 
@@ -137,7 +130,7 @@ describe('a piece taken off another hero', () => {
     expect(en.slice(0, 2)).toEqual(["Gnosis Domine → Roxie's removed weapon", nb('Thumping Odyssey · DEF%')]);
     expect(en[2]).toMatch(/^LV 4 Crit DMG \+16\.0%LV 4 Speed/);
     expect(ru.slice(0, 2)).toEqual(['Gnosis Domine → снятое оружие Roxie', nb('Thumping Odyssey · DEF%')]);
-    const h = head('en', walkOf(b, p), ctx, b, p).find((x) => x.line.startsWith('Gnosis Domine'))!;
+    const h = head('en', walkOf(p), ctx, b, p).find((x) => x.line.startsWith('Gnosis Domine'))!;
     expect(h.hint).toBeNull();                                        // a piece with no position: no hint
     expect(h.tail).toBeNull();                                        // and no coloured tail: the caption is its own line
     expect(en.join('|')).not.toContain('(');                          // no abbreviated substats in a parenthesis
@@ -172,21 +165,25 @@ describe('a piece taken off another hero', () => {
 });
 
 describe('the lock step', () => {
-  it('armor: «Ряд 1, 1-й · #1», then for whom — no piece, no number, no caption', () => {
+  // owner 2026-11-28: the title is the piece — its slot («Шлем»; six lock steps of one set read as six of a kind until
+  // the reserve line's end), no row and place
+  it('armor: the slot «Шлем» as the title, then for whom, then the substats; no position', () => {
     const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), epicHelm()] });
     const b = batchOf([piece(weak('w'))]);
     const p = plan(ctx, st, b);
-    expect(steps('en', ctx, b, p).find((s) => s[0].startsWith('Row'))!.slice(0, 2)).toEqual([`Row 1, no.${NB}1${NB}·${NB}#1`, `for Caren${NB}·${NB}reserve: feed once a good Speed helmet drops`]);
-    expect(steps('ru', ctx, b, p).find((s) => s[0].startsWith('Ряд'))!.slice(0, 2)).toEqual([`Ряд 1, 1-й${NB}·${NB}#1`, `для Caren${NB}·${NB}запас: корм, когда выпадет хороший шлем Speed`]);
+    const [en, ru] = [steps('en', ctx, b, p), steps('ru', ctx, b, p)];
+    expect(en.find((s) => s[0] === 'Helmet')!.slice(0, 2)).toEqual(['Helmet', `for Caren${NB}·${NB}reserve: feed once a good Speed helmet drops`]);
+    expect(ru.find((s) => s[0] === 'Шлем')!.slice(0, 2)).toEqual(['Шлем', `для Caren${NB}·${NB}запас: корм, когда выпадет хороший шлем Speed`]);
+    expect([...en, ...ru].flat().join('|')).not.toMatch(/Row \d|Ряд \d|#\d/);
   });
-  it('a weapon: the caption line sits between the position and for whom', () => {
+  it('a weapon: the item as the title, then for whom', () => {
     const { ctx, st } = world(['Roxie'], { Roxie: [W('w1', 'ATK%', { CHD: 5, SPD: 6, CHC: 5, HP: 3 })] });
     const input = inputOfPiece(W('k', 'ATK%', { CHD: 4, SPD: 4, CHC: 4, HP: 4 }, 4));
     const b = batchOf([{ kind: 'piece', input }]);
     const p = plan(ctx, st, b);
     const walk: Walk = { steps: [{ key: 'lk:1', stage: 2, where: { n: 1 }, kept: { n: 1, input, c: char('Roxie'), why: 'keep' } }] };
-    expect(steps('en', ctx, b, p, walk).map((s) => s.slice(0, 3))).toEqual([[`Row 1, no.${NB}1${NB}·${NB}#1`, nb('Thumping Odyssey · ATK% · T4'), 'for Roxie']]);
-    expect(steps('ru', ctx, b, p, walk)[0].slice(0, 3)).toEqual([`Ряд 1, 1-й${NB}·${NB}#1`, nb('Thumping Odyssey · ATK% · T4'), 'для Roxie']);
+    expect(steps('en', ctx, b, p, walk).map((s) => s.slice(0, 2))).toEqual([[nb('Thumping Odyssey · ATK% · T4'), 'for Roxie']]);
+    expect(steps('ru', ctx, b, p, walk)[0].slice(0, 2)).toEqual([nb('Thumping Odyssey · ATK% · T4'), 'для Roxie']);
   });
   it('the texts: no «Замок:» prefix on a taken-off piece, one «· запас» form', () => {
     expect(TEXTS.ru.batch.lockStepAt('Снятый шлем Caren (SPD 1)')).toBe('Снятый шлем Caren (SPD 1)');

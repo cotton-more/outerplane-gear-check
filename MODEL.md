@@ -447,12 +447,16 @@ It reuses the model: `world:worldOf` builds each hero's **gauge** from `piecePoi
 6. **Undo** (`undoPlan`): the operations' own undos, newest first, not a snapshot. "Record the plan" saves the plan's final
    store after the walk; recording only at the walk's end.
 7. The **walk** (`walk.ts`) turns the plan into steps by game screen: equip → lock → Breakthrough → dismantle (dismantle
-   last, so no feed is dismantled by mistake). The Breakthrough card shows the target's T as filled pips and the steps
+   last, so no feed is dismantled by mistake). **No positions** (owner 2026-11-28: the player finds pieces by their
+   substats): every step names a piece by its slot or item and substats — the lock's title is the piece («Шлем»,
+   «Noblewoman's Guile · HP%»), a taken-off piece is described even with an «E» entry. **A piece of the batch put on and
+   fed** gets its Breakthrough inside its equip step («Затем Breakthrough этими», the tiers, the feed piece by piece —
+   named, not «any»: nothing is locked yet); such a step comes after the equips that take its feed off other heroes.
+   Stage 3 keeps the other targets (worn or set aside before the batch), where any piece of the kind will do. The Breakthrough card shows the target's T as filled pips and the steps
    the feed adds in the gain colour, «T1 → T3» (`walk:btRange`; a T4 piece in the feed fills it to T4); a «T?» target
-   shows only the added pips, «+n», or «T4» when the feed reaches four. Only equip and lock use positions; Breakthrough and dismantle name pieces
-   by stats ("several identical in the game — take the first"). The titles: equip «Hero → caption» with a quiet grey
-   «№ k» (the place in the hero's slot list) on the right; lock «Ряд r, p-й · #n» (the game's grid is 10 per row,
-   `PER_ROW`). Reserves, caps and Breakthrough rules are those of §4–§5.
+   shows only the added pips, «+n», or «T4» when the feed reaches four. Several identical pieces in the game — take the
+   first. The titles: equip «Hero → caption»; lock — the piece's caption. Reserves, caps and Breakthrough rules are
+   those of §4–§5.
 8. **No greed limit** (owner, 2026-10-08, "keep it simple"): a piece worth wearing is worn and fed now; there is no rule
    to hold it back for a better drop tomorrow (the piece worn today is replaced later through the usual «Equip» and
    Breakthrough). The owner's caveat — be careful where a T4 set bonus forms the build, maybe keep the better piece until

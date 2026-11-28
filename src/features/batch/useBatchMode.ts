@@ -88,7 +88,7 @@ export function useBatchMode({ idx, t, ctx, gear, dispatch, persist, narrow, say
   const planned = view === 'plan' || view === 'walk';
   const plan = useMemo(() => (value && planned ? planBatch(ctx, gear.store, entriesOf(value), new Set(value.skip)) : null),
     [ctx, gear.store, value?.items, value?.skip, value?.twin, planned]); // eslint-disable-line react-hooks/exhaustive-deps
-  const walk = useMemo(() => (value && plan ? walkOf(value, plan) : null), [value, plan]);
+  const walk = useMemo(() => (value && plan ? walkOf(plan) : null), [value, plan]);
   // one filter per batch (W1): the set of an «E» entry — its hero's worn record
   const wornSet = (e: BatchEntry): string | null => {
     if (e.kind !== 'worn') return null;

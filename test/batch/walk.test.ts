@@ -5,7 +5,7 @@ import { makeCtx } from '@/game/context';
 import type { GearStore, Piece, Worn } from '@/features/gear/model/gear';
 import { entriesOf, fitsKind, kindOf, NEW_BATCH, putItem, removeItem, restoreBatch, type Batch, type BatchEntry } from '@/features/batch/batch';
 import { inputOfPiece, planBatch, type Plan } from '@/features/batch/plan';
-import { btRange, rowOf, walkOf } from '@/features/batch/walk';
+import { btRange, walkOf } from '@/features/batch/walk';
 import { gameSubs } from '@/features/gear/ui/pieceText';
 import { char, idx, mk } from '../gear/statSets';
 
@@ -81,22 +81,18 @@ describe('batch v2', () => {
 });
 
 describe('the walk', () => {
-  it('rows of 10: #1 — row 1, 1st; #10 — row 1, 10th; #37 — row 4, 7th', () => {
-    expect([1, 10, 11, 37].map(rowOf)).toEqual([{ r: 1, p: 1 }, { r: 1, p: 10 }, { r: 2, p: 1 }, { r: 4, p: 7 }]);
-  });
-
   it('substats as the game shows them', () => {
     expect(gameSubs(idx, { CHC: 3, ATK: 2 })).toEqual(['LV 3 Crit Chance +9.0%', 'LV 2 Attack +' + Math.round(idx.SUB.ATK.step * 2)]);
   });
 
-  it('owner case: Caren on an Epic helmet; a good Legendary, a weak one — equip, Breakthrough; the Epic just comes off', () => {
+  it('owner case: Caren on an Epic helmet; a good Legendary, a weak one — equip with its Breakthrough in one step; the Epic just comes off', () => {
     const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), epicHelm()] });
     const b = batchOf([{ kind: 'worn', c: char('Caren').id, slot: 'helmet' }, piece(weak('w')), piece(good('g'))]);
     const plan = planBatch(ctx, st, entriesOf(b));
-    const walk = walkOf(b, plan);
-    expect(walk.steps.map((s) => s.stage)).toEqual([1, 3]);
-    expect(walk.steps[0]).toMatchObject({ stage: 1, c: { name: 'Caren' }, slot: 'helmet', k: 3 });
-    expect(walk.steps[1]).toMatchObject({ stage: 3, target: { worn: { name: 'Caren' }, slot: 'helmet' }, n: 1, unlock: 0, mats: [{ where: { n: 2 } }] });
+    const walk = walkOf(plan);
+    // owner 2026-11-28: the piece put on is fed right in its equip step — no stage 3 for it
+    expect(walk.steps.map((s) => s.stage)).toEqual([1]);
+    expect(walk.steps[0]).toMatchObject({ stage: 1, c: { name: 'Caren' }, slot: 'helmet', where: { n: 3 }, bt: { n: 1, unlock: 0, mats: [{ where: { n: 2 } }], from: 0, to: 1 } });
     // the taken-off Epic: «В инвентарь», no step — the equip took it off (owner 2026-11-22; was: dismantled, 2026-10-10)
   });
 
@@ -114,22 +110,39 @@ describe('the walk', () => {
   it('a worn T1 helmet fed by two weak copies: the step says T1 → T3', () => {
     const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), { ...good('cH'), bt: 1 }] });
     const b = batchOf([piece(weak('w1', 0)), piece(weak('w2', 1))]);
-    const walk = walkOf(b, planBatch(ctx, st, entriesOf(b)));
+    const walk = walkOf(planBatch(ctx, st, entriesOf(b)));
     expect(walk.steps.find((s) => s.stage === 3)).toMatchObject({ n: 2, from: 1, to: 3 });
   });
 
-  it('the equip number is in the hero\'s list of that slot: boots first, then armor — the armor is No. 1 among armor, #2 in the batch', () => {
-    const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), epicHelm()] });
-    const armor = mk('ga', 'armor', 'Speed', { 'DEF%': 3, CHC: 3, CHD: 2, SPD: 3 }, 0);
-    const b = batchOf([piece(mk('wb', 'shoes', 'Speed', { SPD: 1, RES: 1, EFF: 1, HP: 1 }, 0)), piece(armor)]);
-    const eq = walkOf(b, planBatch(ctx, st, entriesOf(b))).steps.find((s) => s.stage === 1 && s.slot === 'armor')!;
-    expect(eq).toMatchObject({ k: 1, where: { n: 2 } });
+  it('a worn piece fed in the batch (not put on by it) keeps its own Breakthrough step', () => {
+    const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), { ...good('cH'), bt: 1 }] });
+    const b = batchOf([piece(weak('w1', 0))]);
+    const walk = walkOf(planBatch(ctx, st, entriesOf(b)));
+    expect(walk.steps.filter((s) => s.stage === 1 && s.bt)).toEqual([]);
+    expect(walk.steps.find((s) => s.stage === 3)).toMatchObject({ target: { worn: { name: 'Caren' } }, n: 1 });
+  });
+
+  it('an equip fed with a piece another equip takes off comes after that equip (owner 2026-11-28)', () => {
+    const [luna, caren] = [char('Luna'), char('Caren')];
+    const x = (id: string) => inputOfPiece(weak(id));
+    const old = { ...weak('old'), id: 'old' };
+    const plan = {
+      lines: [
+        { id: '1', n: 1, input: x('a'), fate: { kind: 'wear', c: luna } },
+        { id: '2', n: 2, input: x('b'), fate: { kind: 'wear', c: caren } },
+        { id: '2~1', n: 2, off: { piece: old, c: caren, was: 'worn' }, input: inputOfPiece(old), fate: { kind: 'feed', to: { entry: 1 } } },
+      ],
+    } as unknown as Plan;
+    const steps = walkOf(plan).steps;
+    expect(steps.map((s) => s.stage === 1 && s.c.name)).toEqual(['Caren', 'Luna']);   // Luna was met first, waits for Caren's
+    expect(steps[1]).toMatchObject({ bt: { n: 1, mats: [{ where: { off: { id: 'old' }, c: { name: 'Caren' }, was: 'worn' } }] } });
+    expect(steps.some((s) => s.stage === 3)).toBe(false);
   });
 
   it('a lock step says what the piece is and for whom: a weak one set aside for Caren is her reserve', () => {
     const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), epicHelm()] });
     const b = batchOf([piece(weak('w'))]);
-    const lock = walkOf(b, planBatch(ctx, st, entriesOf(b))).steps.find((s) => s.stage === 2)!;
+    const lock = walkOf(planBatch(ctx, st, entriesOf(b))).steps.find((s) => s.stage === 2)!;
     expect(lock).toMatchObject({ stage: 2, where: { n: 1 }, kept: { n: 1, c: { name: 'Caren' }, why: 'reserve' } });
   });
 
@@ -139,9 +152,9 @@ describe('the walk', () => {
     const better = mk('g2', 'helmet', 'Speed', { 'DEF%': 3, CHC: 3, CHD: 3, SPD: 4 }, 0);
     const b = batchOf([{ kind: 'worn', c: char('Caren').id, slot: 'helmet' }, piece(better)]);
     const plan = planBatch(ctx, st, entriesOf(b));
-    const equips = walkOf(b, plan).steps.filter((s) => s.stage === 1);
-    // whoever gets the new one, a helmet taken off a hero and put on another is equipped after it
-    const second = equips.findIndex((s) => 'n' in s.where && s.where.n === 1);
+    const equips = walkOf(plan).steps.filter((s) => s.stage === 1);
+    // whoever gets the new one, a helmet taken off a hero and put on another is equipped after it (named by description)
+    const second = equips.findIndex((s) => 'off' in s.where);
     if (second >= 0) expect(second).toBeGreaterThan(equips.findIndex((s) => 'n' in s.where && s.where.n === 2));
     expect(equips.length).toBeGreaterThan(0);
   });
@@ -153,8 +166,7 @@ describe('the walk', () => {
       lines: [line(1, { kind: 'keep', c: caren, t4: false }), line(2, { kind: 'feed', to: { entry: 1 } }), line(3, { kind: 'feed', to: { entry: 4 } }),
         line(4, { kind: 'keep', c: caren, t4: false }), line(5, { kind: 'junk' })],
     } as unknown as Plan;
-    const b = batchOf([1, 2, 3, 4, 5].map((n) => piece(weak(`p${n}`, n))));
-    const steps = walkOf(b, plan).steps;
+    const steps = walkOf(plan).steps;
     expect(steps.map((s) => s.stage)).toEqual([2, 2, 3, 3, 4]);
     // the targets are #1 and #4: each is «Caren's set-aside helmet (its substats)», found by those — not by a row and place
     const targets = steps.filter((s) => s.stage === 3).map((s) => s.stage === 3 && 'where' in s.target && 'off' in s.target.where ? [s.target.where.c.name, s.target.where.was, s.target.where.off.lit] : null);

@@ -1,36 +1,35 @@
-// The step-by-step walk of a batch plan (MODEL.md §8 item 7, owner 2026-10-08): four stages by game screen, in an
-// order where the numbers never drift — worn pieces are shown in the game filter, so equipping and taking off move
-// nothing; locking moves nothing; Breakthrough needs no numbers (material is interchangeable, worn pieces aren't
-// listed, locked ones can't be picked); the dismantle comes last, so nothing meant for a Breakthrough is dismantled by
-// mistake (owner 2026-10-09).
-//   1 equip — at the hero: «Caren → шлем», on the right the quiet hint «№ 7» (the place in the hero's slot list: the
-//     batch's entries of that slot) + substats as the
-//     game shows them, to check after a tap. A piece taken off one hero and put on another — after the equip that takes it
-//     off.
+// The step-by-step walk of a batch plan (MODEL.md §8 item 7, owner 2026-10-08): four stages by game screen. Every piece
+// is named by its slot or item and substats — no positions in the game list (owner 2026-11-28: the player finds pieces by
+// stats, and a Breakthrough in the middle of the walk moves the list). The dismantle comes last, so nothing meant for a
+// Breakthrough is dismantled by mistake (owner 2026-10-09).
+//   1 equip — at the hero: «Caren → шлем» + substats as the game shows them, to check after a tap. A piece taken off one
+//     hero and put on another — after the equip that takes it off. A piece of the batch the plan feeds gets its
+//     Breakthrough right in its equip step (owner 2026-11-28: equip, then Breakthrough at the same hero), the feed named
+//     piece by piece — nothing is locked yet, so «any from the list» could eat a kept one; such a step comes after the
+//     equips that take its feed off other heroes.
 //   2 lock — what is kept: set aside, reserves, «Спорно → Отложить», a set-aside look-alike («same»).
-//   3 Breakthrough — per target: how many from the list, and how many set-aside ones to unlock first. No positions: the
-//     feed has eaten pieces before, so the list has moved — the target and every piece are named by stats («several
-//     identical — take the first», owner 2026-10-09). A target that isn't worn is named as a set-aside piece of its hero.
+//   3 Breakthrough — the other targets (worn before the batch, set aside): how many from the list, and how many set-aside
+//     ones to unlock first. Kept pieces are worn or locked by now, so any piece of the kind will do; the target and every
+//     piece are named by stats («several identical — take the first», owner 2026-10-09). A target that isn't worn is
+//     named as a set-aside piece of its hero.
 //   4 dismantle — what is left, all at once, each piece by name and substats; set-aside ones are locked — unlock first.
-// Positions (#n — position in the game list, all kinds) are used by the equip and the lock only, while nothing has
-// moved yet. A piece the batch doesn't hold (a taken-off piece with no «E» entry, a set-aside record) is named by its
-// description instead of a number.
+// A piece the batch doesn't hold (a taken-off piece with no «E» entry, a set-aside record) is named by its description.
 import type { Char, SlotId } from '@/game/data/types';
 import type { Piece } from '@/features/gear/model/gear';
 import type { Bt, ItemInput } from '@/game/item/item';
-import { slotOf, type Batch } from './batch';
 import { inputOfPiece, wornAtEnd, type Fate, type Line, type Plan, type Target } from './plan';
 
-export const PER_ROW = 10;                       // the game's inventory grid (owner, 2026-10-08)
-export const rowOf = (n: number): { r: number; p: number } => ({ r: Math.ceil(n / PER_ROW), p: ((n - 1) % PER_ROW) + 1 });
-
-// where a piece is: a position in the game list (n), or only a description (piece + its hero — taken off or set aside)
+// where a piece is: an entry of the batch (n — its number), or only a description (piece + its hero — taken off or set aside)
 export type Where = { n: number } | { off: Piece; c: Char; was: 'worn' | 'stash' };
 // a kept piece of the batch — why it stays (owner 2026-10-08: «Замок: ряд 3, 1-й» alone didn't say what or for whom):
 // keep — set aside to wear later, reserve — Breakthrough material, same — a look-alike of a piece already set aside
 export interface Kept { n: number; input: ItemInput; c: Char; why: 'keep' | 'reserve' | 'same' }
+// the feed of one target: how many, how many of them are set-aside records (unlock first), each piece; the target's T
+// before and after (btRange)
+export interface Feed { n: number; unlock: number; mats: { where: Where; input: ItemInput }[]; from: Bt | null; to: Bt | null }
 export type Step =
-  | { key: string; stage: 1; c: Char; slot: SlotId; k: number | null; where: Where; subs: Record<string, number>; input: ItemInput }
+  // bt — the Breakthrough of the piece put on, right after the equip (owner 2026-11-28)
+  | { key: string; stage: 1; c: Char; slot: SlotId; where: Where; subs: Record<string, number>; input: ItemInput; bt?: Feed }
   | { key: string; stage: 2; where: Where; kept: Kept | null }
   // one step: the game's dismantle is one multi-select; inputs — each piece, to check (owner 2026-10-09); unlock — how
   // many of them are set-aside records (locked in the game: unlock them first); left — a Breakthrough step comes before,
@@ -40,8 +39,7 @@ export type Step =
   // of this batch or recorded); piece — the target's own record (its name in the step), mats — the planned feed, each to
   // check (owner 2026-10-09: a Legendary item takes only copies of itself). from — the target's T before the feed, null —
   // «T?»; to — its T after (T + n, a T4 piece in the feed lifts it to T4), null — «T?» fed fewer than four (HISTORY.md 0270)
-  | { key: string; stage: 3; target: { worn: Char; slot: SlotId } | { where: Exclude<Where, { n: number }> }; piece: ItemInput | null; n: number; unlock: number;
-      mats: { where: Where; input: ItemInput }[]; from: Bt | null; to: Bt | null };
+  | ({ key: string; stage: 3; target: { worn: Char; slot: SlotId } | { where: Exclude<Where, { n: number }> }; piece: ItemInput | null } & Feed);
 export interface Walk {
   steps: Step[];       // in walk order: stage 1…4
 }
@@ -53,26 +51,15 @@ export function btRange(from: Bt | null, mats: readonly { input: ItemInput }[]):
   return { from, to: Math.min(4, from + gain) as Bt };
 }
 
-export function walkOf(batch: Batch, plan: Plan): Walk {
-  const items = batch.items;
-  // position of a piece the plan names: an entry line → its #n; a taken-off piece → the «E» entry of its hero and slot
-  const wornAt = (c: Char, slot: SlotId): number | null => {
-    const i = items.findIndex((e) => e.kind === 'worn' && e.c === c.id && e.slot === slot);
-    return i < 0 ? null : i + 1;
-  };
-  const whereOf = (l: Line): Where => {
-    if (!l.off) return { n: l.n };
-    const at = l.off.was === 'worn' ? wornAt(l.off.c, l.off.piece.slot) : null;
-    return at ? { n: at } : { off: l.off.piece, c: l.off.c, was: l.off.was };
-  };
-  // the hero's slot list: the batch's entries of that slot, in order
-  const slotPos = (n: number): number => items.slice(0, n).filter((e) => slotOf(e) === slotOf(items[n - 1])).length;
-
+export function walkOf(plan: Plan): Walk {
+  // an entry line → its entry; a taken-off piece → its description (whose, which slot, substats), «E» entry or not
+  const whereOf = (l: Line): Where => (l.off ? { off: l.off.piece, c: l.off.c, was: l.off.was } : { n: l.n });
   const equip: Extract<Step, { stage: 1 }>[] = [];
   const lock: Extract<Step, { stage: 2 }>[] = [];
   const junk: { where: Where; input: ItemInput }[] = [];
   let unlockJunk = 0;                              // set-aside records among them: locked in the game, the dismantle skips them
   const feeds = new Map<string, Omit<Extract<Step, { stage: 3 }>, 'key' | 'stage' | 'from' | 'to'>>();
+  const takenFrom = new Map<string, Set<string>>(); // a target's feed taken off heroes by other equips: «hero:slot»
   const lineOf = (n: number) => plan.lines.find((l) => l.n === n && !l.off);
   // why an entry line's piece stays; a taken-off piece has its description instead (no number)
   const keptOf = (l: Line | undefined, f: Fate | undefined): Kept | null => {
@@ -108,8 +95,7 @@ export function walkOf(batch: Batch, plan: Plan): Walk {
     const where = whereOf(l);
     switch (f.kind) {
       case 'wear': {
-        const k = 'n' in where && items[where.n - 1] ? slotPos(where.n) : null;
-        equip.push({ key: `eq:${l.id}`, stage: 1, c: f.c, slot: l.input.slot, k, where, subs: l.input.subs, input: l.input });
+        equip.push({ key: `eq:${l.id}`, stage: 1, c: f.c, slot: l.input.slot, where, subs: l.input.subs, input: l.input });
         break;
       }
       case 'keep': case 'reserve': case 'same':
@@ -133,6 +119,7 @@ export function walkOf(batch: Batch, plan: Plan): Walk {
         x.n++;
         x.mats.push({ where, input: l.input });
         if (l.off?.was === 'stash') x.unlock++;
+        if (l.off?.was === 'worn') takenFrom.set(tk, (takenFrom.get(tk) ?? new Set()).add(`${l.off.c.id}:${l.off.piece.slot}`));
         break;
       }
       default: break; // «нет в данных» — not touched; «в инвентарь» — a taken-off Epic, the equip step already took it off
@@ -143,10 +130,35 @@ export function walkOf(batch: Batch, plan: Plan): Walk {
   const first = equip.filter((s) => !takesOff(s)), second = equip.filter((s) => takesOff(s));
   const heroes = [...new Set(first.map((s) => s.c.id))];
   first.sort((a, z) => heroes.indexOf(a.c.id) - heroes.indexOf(z.c.id));
-  const bt: Extract<Step, { stage: 3 }>[] = [...feeds].map(([k, x]) => ({ key: `bt:${k}`, stage: 3, ...x, ...btRange(x.piece?.bt ?? null, x.mats) }));
+  const order = [...first, ...second];
+  // a piece of this batch put on and fed: its Breakthrough goes into its equip step; the rest — stage 3
+  const bt: Extract<Step, { stage: 3 }>[] = [];
+  const needs = new Map<Extract<Step, { stage: 1 }>, string[]>();
+  for (const [k, x] of feeds) {
+    const to = /^e(\d+)$/.exec(k);
+    const line = to ? lineOf(Number(to[1])) : undefined;
+    const eq = line?.fate.kind === 'wear' ? order.find((s) => s.key === `eq:${line.id}`) : undefined;
+    const feed: Feed = { n: x.n, unlock: x.unlock, mats: x.mats, ...btRange(x.piece?.bt ?? null, x.mats) };
+    if (!eq) { bt.push({ key: `bt:${k}`, stage: 3, target: x.target, piece: x.piece, ...feed }); continue; }
+    eq.bt = feed;
+    const deps = [...(takenFrom.get(k) ?? [])].filter((d) => d !== `${eq.c.id}:${eq.slot}`);
+    if (deps.length) needs.set(eq, deps);
+  }
+  // the feed taken off other heroes comes off in their equip steps: a step with such feed goes after the last of them.
+  // A move can't make a cycle (a step is moved only later), and each pass settles at least one: bounded by the count
+  const slotKey = (s: Extract<Step, { stage: 1 }>) => `${s.c.id}:${s.slot}`;
+  for (let pass = 0; pass < order.length; pass++) {
+    let moved = false;
+    for (const [eq, deps] of needs) {
+      const last = Math.max(-1, ...deps.map((d) => order.findIndex((s) => slotKey(s) === d)));
+      const at = order.indexOf(eq);
+      if (last > at) { order.splice(at, 1); order.splice(last, 0, eq); moved = true; }
+    }
+    if (!moved) break;
+  }
   // dismantle: in the order of the batch; pieces with no number after them
   junk.sort((a, z) => ('n' in a.where ? a.where.n : Infinity) - ('n' in z.where ? z.where.n : Infinity));
   const dz: Extract<Step, { stage: 4 }>[] = junk.length
-    ? [{ key: 'dz', stage: 4, where: junk.map((x) => x.where), inputs: junk.map((x) => x.input), unlock: unlockJunk, left: bt.length > 0 }] : [];
-  return { steps: [...first, ...second, ...lock, ...bt, ...dz] };
+    ? [{ key: 'dz', stage: 4, where: junk.map((x) => x.where), inputs: junk.map((x) => x.input), unlock: unlockJunk, left: bt.length > 0 || order.some((s) => s.bt) }] : [];
+  return { steps: [...order, ...lock, ...bt, ...dz] };
 }
