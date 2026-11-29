@@ -86,9 +86,13 @@ anything else. Both grades? Two batches: Legendary first, then Epic — the seco
       hero with the game's roster filters. For a weapon or accessory the item and its main stand in the title ("Lambda →
       Steel Sword · ATK%"). Below, in a column, the substats as the game shows them after a tap: "LV 3 Crit Chance
       +9.0%" — check them. A piece taken off another hero: "Maxie → Tamara's removed weapon", under it the weapon's or
-      accessory's item, armor's set ("Speed Set"). When the plan feeds the piece at once, below comes "Then Breakthrough with these" with the tiers (◆◆◇◇, "T0 → T2") and each piece of
-      feed by its substats: equip it and do the Breakthrough right there, at that hero — with exactly these pieces,
-      not any: nothing is locked yet, and "any" could be a piece you keep.
+      accessory's item, armor's set ("Speed Set"). When the plan feeds the piece at once, below comes "Then
+      Breakthrough with these" with the tiers (◆◆◇◇, "T0 → T2") and each piece of feed by its substats: equip it and
+      do the Breakthrough right there, at that hero — with exactly these pieces, not any: nothing is locked yet, and
+      "any" could be a piece you keep. The last line — what becomes of the piece the game took off the hero: "Removed
+      armor — Epic: just to the inventory, nothing to do"; a Legendary's fate: "lock it: Kuro's reserve (the "Lock"
+      step)", "goes on Aisla (a step below)", "feed to this Breakthrough" or "feed: Breakthrough of Caren's helmet",
+      "dismantle (the last stage)".
    2. **Lock** what you keep: the title says what it is — armor its slot ("Helmet"), a weapon or accessory its item;
       below it for whom: "for Gnosis Domine" (set aside to wear when the set comes together), "for Gnosis Domine ·
       reserve: feed once a good Speed helmet drops" — Breakthrough material for a piece the hero doesn't have yet (a

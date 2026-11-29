@@ -5,7 +5,7 @@ import { makeCtx } from '@/game/context';
 import type { GearStore, Piece, Worn } from '@/features/gear/model/gear';
 import { entriesOf, fitsKind, kindOf, NEW_BATCH, putItem, removeItem, restoreBatch, type Batch, type BatchEntry } from '@/features/batch/batch';
 import { inputOfPiece, planBatch, type Plan } from '@/features/batch/plan';
-import { btRange, walkOf } from '@/features/batch/walk';
+import { btRange, walkOf, type Step } from '@/features/batch/walk';
 import { touchedOf } from '@/features/batch/check';
 import { gameSubs } from '@/features/gear/ui/pieceText';
 import { char, idx, mk } from '../gear/statSets';
@@ -196,5 +196,45 @@ describe('touchedOf', () => {
       ],
     } as unknown as Plan;
     expect(touchedOf(plan).map((t) => [t.c.name, t.slots])).toEqual([['Luna', ['helmet', 'shoes']], ['Caren', ['gloves']]]);
+  });
+});
+
+describe('an equip step says what becomes of the piece it takes off (owner 2026-11-29)', () => {
+  const [luna, caren] = [char('Luna'), char('Caren')];
+  const x = (id: string) => inputOfPiece(weak(id));
+  const old = good('old');
+  const epicOld = epicHelm('eOld');
+  // entry 1 goes on Caren and takes off her worn helmet (`was`), whose fate is `fate`
+  const planOf = (was: Piece, fate: object, st: Partial<GearStore> = {}) => ({
+    lines: [
+      { id: '1', n: 1, input: x('a'), fate: { kind: 'wear', c: caren, instead: was } },
+      { id: '1~1', n: 1, off: { piece: was, c: caren, was: 'worn' }, input: inputOfPiece(was), fate },
+    ],
+    st: { v: 3, seq: 0, pieces: {}, pools: {}, worn: {}, ...st },
+  } as unknown as Plan);
+  const offOf = (plan: Plan) => walkOf(plan).steps.find((s): s is Extract<Step, { stage: 1 }> => s.stage === 1 && s.c.name === 'Caren' && 'n' in s.where);
+
+  it('an Epic just goes to the inventory; a Legendary — lock, another hero, dismantle', () => {
+    expect(offOf(planOf(epicOld, { kind: 'inventory' }))).toMatchObject({ off: { kind: 'epic' } });
+    expect(offOf(planOf(old, { kind: 'keep', c: caren, t4: false, held: true }))).toMatchObject({ off: { kind: 'lock', c: { name: 'Caren' }, reserve: true } });
+    expect(offOf(planOf(old, { kind: 'keep', c: luna, t4: false }))).toMatchObject({ off: { kind: 'lock', c: { name: 'Luna' }, reserve: false } });
+    expect(offOf(planOf(old, { kind: 'reserve', c: luna }))).toMatchObject({ off: { kind: 'lock', c: { name: 'Luna' }, reserve: true } });
+    expect(offOf(planOf(old, { kind: 'wear', c: luna, instead: null }))).toMatchObject({ off: { kind: 'wear', c: { name: 'Luna' } } });
+    expect(offOf(planOf(old, { kind: 'junk' }))).toMatchObject({ off: { kind: 'junk' } });
+  });
+  it('fed: to this very step\'s Breakthrough, or to another hero\'s worn or set-aside piece', () => {
+    expect(offOf(planOf(old, { kind: 'feed', to: { entry: 1 } }))).toMatchObject({ off: { kind: 'feed', here: true } });
+    const lH = good('lH');
+    const worn = { pieces: { lH }, pools: { [luna.id]: ['lH'] }, worn: { [luna.id]: { helmet: 'lH' } } };
+    expect(offOf(planOf(old, { kind: 'feed', to: { c: luna, piece: lH } }, worn))).toMatchObject({ off: { kind: 'feed', here: false, c: { name: 'Luna' }, slot: 'helmet', stash: false } });
+    expect(offOf(planOf(old, { kind: 'feed', to: { c: luna, piece: lH } }, { ...worn, worn: {} }))).toMatchObject({ off: { kind: 'feed', here: false, stash: true } });
+  });
+  it('an empty slot takes nothing off — no line; a real plan: Caren\'s Epic helmet comes off for a Legendary', () => {
+    const empty = { lines: [{ id: '1', n: 1, input: x('a'), fate: { kind: 'wear', c: caren, instead: null } }], st: { v: 3, seq: 0, pieces: {}, pools: {}, worn: {} } } as unknown as Plan;
+    expect(offOf(empty)?.off).toBeUndefined();
+    const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), epicHelm()] });
+    const plan = planBatch(ctx, st, entriesOf(batchOf([piece(good('g1'))])));
+    expect(plan.lines.map((l) => l.fate.kind)).toEqual(['wear', 'inventory']);
+    expect(offOf(plan)).toMatchObject({ off: { kind: 'epic' } });
   });
 });

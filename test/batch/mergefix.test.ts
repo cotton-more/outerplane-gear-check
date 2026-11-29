@@ -140,7 +140,8 @@ describe('weapons: the item is named once, by stats', () => {
     // the equip, the piece's substats, then «Затем Breakthrough этими» with the tiers, the feed — her old one comes off here
     expect(walk.find((s) => s[0].startsWith('Roxie →'))).toEqual(['Roxie → Thumping Odyssey · ATK%',
       'LV 5 Crit Chance +15.0%LV 4 DMG Increase +8.0%LV 6 Speed +18LV 2 DMG Reduction +4.8%', 'Затем Breakthrough этими · T0 → T2',
-      'Thumping Odyssey · DEF% · ATK% 1, RES% 1, CHC 2, SPD 2', 'Снятое оружие Roxie — Thumping Odyssey · ATK% (CHD 3, SPD 5, CHC 4, HP 3)']);
+      'Thumping Odyssey · DEF% · ATK% 1, RES% 1, CHC 2, SPD 2', 'Снятое оружие Roxie — Thumping Odyssey · ATK% (CHD 3, SPD 5, CHC 4, HP 3)',
+      'Снятое оружие — корм этому Breakthrough']);  // the piece the equip takes off feeds this very Breakthrough (owner 2026-11-29)
   });
   it('a set-aside target: the title names hero, item and stats, and there is no separate caption line', () => {
     const { ctx, st } = world(['Roxie'], { Roxie: [W('w1', 'ATK%', { CHD: 3, SPD: 5, CHC: 4, HP: 3 }), W('w2', 'ATK%', { CHD: 4, SPD: 5, CHC: 5, HP: 3 })] }, { Roxie: ['w1'] });
@@ -239,7 +240,32 @@ describe('a taken-off armor piece names its set (owner 2026-11-29)', () => {
       const body = new JSDOM(`<body>${renderToStaticMarkup(createElement(IndexContext.Provider, { value: idx }, createElement(LangContext.Provider, { value: TEXTS[lang] },
         createElement(BatchWalk, { ctx, batch: batchOf([]), plan: p, walk, what: '', onTick: () => {}, onDone: () => {} }))))}</body>`).window.document.body;
       const step = [...body.querySelectorAll('.bstep')].find((s) => s.querySelector('.bstep-h')?.textContent === title);
-      expect(step?.querySelector('.bstep-m.gname')?.textContent?.replace(/ /g, ' ')).toBe(cap);
+      expect(step?.querySelector('.bstep-m.gname')?.textContent?.replace(/\u00A0/g, ' ')).toBe(cap);
     }
+  });
+  it('the equip that takes a piece off says its fate last: an Epic — to the inventory; a Legendary — whom it goes on', () => {
+    const [luna, caren] = [char('Luna'), char('Caren')];
+    const ctx = makeCtx(idx, { rosterOnly: false, stage: 'grow', lv120: false, quirks: true }, new Set());
+    const epic = mk('eOld', 'armor', 'Speed', { 'DEF%': 3, CHC: 3, CHD: 2 }, 0, { grade: 'rare' });
+    const leg = mk('lOld', 'armor', 'Life', { 'DEF%': 3, CHC: 3, CHD: 2, SPD: 1 }, 0);
+    const offs = (was: Piece, fate: object) => {
+      const p = {
+        lines: [
+          { id: '1', n: 1, input: inputOfPiece(mk('a', 'armor', 'Speed', { 'DEF%': 3, CHC: 3, CHD: 3, SPD: 3 }, 0)), fate: { kind: 'wear', c: caren, instead: was } },
+          { id: '1~1', n: 1, off: { piece: was, c: caren, was: 'worn' }, input: inputOfPiece(was), fate },
+        ],
+        st: { v: 3, seq: 0, pieces: {}, pools: {}, worn: {} },
+        counts: { wear: 1, keep: 0 },
+      } as unknown as Plan;
+      return (['ru', 'en'] as const).map((lang) => {
+        const body = new JSDOM(`<body>${renderToStaticMarkup(createElement(IndexContext.Provider, { value: idx }, createElement(LangContext.Provider, { value: TEXTS[lang] },
+          createElement(BatchWalk, { ctx, batch: batchOf([]), plan: p, walk: walkOf(p), what: '', onTick: () => {}, onDone: () => {} }))))}</body>`).window.document.body;
+        return [...body.querySelectorAll('.bstep-off')].map((e) => e.textContent);
+      });
+    };
+    expect(offs(epic, { kind: 'inventory' })).toEqual([['Снятая броня — Epic: просто в инвентарь, ничего не\u00A0делай'], ['Removed armor — Epic: just to the inventory, nothing to do']]);
+    expect(offs(leg, { kind: 'wear', c: luna, instead: null })[0]).toEqual(['Снятая броня — наденешь на Luna (шаг ниже)']);
+    expect(offs(leg, { kind: 'keep', c: caren, t4: false, held: true })).toEqual([['Снятая броня — под замок: запас Caren (шаг «Замок»)'], ['Removed armor — lock it: Caren\'s reserve (the "Lock" step)']]);
+    expect(offs(leg, { kind: 'junk' })[0]).toEqual(['Снятая броня — в разбор (последний этап)']);
   });
 });

@@ -96,6 +96,7 @@ html.narrow .vbar .bm-long { display: none; }
 .toast.batch-toast { width: max-content; max-width: calc(100% - 32px); padding: 8px 14px; white-space: normal; text-align: center;
   border-color: var(--temp); background: var(--temp-soft); }
 .bstep-k { font-weight: 600; }
+.bstep-off { margin-top: 4px; } /* the taken-off piece's fate, after the substats (and the Breakthrough) */
 /* Breakthrough (BatchWalk BtCard): the target as a card with its tier pips, the feed hanging under it on a thin line */
 .bt-card { display: grid; gap: 4px; margin-top: 4px; padding: 6px 8px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); }
 .bt-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }

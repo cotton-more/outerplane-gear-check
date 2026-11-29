@@ -452,6 +452,11 @@ It reuses the model: `world:worldOf` builds each hero's **gauge** from `piecePoi
    «Noblewoman's Guile · HP%»), a taken-off piece is described even with an «E» entry. **A piece of the batch put on and
    fed** gets its Breakthrough inside its equip step («Затем Breakthrough этими», the tiers, the feed piece by piece —
    named, not «any»: nothing is locked yet); such a step comes after the equips that take its feed off other heroes.
+   **The piece an equip takes off** (owner 2026-11-29, `walk:OffFate`): the equip step's last line says its fate, so the
+   player never has to match it with a later stage — «Снятая броня — Epic: просто в инвентарь, ничего не делай», «— под
+   замок: запас Kuro (шаг «Замок»)» (held or a reserve; «для X» when kept for X), «— наденешь на Aisla (шаг ниже)», «— корм
+   этому Breakthrough» / «— корм: Breakthrough шлема Caren», «— в разбор (последний этап)». The piece is the hero's worn one
+   of that slot in the game — the plan's `off` line with `was: 'worn'`, that hero and slot; an empty slot has no line.
    Stage 3 keeps the other targets (worn or set aside before the batch), where any piece of the kind will do. The Breakthrough card shows the target's T as filled pips and the steps
    the feed adds in the gain colour, «T1 → T3» (`walk:btRange`; a T4 piece in the feed fills it to T4); a «T?» target
    shows only the added pips, «+n», or «T4» when the feed reaches four. Several identical pieces in the game — take the
@@ -468,8 +473,8 @@ It reuses the model: `world:worldOf` builds each hero's **gauge** from `piecePoi
 10. **Display order**: plan lines are *shown* in the entered order (`#n`), not the processing order of item 1. The line of
     a piece the plan takes off a hero (`off`: the worn piece a new one replaces, a set-aside record it pushes out) sits
     right under the entry that caused it; such lines are decided after all entries, in the order the pieces came off.
-    **A taken-off worn Epic is not decided** (owner 2026-11-22): fate `inventory` («В инвентарь»), no walk step (the equip
-    already took it off), and the hero's record goes too if the pool still kept it (`removeFrom`, undone with the plan).
+    **A taken-off worn Epic is not decided** (owner 2026-11-22): fate `inventory` («В инвентарь»), no walk step of its own (the equip
+    already took it off; its last line says «Epic: просто в инвентарь», item 7), and the hero's record goes too if the pool still kept it (`removeFrom`, undone with the plan).
     No advice where an Epic goes — the player may rate it later; only a taken-off Legendary is worn by another, set aside or
     fed. Was: every taken-off piece got the usual verdict (an Epic could be worn by another hero, fed or dismantled).
 11a. **«Проверь в игре»** (owner 2026-11-28, `check.ts:touchedOf`, `ui/BatchCheck`): above the plan, closed, the names of

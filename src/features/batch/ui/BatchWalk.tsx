@@ -52,7 +52,7 @@ function DescLine({ ctx, t, w }: { ctx: Ctx; t: Texts; w: Exclude<Where, { n: nu
 // weapon or accessory, for whom the kept piece stays, lines under it, and — for an equip and a lock — the substats as a
 // column, line for line as the game's middle panel shows them (owner 2026-10-08); an equip's own Breakthrough under them
 // (`then`, owner 2026-11-28)
-interface StepText { title: string; hero: Char | null; paint?: { what: string; grade: ItemInput['grade'] }; cap?: string; grade?: ItemInput['grade']; kept?: { text: string; c: Char | null; x: ItemInput }; more: ReactNode[]; subs?: string[]; bt?: Bt; then?: Then }
+interface StepText { title: string; hero: Char | null; paint?: { what: string; grade: ItemInput['grade'] }; cap?: string; grade?: ItemInput['grade']; kept?: { text: string; c: Char | null; x: ItemInput }; more: ReactNode[]; subs?: string[]; bt?: Bt; then?: Then; off?: ReactNode }
 // the Breakthrough right after an equip: the pips, the set-aside ones to unlock, the feed piece by piece
 interface Then { from: number | null; to: number | null; n: number; unlock: number; mats: ReactNode[] }
 // a Breakthrough step (owner 2026-10-10, «target card + pips»): the target as a card — its item, all its substats and its
@@ -122,6 +122,17 @@ const matsOf = (ctx: Ctx, t: Texts, f: Feed): ReactNode[] =>
 const thenOf = (ctx: Ctx, t: Texts, f: Feed | undefined): Then | undefined =>
   f && { from: f.from, to: f.to, n: f.n, unlock: f.unlock, mats: matsOf(ctx, t, f) };
 
+// an equip step's last line: what becomes of the piece the game takes off the hero (owner 2026-11-29) — «Снятая броня —
+// Epic: просто в инвентарь, ничего не делай», «Снятая броня — наденешь на Aisla (шаг ниже)»; the hero it names, tagged
+function offLine(t: Texts, s: Extract<Step, { stage: 1 }>): ReactNode {
+  const o = s.off;
+  if (!o) return null;
+  const b = t.batch;
+  const what = o.kind === 'epic' ? b.offEpic : o.kind === 'lock' ? b.offLock(o.c.name, o.reserve) : o.kind === 'wear' ? b.offWear(o.c.name)
+    : o.kind === 'junk' ? b.offJunk : o.here ? b.offFeedHere : b.offFeed(o.slot, o.c.name, o.stash);
+  return withHero(b.offFate(s.slot, what), 'c' in o ? o.c : null);
+}
+
 function stepText(ctx: Ctx, t: Texts, s: Step): StepText {
   switch (s.stage) {
     case 1: {
@@ -129,11 +140,12 @@ function stepText(ctx: Ctx, t: Texts, s: Step): StepText {
       // a piece taken off another hero or set aside is named by its hero, then its caption line
       const w = s.where;
       const then = thenOf(ctx, t, s.bt);
+      const off = offLine(t, s);
       if ('n' in w) {
         const what = batchCaption(t, ctx.idx, formPiece(s.input));
-        return { title: t.batch.equipTo(s.c.name, what), hero: s.c, paint: { what, grade: s.input.grade }, grade: s.input.grade, more: [], subs: gameSubs(ctx.idx, s.subs), then };
+        return { title: t.batch.equipTo(s.c.name, what), hero: s.c, paint: { what, grade: s.input.grade }, grade: s.input.grade, more: [], subs: gameSubs(ctx.idx, s.subs), then, off };
       }
-      return { title: t.batch.equipTo(s.c.name, t.batch.offAt(w.off.slot, w.c.name, w.was === 'stash')), hero: s.c, cap: capOf(ctx, t, s.input), grade: s.input.grade, more: [], subs: gameSubs(ctx.idx, s.subs), then };
+      return { title: t.batch.equipTo(s.c.name, t.batch.offAt(w.off.slot, w.c.name, w.was === 'stash')), hero: s.c, cap: capOf(ctx, t, s.input), grade: s.input.grade, more: [], subs: gameSubs(ctx.idx, s.subs), then, off };
     }
     case 2: {
       if (!('n' in s.where)) return { title: t.batch.lockStepAt(desc(ctx, t, s.where)), hero: s.where.c, paint: paintOf(ctx, t, s.where), more: [] };
@@ -187,7 +199,7 @@ export function BatchWalk({ ctx, batch, plan, walk, what, onTick, onDone }: {
             {st === 3 && <p className="muted small">{t.batch.btNote}</p>}
             <ol className="bgear-list">
               {steps.map((s) => {
-                const { title, hero, paint, cap, grade, kept, more, subs, bt, then } = stepText(ctx, t, s);
+                const { title, hero, paint, cap, grade, kept, more, subs, bt, then, off } = stepText(ctx, t, s);
                 const done = batch.done.includes(s.key);
                 return (
                   <li key={s.key} className={`bgear-row bstep${done ? ' done' : ''}`}>
@@ -204,6 +216,8 @@ export function BatchWalk({ ctx, batch, plan, walk, what, onTick, onDone }: {
                         {/* «LV 2 Effectiveness» on the left, «+5.0%» on the right — as the game's item panel lays them out (owner 2026-10-10) */}
                         {subs && <span className="bstep-subs">{subs.map((m) => { const i = m.lastIndexOf(' '); return <span key={m}><span>{m.slice(0, i)}</span>{' '}<span className="sv">{m.slice(i + 1)}</span></span>; })}</span>}
                         {then && <ThenBt t={t} then={then} />}
+                        {/* the piece the equip takes off — last: in the game it comes off with the equip (owner 2026-11-29) */}
+                        {off && <span className="bstep-m bstep-off">{off}</span>}
                       </span>
                     </Toggle>
                   </li>

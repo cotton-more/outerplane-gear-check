@@ -2,7 +2,8 @@
 // is named by its slot or item and substats — no positions in the game list (owner 2026-11-28: the player finds pieces by
 // stats, and a Breakthrough in the middle of the walk moves the list). The dismantle comes last, so nothing meant for a
 // Breakthrough is dismantled by mistake (owner 2026-10-09).
-//   1 equip — at the hero: «Caren → шлем» + substats as the game shows them, to check after a tap. A piece taken off one
+//   1 equip — at the hero: «Caren → шлем» + substats as the game shows them, to check after a tap; last — what becomes of
+//     the piece the game takes off the hero (OffFate, owner 2026-11-29). A piece taken off one
 //     hero and put on another — after the equip that takes it off. A piece of the batch the plan feeds gets its
 //     Breakthrough right in its equip step (owner 2026-11-28: equip, then Breakthrough at the same hero), the feed named
 //     piece by piece — nothing is locked yet, so «any from the list» could eat a kept one; such a step comes after the
@@ -27,9 +28,20 @@ export interface Kept { n: number; input: ItemInput; c: Char; why: 'keep' | 'res
 // the feed of one target: how many, how many of them are set-aside records (unlock first), each piece; the target's T
 // before and after (btRange)
 export interface Feed { n: number; unlock: number; mats: { where: Where; input: ItemInput }[]; from: Bt | null; to: Bt | null }
+// what becomes of the piece an equip takes off the hero in the game — the equip step says it, not only a later stage
+// (owner 2026-11-29): an Epic just goes to the inventory; a Legendary is locked (kept for a hero, or a reserve), worn by
+// another hero (a step below), fed (to this step's own Breakthrough, or to another target) or dismantled
+export type OffFate =
+  | { kind: 'epic' }
+  | { kind: 'lock'; c: Char; reserve: boolean }
+  | { kind: 'wear'; c: Char }
+  | { kind: 'feed'; here: true }
+  | { kind: 'feed'; here: false; c: Char; slot: SlotId; stash: boolean }
+  | { kind: 'junk' };
 export type Step =
-  // bt — the Breakthrough of the piece put on, right after the equip (owner 2026-11-28)
-  | { key: string; stage: 1; c: Char; slot: SlotId; where: Where; subs: Record<string, number>; input: ItemInput; bt?: Feed }
+  // bt — the Breakthrough of the piece put on, right after the equip (owner 2026-11-28); off — the fate of the piece the
+  // equip takes off (none: the slot was empty in the game)
+  | { key: string; stage: 1; c: Char; slot: SlotId; where: Where; subs: Record<string, number>; input: ItemInput; bt?: Feed; off?: OffFate }
   | { key: string; stage: 2; where: Where; kept: Kept | null }
   // one step: the game's dismantle is one multi-select; inputs — each piece, to check (owner 2026-10-09); unlock — how
   // many of them are set-aside records (locked in the game: unlock them first); left — a Breakthrough step comes before,
@@ -156,6 +168,29 @@ export function walkOf(plan: Plan): Walk {
     }
     if (!moved) break;
   }
+  // the piece each equip takes off in the game: what the hero wears there now — the plan's line of the hero's worn piece
+  // of that slot (one per hero and slot; a record the plan put on and replaced again never went on in the game)
+  const offFate = (s: Extract<Step, { stage: 1 }>): OffFate | undefined => {
+    const l = plan.lines.find((x) => x.off?.was === 'worn' && x.off.c.id === s.c.id && x.off.piece.slot === s.slot);
+    if (!l?.off) return undefined;
+    const f = l.fate, id = l.off.piece.id;
+    switch (f.kind) {
+      case 'inventory': return { kind: 'epic' };
+      case 'keep': return { kind: 'lock', c: f.c, reserve: !!f.held };
+      case 'reserve': return { kind: 'lock', c: f.c, reserve: true };
+      case 'same': return { kind: 'lock', c: f.same.c, reserve: false };
+      case 'wear': return { kind: 'wear', c: f.c };
+      case 'junk': return { kind: 'junk' };
+      case 'feed': {
+        if (s.bt?.mats.some((m) => 'off' in m.where && m.where.off.id === id)) return { kind: 'feed', here: true };
+        const t = targetOf(f.to);
+        if (!t) return undefined;
+        return 'worn' in t ? { kind: 'feed', here: false, c: t.worn, slot: t.slot, stash: false } : { kind: 'feed', here: false, c: t.where.c, slot: t.where.off.slot, stash: true };
+      }
+      default: return undefined;
+    }
+  };
+  for (const s of order) { const o = offFate(s); if (o) s.off = o; }
   // dismantle: in the order of the batch; pieces with no number after them
   junk.sort((a, z) => ('n' in a.where ? a.where.n : Infinity) - ('n' in z.where ? z.where.n : Infinity));
   const dz: Extract<Step, { stage: 4 }>[] = junk.length
