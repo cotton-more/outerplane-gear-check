@@ -11,6 +11,7 @@ import { useT } from '@/i18n';
 import { useIndex } from '@/game/data/IndexContext';
 import { SetIcon } from '@/game/icons/Img';
 import { itemMains } from '@/game/item/mains';
+import { gameSub } from '@/game/item/subs';
 import { mainRaw } from '@/game/stat/total';
 import { pieceInput, type Piece } from '@/features/gear/model/gear';
 
@@ -32,12 +33,6 @@ export function gameMains(ctx: Ctx, p: Piece): { key: string; name: string; valu
     const pct = PCT_MAIN.test(l);
     return { key: l, name: ctx.idx.D.statNames[l] ?? l, value: raw ? (pct ? (raw / 10).toFixed(1) + '%' : String(raw)) : null, pct };
   });
-}
-// one substat in the game's words: the game's English name (never translated, owner 2026-10-25) and «+8.0%» / «+9»
-export function gameSub(idx: Index, k: string, n: number): { name: string; value: string } {
-  const s = idx.SUB[k];
-  const v = s ? s.step * n : 0;
-  return { name: idx.D.statNames[k] ?? k, value: `+${s?.pct ? v.toFixed(1) + '%' : Math.round(v)}` };
 }
 
 // A weapon or accessory named in a phrase, one rule everywhere (owner 2026-10-09, Q4): a Legendary — its item, an Epic —

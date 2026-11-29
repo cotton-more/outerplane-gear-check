@@ -66,7 +66,8 @@ There is no footer under the page.
      stay. Grey — no one needs that main. An item with one main (Ether Blade — HP% only) gets it by itself;
    - **substats** — tap them in the grid in order, as in the game; each tap opens a window with buttons 1–6 — pick how
      many segments are lit in the game (a fresh drop has up to 4). Tap outside the window and the stat isn't added;
-     to fix the segments later — buttons 1–6 in the stat's row.
+     to fix the segments later — buttons 1–6 in the stat's row. The stat in the row reads as on the game's piece card:
+     "LV 2 Defense +80", "LV 3 Resilience +7.5%" — the level and the number follow the buttons, check them against the game.
      Stats sit in pairs by parameter, one above the other: ATK% over ATK, HP% over HP, DEF% over DEF, CHC over CHD,
      DMG UP% over DMG RED%, EFF% over RES%; SPD and attack on the left, defense on the right. The grid has all 13
      substats in the game: EFF% and RES% carry a % on the piece too, while flat EFF, flat RES, PEN% and CDMG RED% only

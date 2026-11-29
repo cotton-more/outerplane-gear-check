@@ -12,13 +12,12 @@ import { MAX_SUBS, withinCap, type Subs } from '@/game/item/subs';
 import { removeFrom, removeUndo } from '@/features/gear/pool';
 import type { GearApi } from '@/features/gear/store/useGear';
 import { PieceName } from '@/features/gear/ui/pieceText';
-import { StatIcon } from '@/game/icons/Img';
 import { tour, tourItem } from '@/tour/anchors';
 import { Sheet } from '@/shared/ui/Sheet';
 import { SubPicker } from '@/features/eval/form/SubPicker';
 import { BtChip } from '@/features/eval/form/BtChip';
 import { ShareCode } from '@/features/eval/code/ItemCode';
-import { CapNote, LevelButtons } from '@/game/item/SubLevels';
+import { CapNote, LevelButtons, SubText } from '@/game/item/SubLevels';
 
 // Карточка вещи — узкая правка (Н1): сегменты сабстатов 1–6 одним цветом (нажатие ставит уровень, на текущий — на
 // один меньше, не ниже 1), «T4», «+ 4-й сабстат» у Epic с тремя (уровень 1, В-А2). Стат не меняется:
@@ -75,7 +74,7 @@ export function PieceSheet({ c, p, ctx, gear, why, worn, onClose, onEdit, onTry,
         <div className="subrows">
           {keys.map((k) => (
             <div key={k} className="subrow">
-              <span className="subkey"><StatIcon stat={k} /><span className="lab">{subLabel(k)}</span></span>
+              <span className="subkey"><SubText stat={k} level={p.lit[k]} /></span>
               <LevelButtons level={p.lit[k]} label={subLabel(k)} onTap={(n) => tap(k, n)} />
             </div>
           ))}

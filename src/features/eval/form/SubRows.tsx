@@ -3,12 +3,12 @@ import { FLAT, subLabel } from '@/game/data';
 import type { Grade } from '@/game/data/types';
 import { useT } from '@/i18n';
 import { MAX_SUBS, withinCap, type Subs } from '@/game/item/subs';
-import { CapNote, LevelButtons } from '@/game/item/SubLevels';
+import { CapNote, LevelButtons, SubText } from '@/game/item/SubLevels';
 import type { FormAction } from './formState';
 import { tour, tourItem } from '@/tour/anchors';
-import { StatIcon } from '@/game/icons/Img';
 
-// Строки отмеченных сабстатов в порядке, как на предмете в игре. Сегменты (уровень 1–6) — прямо в строке,
+// Строки отмеченных сабстатов в порядке, как на предмете в игре; стат — как на карточке вещи в игре: «LV 2 Defense +80»
+// (game/item/SubLevels SubText). Сегменты (уровень 1–6) — прямо в строке,
 // нажатие на стат — заменить или убрать его (в окне; сегменты при замене остаются). Отдельной кнопки ✕ нет:
 // рядом с игрой окно узкое, и место нужнее названию стата; снять стат можно и повторным нажатием в сетке.
 // Добавляют сабстаты сеткой над строками: строки растут вниз, и сетка при вводе не сдвигается.
@@ -38,7 +38,7 @@ export function SubRows({ subs, grade, fourth, cap, onCap, dispatch, onPick, onA
         return (
           <div key={k} className="subrow">
             <button type="button" className={`pick subkey${FLAT.has(k) ? ' flat' : ''}`} onClick={() => onPick(k)} aria-label={t.ui.subReplace(subLabel(k))} {...tourItem(k)}>
-              <StatIcon stat={k} /><span className="lab">{subLabel(k)}</span>
+              <SubText stat={k} level={r} />
             </button>
             <LevelButtons level={r} label={t.ui.subYellow(subLabel(k))} onTap={(n) => roll(k, n)} />
           </div>

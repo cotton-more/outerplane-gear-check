@@ -1,3 +1,4 @@
+import type { Index } from '@/game/data';
 import type { Grade } from '@/game/data/types';
 
 // Сабстаты предмета: ключ → сколько сегментов горит (уровень). Порядок ключей — порядок, в котором их отметили.
@@ -24,3 +25,11 @@ export const withinCap = (grade: Grade, from: Subs, to: Subs): boolean => {
   return sum <= levelCap(grade) || sum <= levelSum(from);
 };
 export const MAX_LIT = 6;     // сегментов у сабстата в игре
+
+// one substat in the game's words: the game's English name (never translated, owner 2026-10-25) and «+8.0%» / «+9» —
+// the form's substat rows, «Надето» cards, the batch walk and «Надеть в игре» (features/gear/ui/pieceText gameSubs)
+export function gameSub(idx: Index, k: string, n: number): { name: string; value: string } {
+  const s = idx.SUB[k];
+  const v = s ? s.step * n : 0;
+  return { name: idx.D.statNames[k] ?? k, value: `+${s?.pct ? v.toFixed(1) + '%' : Math.round(v)}` };
+}

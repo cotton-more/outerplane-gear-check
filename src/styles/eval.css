@@ -118,8 +118,12 @@ html.xs .pick-sfx { display: none; }
 .subrow { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .subkey { flex: 1 1 90px; gap: 6px; padding: 4px 8px; }
 .subkey img, .subkey .noimg, .subkey .ico { width: 18px; height: 18px; flex: none; }
-.subkey .lab { font-family: var(--font-mono); font-weight: 700; font-size: 13px; white-space: nowrap; }
-.subkey.flat .lab { font-weight: 500; color: var(--ink-2); }
+/* the stat as the game's piece card: «LV 2» small and grey, the game's name, the value pressed to the right edge
+   (game/item/SubLevels SubText); a narrow row trims the name, never the value */
+.subkey .sk-lv { flex: none; font: 600 11px var(--font-mono); color: var(--ink-3); white-space: nowrap; }
+.subkey .lab { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 13px; }
+.subkey .sk-v { flex: none; margin-left: auto; font: 700 13px var(--font-mono); white-space: nowrap; }
+.subkey.flat .lab, .subkey.flat .sk-v { font-weight: 500; color: var(--ink-2); }
 .subrow .roll-b { flex: none; }
 .subrow .roll-b button { min-width: 36px; height: 42px; }
 .subrow .roll-b button.after { min-width: 26px; font-size: 12px; }
@@ -133,6 +137,15 @@ html.xs .subrow .roll-b button.after { min-width: 26px; }
    280px: строка 222px) — ещё и кнопки 25/22px: 222 − 6 − (4×25 + 2×22 + 2) = 70, «DMG RED%» 12px ≈ 58 + рамка и
    отступы 10. Селекторы с html — чтобы перебить html.xs выше */
 .subrow { container-type: inline-size; }
+/* «LV 6 DMG Reduction +14.4%» with its icon needs ≈ 225px next to the six buttons; a phone row (≈ 355px) leaves ≈ 170.
+   There the field takes two lines in the same height: the whole name on top, «LV 6» under it and the value at the right */
+@container (max-width: 460px) {
+  html .subrows .subrow .subkey { display: grid; grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: 'ic lab lab' 'ic lv v'; align-items: center; gap: 0 6px; padding-top: 2px; padding-bottom: 2px; }
+  .subrows .subkey > img, .subrows .subkey > .noimg, .subrows .subkey > .ico { grid-area: ic; }
+  .subrows .subkey .lab { grid-area: lab; font-size: 12.5px; line-height: 1.25; }
+  .subrows .subkey .sk-lv { grid-area: lv; line-height: 1.25; }
+  .subrows .subkey .sk-v { grid-area: v; justify-self: end; font-size: 12px; line-height: 1.25; }
+}
 @container (max-width: 280px) {
   html .subrows .subrow .subkey { padding: 4px; gap: 4px; }
   .subkey .lab { font-size: 12px; }

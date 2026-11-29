@@ -261,7 +261,7 @@ describe('вещь игрока не теряется', () => {
     await click($('.tour-x'));
     expect(strip()).toContain('Which one to keep');
     await click(byText('.tour-strip button', 'Keep this one'));
-    expect([...document.querySelectorAll('.subrow')].map((r) => r.textContent)).toEqual([expect.stringContaining('HP')]);
+    expect([...document.querySelectorAll('.subrow')].map((r) => r.textContent)).toEqual([expect.stringContaining('LV 1Health+73')]);
   });
 });
 

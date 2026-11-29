@@ -2,7 +2,8 @@
 // Owner's Steel Sword · ATK% (2026-10-25): two main lines «Attack» — flat and % — must not look the same without numbers
 import { describe, expect, it } from 'vitest';
 import { makeCtx } from '@/game/context';
-import { gameMains, gameSub } from '@/features/gear/ui/pieceText';
+import { gameMains } from '@/features/gear/ui/pieceText';
+import { gameSub } from '@/game/item/subs';
 import { idx, mk } from '../gear/statSets';
 
 const ctx = makeCtx(idx, { rosterOnly: false, stage: 'grow', lv120: false, quirks: true }, new Set());
