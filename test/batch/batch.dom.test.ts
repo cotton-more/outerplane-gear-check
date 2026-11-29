@@ -343,7 +343,7 @@ describe('«Партия»: обход по шагам', () => {
     // the set is fixed: no ▾, a tap opens nothing
     expect($('[data-tour="pick"]')?.classList.contains('locked')).toBe(true);
     await click($('[data-tour="pick"]'));
-    expect($('.drawer .sets')).toBeNull();
+    expect($('.drawer [data-tour="sets"]')).toBeNull();
   });
 
   // owner 2026-11-28: advice above the plan — the heroes it touches and what the app has in those slots

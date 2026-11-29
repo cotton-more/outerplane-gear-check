@@ -90,7 +90,7 @@ describe('главный тур на примере', () => {
     expect(strip()).toContain('Speed Set');
     await click($('[data-tour="pick"]'));
     expect(strip()).toContain('Pick in the window'); // окно выбора открыто — узкая плашка
-    await click(byText('.drawer .set', 'Speed'));
+    await click(byText('.drawer .item', 'Speed'));
 
     expect(strip()).toContain(T.stepOf(3, CORE.length));
     for (const k of ['SPD', 'CHC', 'CHD']) await add(k);
@@ -129,7 +129,7 @@ describe('на примере — только то, что в примере', 
     await click($(pinSelector('grade:rare')));
     await click($('[data-tour="pick"]'));
     expect($(pinSelector('sets:Speed'))).toBeTruthy();
-    await click([...document.querySelectorAll<HTMLElement>('.drawer .set')].find((b) => !b.textContent?.includes('Speed')));
+    await click([...document.querySelectorAll<HTMLElement>('.drawer .item')].find((b) => !b.textContent?.includes('Speed')));
     expect(strip()).toContain(T.stepOf(2, CORE.length));
     expect(strip()).toContain('needs Speed Set');
     await click($('[data-tour="pick"]'));

@@ -1,17 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { GearKind } from '@/game/data/types';
 import { useT } from '@/i18n';
 import type { Ctx } from '@/game/context';
 import { itemOptions } from './lists';
 import { ClassIcon, Frame } from '@/game/icons/Img';
-import { fineHover } from '@/shared/layout/useLayout';
+import { useTypePick } from './typePick';
 
-// Окно выбора Legendary оружия/аксессуара.
-// Search gets focus only with a mouse and keyboard (fineHover): on a phone the on-screen keyboard would cover most of
-// the sheet in split screen. Typing that leaves exactly one item picks it, as if it were tapped: first it lights up
-// (motion.css m-pick), then after SOON ms it is picked (owner: 300 ms was too short to notice) — an instant pick looks like a glitch. Typing on cancels it;
-// the class filter alone never picks.
-export const SOON = 750;
+// Окно выбора Legendary оружия/аксессуара. The search and its pick by typing — typePick.ts; the class filter alone never picks.
 
 export function ItemPicker({ ctx, kind, current, onPick, onUnlisted }: {
   ctx: Ctx; kind: GearKind; current: string | null; onPick: (key: string) => void; onUnlisted: () => void;
@@ -19,19 +14,13 @@ export function ItemPicker({ ctx, kind, current, onPick, onUnlisted }: {
   const t = useT();
   const [q, setQ] = useState('');
   const [cls, setCls] = useState('');
-  const [focus] = useState(fineHover);
-  const [soon, setSoon] = useState<string | null>(null);
+  const { focus, soon, setSoon } = useTypePick(onPick);
   const list = useMemo(() => itemOptions(ctx, kind, q, cls), [ctx, kind, q, cls]);
   const type = (v: string) => {
     setQ(v);
     const left = v.trim() ? itemOptions(ctx, kind, v, cls) : [];
     setSoon(left.length === 1 ? left[0].i.key : null);
   };
-  useEffect(() => {
-    if (!soon) return;
-    const id = setTimeout(() => onPick(soon), SOON);
-    return () => clearTimeout(id);
-  }, [soon]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <div className="tools">

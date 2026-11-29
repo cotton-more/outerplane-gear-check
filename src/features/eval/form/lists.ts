@@ -18,6 +18,18 @@ export function setOptions(ctx: Ctx): { live: { set: GearSet; n: number }[]; dea
   return { live, dead: D.sets.filter((x) => x.users === 0) };
 }
 
+// the set sheet (SetPicker), as the item sheet: alphabetical, the way the eye searches; a set no build needs keeps its place
+export const setList = (ctx: Ctx): { set: GearSet; n: number }[] => {
+  const { live, dead } = setOptions(ctx);
+  return [...live, ...dead.map((set) => ({ set, n: 0 }))].sort((a, b) => a.set.short.localeCompare(b.set.short));
+};
+
+// by the name, as the sheet shows it — «Speed Set» (the game's piece: «… of Speed»)
+export const setFind = <T extends { set: GearSet }>(list: T[], query: string): T[] => {
+  const q = query.trim().toLowerCase();
+  return q ? list.filter(({ set }) => `${set.short} set`.toLowerCase().includes(q)) : list;
+};
+
 // Сабстаты, нужные хоть одному билду с этим сетом (в ростере, если он включён): стат → лучший зачёт, 1 или ½.
 // im — main брони этого слота: сабстатов, которые он запрещает, в спросе нет.
 // Подсвечивает сетку сабстатов. Если на Epic-броне таких статов 0–1, «Оставить» и «Временно» невозможны:

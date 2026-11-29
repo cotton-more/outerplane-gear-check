@@ -416,7 +416,8 @@ export const ru = {
     // панель ввода
     slot: 'Слот',
     gradeGroup: 'Грейд: Etheric — Legendary, Steel — Epic',
-    pickSet: 'Выбрать сет',
+    pickSet: 'Сет — найти',
+    pickSetShort: 'Сет', // the empty set pill on a phone, next to T
     unlisted: 'Нет в списке',
     findGear: (k: GearKind) => `${Gear(k)} — найти`,
     resetItem: 'Следующий предмет',
@@ -462,6 +463,7 @@ export const ru = {
     flatNote: 'Уровень и Quirks влияют только на сравнение flat и % у ATK/DEF/HP: %-сабстат умножает собственную базу персонажа (уровень + эволюции + flat-бонусы Quirks), а flat прибавляет фиксированное число. Чем выше база, тем выгоднее %.',
     // окна выбора
     itemSearch: 'Название или пассивка: Caracal…',
+    setSearch: 'Название: Speed…',
     unlistedLink: 'нет в списке →',
     noPassive: 'без пассивки',
     inRoster: (n: number) => `${n} из ростера`,
@@ -470,8 +472,6 @@ export const ru = {
     nothingFound: (cls: boolean) => `Ничего не нашлось. Проверь написание${cls ? ' или сними фильтр класса' : ''}.`,
     unlistedButton: 'Нет в списке — оценить по main stat',
     fixedOnly: 'Только у фиксированных копий (ивенты, Dimensional Supply)',
-    setDemandNote: (scoped: boolean, withBuilds: number) => `Цифра — скольким${scoped ? ' твоим' : ''} персонажам нужен сет${scoped ? '' : ` (из ${persons(withBuilds)} с билдами)`}.`,
-    deadSets: 'Нет ни в одном билде outerpedia — обычно в разбор:',
     perSegment: (step: string) => ` · +${step} за сегмент`,
     subNote: 'Flat ATK/DEF/HP подписаны тоньше: их ценность зависит от базы персонажа. Сегменты — в строке стата: все, что горят в игре, 1–6.',
     // строки сабстатов
@@ -687,7 +687,7 @@ export const ru = {
     iosInstall: '**iPhone и iPad:** Safari → «Поделиться» → «На экран „Домой“» — будет работать и без сети.',
     helpInput: 'Ввод вещи',
     helpInputItems: [
-      '**Броня** — сет: он в названии после «of» (Etheric Gloves of Speed → Speed Set).',
+      '**Броня** — сет: он в названии после «of» (Etheric Gloves of Speed → Speed Set). Список по алфавиту; остался один подходящий по поиску — он подсветится и выберется сам.',
       '**T0…T4** рядом с сетом (броня) или main (оружие и аксессуар) — Breakthrough вещи, как ромбы в игре: нажми нужный T. У брони бонус сета (Speed ×2 и другие) считается на T4; у любой вещи такие же ей в Breakthrough больше не нужны на T4. Свежий дроп — T0, трогать не нужно. «T?» у старой записи — T не указан: считается ниже T4, пока не нажмёшь настоящий.',
       '**Legendary оружие и аксессуар** — найди предмет и отметь main stat. Список по алфавиту; остался один подходящий по поиску — он подсветится и выберется сам. Совсем новый, которого нет в списке, — «нет в списке».',
       '**Epic оружие и аксессуар** (Steel…) — пассивки нет, сразу main stat.',

@@ -104,8 +104,8 @@ describe('what writes a line', () => {
     await click($('.vc-equip'));
     expect(stored('ingame')).toBeNull();
     expect(stored('tryon')).toEqual({ charId: caren.id, via: 'rate' });
-    await click(byText('.pick', 'Pick set'));
-    await click($(`.set[data-tour-item="Speed"]`));
+    await click(byText('.setpill', 'Find set'));
+    await click($(`.item[data-tour-item="Speed"]`));
     await enter({ 'DEF%': 2, CHC: 2, CHD: 1, SPD: 1 });
     await click($('.vc-equip'));
     expect(lines().map((l) => l.hero)).toEqual([caren.id]); // one line for the next piece
@@ -126,8 +126,8 @@ describe('what writes a line', () => {
     await mount({ ...onCard, slot: 'gloves' }, {});
     await click(byText('.bgear-empty', 'Armor')?.querySelector<HTMLElement>('.bgear-act button:last-child'));
     expect(stored('tryon')).toMatchObject({ via: 'enter' });
-    await click(byText('.pick', 'Pick set'));
-    await click($(`.set[data-tour-item="Speed"]`));
+    await click(byText('.setpill', 'Find set'));
+    await click($(`.item[data-tour-item="Speed"]`));
     await enter({ 'DEF%': 2, CHC: 2, CHD: 1, SPD: 1 });
     await click($('.vc-equip'));
     expect(stored('gear').worn[caren.id].armor).toBeTruthy();

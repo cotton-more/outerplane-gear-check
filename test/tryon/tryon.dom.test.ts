@@ -445,8 +445,8 @@ describe('replace — на одну введённую вещь', () => {
     await mount(onCard, MID, { gear: G([weakDef, strong], { [caren.id]: ['p0', 'p1'] }) });
     await tryReplace();
     await click($('.vb-reset'));
-    await click(byText('.pick', 'Set'));
-    await click($('.set[data-tour-item="Defense"]'));
+    await click(byText('.setpill', 'Set'));
+    await click($('.item[data-tour-item="Defense"]'));
     await enter({ 'DEF%': 4, CHC: 4, CHD: 4, SPD: 4 });
 
     await click($('.vc-equip'));
@@ -476,8 +476,8 @@ describe('replace — на одну введённую вещь', () => {
     const row = $$('.subrow').find((r) => r.querySelector('.subkey')?.getAttribute('data-tour-item') === 'HP');
     await click(row?.querySelectorAll<HTMLElement>('.roll-b button')[1]);
     await click($('.grade.rare'));
-    await click(byText('.pick', 'Set'));
-    await click($('.set[data-tour-item="Defense"]'));
+    await click(byText('.setpill', 'Set'));
+    await click($('.item[data-tour-item="Defense"]'));
 
     expect(stored('item').subs.HP).toBe(2);
     expect(stored('tryon')).toEqual({ charId: caren.id, replace: 'p1', via: 'replace' });

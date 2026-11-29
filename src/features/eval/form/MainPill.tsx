@@ -48,24 +48,29 @@ export function MainChip({ main, open, need, at, onToggle }: {
   );
 }
 
-// ItemPill — a weapon's or accessory's item in the same pill as the main (owner 2026-11-22): empty — «Оружие — найти ▾»;
-// picked — the item on a raised plate (its picture and name) and «сменить»; a tap opens the item sheet (40–60 items, no
-// segments). value null with `fixed` — an Epic: its game name («Steel Sword») in the pill, nothing to pick
-export function ItemPill({ value, placeholder, fixed = false, need = false, at, onClick }: {
-  value: ReactNode | null; placeholder: string; fixed?: boolean; need?: boolean; at?: Anchor; onClick?: () => void;
+// ItemPill — a weapon's or accessory's item in the same pill as the main (owner 2026-11-22), and an armor's set (owner
+// 2026-11-29): empty — «Оружие — найти ▾»; picked — the item on a raised plate (its picture and name) and «сменить»; a tap
+// opens the item sheet (40–60 items, no segments). value null with `fixed` — an Epic: its game name («Steel Sword») in the
+// pill, nothing to pick. locked — the set fixed by a batch of one set (features/batch): no «сменить», a tap only says why.
+// The picked pill's ▾ shows only where «сменить» doesn't fit (the set on a phone, eval.css)
+export function ItemPill({ value, placeholder, fixed = false, need = false, locked = false, className, at, onClick }: {
+  value: ReactNode | null; placeholder: ReactNode; fixed?: boolean; need?: boolean; locked?: boolean; className?: string; at?: Anchor; onClick?: () => void;
 }) {
   const t = useT();
-  if (fixed) return <span className="lv-pill itempill fixed"><span className="mc-none">{placeholder}</span></span>;
+  const cls = (...x: (string | false)[]) => ['lv-pill itempill', ...x, className].filter(Boolean).join(' ');
+  if (fixed) return <span className={cls('fixed')}><span className="mc-none">{placeholder}</span></span>;
   if (!value) {
     return (
-      <button type="button" className={need ? 'lv-pill itempill empty need' : 'lv-pill itempill empty'} onClick={onClick} {...(at && tour(at))}>
+      <button type="button" className={cls('empty', need && 'need')} onClick={onClick} {...(at && tour(at))}>
         <span className="mc-none">{placeholder}</span><span className="ip-car" aria-hidden="true">▾</span>
       </button>
     );
   }
   return (
-    <button type="button" className="lv-pill itempill" title={t.ui.mainChipChange} onClick={onClick} {...(at && tour(at))}>
-      <span className="lv-seg on">{value}</span><span className="mc-act">{t.ui.mainChipChange}</span>
+    <button type="button" className={cls(locked && 'locked')} title={locked ? undefined : t.ui.mainChipChange} aria-disabled={locked || undefined}
+      onClick={onClick} {...(at && tour(at))}>
+      <span className="lv-seg on">{value}</span>
+      {!locked && <><span className="mc-act">{t.ui.mainChipChange}</span><span className="ip-car" aria-hidden="true">▾</span></>}
     </button>
   );
 }

@@ -61,7 +61,7 @@ describe('без вердикта карточки нет, нужное поле
 
   it('броня без сета: выделено поле сета; пока сабстатов нет — ничего не выделяем', async () => {
     await mount({ slot: 'armor', grade: 'rare' }, {});
-    expect($('.pick.need')).toBeNull();
+    expect($('[data-tour="pick"].need')).toBeNull();
     await act(async () => root?.unmount());
     document.body.innerHTML = '';
     await mount({ slot: 'armor', grade: 'rare' }, { subs: { SPD: 1, CHC: 1, CHD: 1 } });

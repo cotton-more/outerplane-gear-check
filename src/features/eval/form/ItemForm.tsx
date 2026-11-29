@@ -18,7 +18,6 @@ import type { FormAction, FormState } from './formState';
 import { BtChip } from './BtChip';
 import { ItemPicker } from './ItemPicker';
 import { ItemPill, MainChip, MainPill } from './MainPill';
-import { PickField } from './PickField';
 import { SetPicker } from './SetPicker';
 import { SubPicker } from './SubPicker';
 import { LevelAsk } from './LevelAsk';
@@ -112,7 +111,8 @@ export function ItemForm({ s, dispatch, ctx, zone, hint = null, lock = null, ask
         </div>
         {armor
           ? <>
-            <PickField className="pick-set" value={set && <><SetIcon set={set} /><span className="pick-t">{set.short}<span className="pick-sfx"> Set</span></span></>} placeholder={t.ui.pickSet}
+            <ItemPill className="setpill" value={set && <><SetIcon set={set} /><span className="pick-t">{set.short}<span className="pick-sfx"> Set</span></span></>}
+              placeholder={<><span className="ph-long">{t.ui.pickSet}</span><span className="ph-short">{t.ui.pickSetShort}</span></>}
               onClick={() => (lock?.set && s.setId === lock.set ? lock.explain() : setOpen('set'))} locked={!!lock?.set && s.setId === lock.set} at={at('pick' as const)} need={need === 'set'} />
             {btChip}
           </>

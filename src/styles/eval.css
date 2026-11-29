@@ -26,12 +26,6 @@ html.narrow .slot > span:not(.ico) { display: none; }
 .grade .gname { position: relative; color: #fff; font: 700 16px/1 var(--font-mono); text-shadow: 0 1px 2px rgb(0 0 0 / .6); } /* над картинкой: с opacity она рисуется отдельным слоем поверх текста */
 .grade:not([aria-pressed="true"]) img, .grade:not([aria-pressed="true"]) .gframe { opacity: .55; }
 .pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 10px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); text-align: left; font-weight: 600; font-size: 14px; }
-.pick-v { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pick-v > img, .pick-v > .noimg, .pick-v > .ico { width: 26px; height: 26px; flex: none; object-fit: contain; }
-.pick-v .frame { width: 32px; height: 32px; }
-.pick-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.pick-c { flex: none; color: var(--ink-3); font-size: 12px; }
-.pick.empty { border-style: dashed; background: transparent; color: var(--ink-3); font-weight: 500; }
 /* Breakthrough T0–T4 (features/eval/form BtChip, HISTORY.md 0270) рядом с сетом брони / main оружия и аксессуара (their
    second row, owner 2026-11-22): the pill of the star controls (.lv-pill / .lv-seg of chars.css; picked — a raised plate, not their gold), compact — «T» and five digits. The set
    or item field shrinks (имя — многоточием), the pill doesn't; in a narrow row (< 340 px) it takes its own line under them.
@@ -73,24 +67,36 @@ html.narrow .slot > span:not(.ico) { display: none; }
 .mainchip.open .mc-act { color: var(--ink); }
 .mainchip.empty { cursor: default; }
 /* the item pill (ItemPill): the raised plate holds the item's picture and name (ellipsis), «сменить» after it; an Epic's
-   game name sits in it greyed, nothing to tap */
+   game name sits in it greyed, nothing to tap. An armor's set (.setpill, owner 2026-11-29) — the same pill, its icon square */
 .lv-pill.itempill { flex: 1 1 120px; min-width: 0; }
 .itempill .lv-seg { flex: 0 1 auto; min-width: 0; min-height: 38px; justify-content: flex-start; gap: 7px; padding: 0 14px 0 6px; font: 600 13.5px/1 var(--font-body); }
 .itempill .lv-seg .frame, .itempill .lv-seg img { width: 30px; height: 30px; flex: none; border-radius: 999px; }
+.setpill .lv-seg > img, .setpill .lv-seg > .noimg, .setpill .lv-seg > .ico { width: 26px; height: 26px; flex: none; border-radius: 0; object-fit: contain; }
+.setpill .lv-seg > .ico { border-radius: 5px; }
 .itempill .pick-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .itempill .mc-act { flex: 0 0 auto; }
 .itempill .ip-car { display: flex; align-items: center; padding: 0 12px; font-size: 11px; color: var(--ink-3); }
-.itempill.fixed { cursor: default; }
+.itempill:not(.empty) .ip-car { display: none; }
+.itempill.fixed, .itempill.locked { cursor: default; }
 .itempill.fixed .mc-none { font-weight: 600; }
 .mainchip .mc-none, .itempill .mc-none { flex: 1 1 auto; display: flex; align-items: center; min-height: 38px; padding: 0 14px; color: var(--ink-3); font-size: 13px; }
 .mainchip.empty.need, .itempill.empty.need { border-color: var(--accent); background: var(--accent-soft); }
 .mainchip.empty.need .mc-none, .itempill.empty.need .mc-none { color: var(--accent); font-weight: 600; }
 .statgrid.main-mode .sg.cur { border: 2px solid var(--star-on); background: color-mix(in srgb, var(--star-on) 18%, var(--surface-2)); }
-/* a phone (the page is 410 px there): the T segments take the room, so the set field keeps only its icon — the picker
-   and wider screens show the name (owner 2026-11-05, HISTORY.md 0270) */
+/* the set pill shares its row with the T pill: it shrinks (from 0, so it never pushes T to a line of its own). A phone
+   (the page is 410 px there): the T segments take the room, so the set keeps only its icon — the picker and wider screens
+   show the name (owner 2026-11-05, HISTORY.md 0270) — and «сменить» turns into the empty pill's ▾; the empty one says just
+   «Сет ▾» (ph-short) */
+.lv-pill.setpill { flex: 1 1 0; }
+.setpill .mc-none { white-space: nowrap; }
+.setpill .ph-short { display: none; }
 @media (max-width: 559px) {
-  .formrow > .pick-set:not(.empty) { flex: none; }
-  .formrow > .pick-set:not(.empty) .pick-t { display: none; }
+  .setpill .ph-long { display: none; }
+  .setpill .ph-short { display: inline; }
+  .formrow > .setpill:not(.empty) .pick-t { display: none; }
+  .setpill .lv-seg { padding: 0 10px; }
+  .setpill .mc-act { display: none; }
+  .setpill:not(.empty) .ip-car { display: flex; flex: 1 1 auto; justify-content: center; padding: 0 8px; }
 }
 @container (max-width: 340px) {
   .formrow > .btseg { flex: 1 0 100%; }
@@ -103,10 +109,8 @@ html.xs .pick-sfx { display: none; }
 .formrow { container-type: inline-size; }
 @container (max-width: 260px) {
   .grade { width: 38px; }
-  html .formrow .pick { padding: 4px 6px; gap: 4px; }
-  .pick-v { gap: 4px; }
-  .pick-v > img, .pick-v > .noimg, .pick-v > .ico { width: 22px; height: 22px; }
-  .pick-c { display: none; }
+  .formrow > .setpill .ip-car { display: none; }
+  .setpill .mc-none { padding: 0 10px; }
 }
 /* main оружия — три кнопки рядом с грейдом; на узком экране без иконок */
 /* main, который никому не нужен: серым и без заливки, но рамка — кнопка, её можно нажать (прозрачность делала её
@@ -182,31 +186,19 @@ html.xs .subrow .roll-b button.after { min-width: 26px; }
 .subopt:disabled { opacity: .3; cursor: not-allowed; }
 /* a batch of one kind (features/batch): other slots and the fixed set look off; a tap says why */
 .slot.off, .grade.off { opacity: .3; cursor: not-allowed; }
-/* the next batch piece picks its slot / grade again (useBatchMode ask): nothing pressed, the row highlighted like .pick.need */
+/* the next batch piece picks its slot / grade again (useBatchMode ask): nothing pressed, the row highlighted like .itempill.empty.need */
 .slotrow.need .slot:not(.off), .gradesw.need .grade { border-color: var(--accent); background: var(--accent-soft); }
-.pick.locked { cursor: default; border-style: solid; background: transparent; }
 /* стат уже стоит в другой строке: номер строки — выберешь, и он переедет сюда */
 .subopt { position: relative; }
 .subopt .row-n { position: absolute; top: 3px; right: 3px; font: 600 9.5px/1 var(--font-mono); color: var(--ink-3); border: 1px solid var(--line); border-radius: 4px; padding: 1px 3px; }
 .drawer .unlisted { margin-left: auto; }
 .picked-item { margin-bottom: 10px; }
 .picked-item p { margin: 0 0 4px; }
-[aria-pressed="true"].slot, [aria-pressed="true"].grade, [aria-pressed="true"].set, [aria-pressed="true"].item, .item.soon, [aria-pressed="true"].chip, [aria-pressed="true"].subopt, [aria-pressed="true"].deadchip, [aria-pressed="true"].ctile {
+[aria-pressed="true"].slot, [aria-pressed="true"].grade, [aria-pressed="true"].item, .item.soon, [aria-pressed="true"].chip, [aria-pressed="true"].subopt, [aria-pressed="true"].ctile {
   border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); color: var(--ink);
 }
 
-/* сеты */
-.sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 8px; }
-.set { display: grid; grid-template-columns: 32px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 7px 10px 7px 7px; min-height: 48px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface-2); text-align: left; }
-.set img, .set .noimg, .set .ico { grid-row: 1 / 3; width: 32px; height: 32px; object-fit: contain; }
-.set b { font-weight: 600; font-size: 14px; line-height: 1.2; }
-.set > span:not(.ico) { font-size: 12px; color: var(--ink-3); }
-.dead-h { margin: 12px 0 6px; font-size: 12.5px; color: var(--ink-3); }
-.dead { display: flex; flex-wrap: wrap; gap: 6px; }
-.deadchip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px 5px 5px; min-height: 36px; border: 1px dashed var(--line-2); border-radius: 999px; background: transparent; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
-.deadchip img, .deadchip .noimg, .deadchip .ico { width: 22px; height: 22px; }
-
-/* предметы */
+/* предметы и сеты (SetPicker — the item sheet's look, owner 2026-11-29): a set's icon in the frame's place */
 .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
 .search { flex: 1 1 200px; min-width: 0; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); font-size: 16px; }
 .search::placeholder { color: var(--ink-3); }
@@ -219,6 +211,8 @@ html.xs .subrow .roll-b button.after { min-width: 26px; }
 .item b { display: block; font-size: 13.5px; font-weight: 600; line-height: 1.25; }
 .item span:not(.frame, .ico, .ico-b) { display: block; font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .item.unused b { color: var(--ink-2); font-weight: 500; }
+.item > img, .item > .noimg, .item > .ico { justify-self: center; width: 34px; height: 34px; object-fit: contain; }
+.item:disabled { opacity: .35; cursor: not-allowed; }
 .frame { position: relative; flex: none; width: 44px; height: 44px; border-radius: 7px; overflow: hidden; background: var(--surface-3); }
 .frame > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .frame > img.ic { object-fit: contain; padding: 3px; }
@@ -282,16 +276,10 @@ html.xs .subrow .roll-b button.after { min-width: 26px; }
 }
 
 /* окна выбора — плотнее: в разделённом экране окно не выше ~300 px */
-.drawer .sets { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 5px; }
-.drawer .set { display: flex; align-items: center; gap: 7px; min-height: 38px; padding: 4px 9px 4px 5px; }
-.drawer .set img, .drawer .set .noimg, .drawer .set .ico { width: 24px; height: 24px; flex: none; }
-.drawer .set b { flex: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.drawer .set > span:not(.ico) { flex: none; font: 700 12px/1 var(--font-mono); color: var(--ink-3); }
-.drawer .dead-h { margin: 10px 0 6px; }
-.drawer .deadchip { min-height: 34px; font-size: 12px; }
 .drawer .items { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
 .drawer .item { grid-template-columns: 36px minmax(0, 1fr); column-gap: 8px; padding: 4px 8px 4px 4px; }
 .drawer .item .frame { width: 36px; height: 36px; }
+.drawer .item > img, .drawer .item > .noimg, .drawer .item > .ico { width: 30px; height: 30px; }
 .drawer .fbtn { min-height: 32px; padding: 4px 8px 4px 5px; font-size: 12px; }
 .drawer .tools { margin-bottom: 8px; gap: 6px; }
 .drawer .search { padding: 8px 10px; }
@@ -350,10 +338,6 @@ html.narrow .eval-in .actions { display: none; }
   .subrow .roll-b button { height: 35px; }
   .pick.subkey { min-height: 36px; }
 }
-/* без этого поля вердикта нет, а сабстаты уже вводят (EvalPanel need): поле сета, main или предмета — пунктиром
-   акцента с мягкой подложкой (пунктир, как в цепочке, — «этого нет»); сплошная рамка — это «выбрано» */
-.pick.need { outline: 2px dashed var(--accent); outline-offset: 2px; border-radius: var(--radius-s); }
-.pick.need { background: var(--accent-soft); }
 
 /* режим «для героя»: одна строка над слотами — для кого оцениваем, ✕ — снова для всех; длинное имя обрезается многоточием */
 .tryon { min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 2px 2px 2px 10px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: var(--radius-s); background: var(--accent-soft); color: var(--ink); font-size: 13px; }

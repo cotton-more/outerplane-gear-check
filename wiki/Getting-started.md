@@ -56,7 +56,8 @@ There is no footer under the page.
 2. **Split the screen:** the game in one half, Gear Check in the other.
 3. **Enter the piece:**
    - the slot (row of icons) and grade: `L` — Legendary (Etheric), `E` — Epic (Steel);
-   - **armor** — the set, it's in the name after "of" (`Etheric Gloves of Speed` → Speed Set);
+   - **armor** — the set, it's in the name after "of" (`Etheric Gloves of Speed` → Speed Set; the list is alphabetical, when the
+     search leaves one set, it lights up and gets picked by itself);
      **Legendary weapon and accessory** — find the item and mark the main stat (the list is alphabetical; when the search leaves
      one item, it lights up and gets picked by itself; brand new and not listed yet — "not listed"); **Epic weapon and accessory** — just the main stat;
      the piece's Breakthrough — tap its exact **T0…T4** next to the set or main stat (five segments, like the diamonds in the game; a fresh drop is T0, leave it);
