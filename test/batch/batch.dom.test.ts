@@ -230,13 +230,13 @@ describe('«Партия» on a phone', () => {
     expect(batch().items).toHaveLength(2);                // the batch is back
   });
 
-  it('a set-aside reserve the new piece eats has its own line: «Caren\'s set-aside helmet (…)» — «Feed to #1»', async () => {
+  it('a set-aside reserve the new piece eats has its own line: «Caren\'s set-aside helmet — Speed Set (…)» — «Feed to #1»', async () => {
     const gear = { ...GEAR, seq: 4, pieces: { ...GEAR.pieces, r: P('r', 'helmet', WEAK.subs, { bt: 0 }) }, pools: { [caren.id]: ['g', 'b', 'h', 'r'] } };
     const items = [{ slot: 'helmet', grade: 'unique', itemKey: null, main: null, bt: 0, ...GOOD }];
     await mount({ setId: speed, subs: {} }, { gear, batch: { v: 1, items, skip: [], twin: [] } });
     await click($('.batch-strip .batch-list'));
     await click(byText('.batch button', 'Plan it'));
-    const row = byText('.batch-plan .brow', "Caren's set-aside helmet (SPD\u00A01, RES%\u00A01, EFF%\u00A01, HP\u00A01)");
+    const row = byText('.batch-plan .brow', "Caren's set-aside helmet — Speed Set (SPD\u00A01, RES%\u00A01, EFF%\u00A01, HP\u00A01)");
     expect(row?.querySelector('.bfate')?.textContent).toBe("Feed to #1 · Caren's helmet");
     expect($('.batch-sum')?.textContent).toMatch(/· feed\u00A01 ·/);
   });

@@ -49,9 +49,11 @@ const nameOf = (ctx: Ctx, p: Piece): string => p.setId ? `${setName(ctx.idx, p.s
 export const pieceText = (ctx: Ctx, p: Pick<Piece, 'slot' | 'grade' | 'itemKey' | 'main' | 'setId'>): string =>
   p.setId ? `${setName(ctx.idx, p.setId)} Set` : itemCaption(ctx.idx, p);
 
-// The caption line a weapon or accessory gets under a step title or after a taken-off piece's hero; armor has none:
-// its title says the slot, the hero and the set are known (batch title)
-export const capLine = (t: Texts, idx: Index, p: Named & Pick<Piece, 'bt'>): string => (isArmor(p.slot) ? '' : batchCaption(t, idx, p));
+// The caption of a taken-off or set-aside piece, under a walk step's title or after its hero in a line: a weapon or
+// accessory — its caption (batchCaption), armor — its set, «Speed Set», «Speed Set · T4» (owner 2026-11-29: a piece off
+// another hero can be of any set, the batch's title names only the batch's own)
+export const capLine = (t: Texts, idx: Index, p: Named & Pick<Piece, 'bt' | 'setId'>): string =>
+  isArmor(p.slot) ? (p.setId ? `${setName(idx, p.setId)} Set${p.bt === 4 ? '\u00A0·\u00A0T4' : ''}` : '') : batchCaption(t, idx, p);
 
 // The piece in a batch line (Q4): the grade and the set are in the batch's title, so armor is its slot word alone, a
 // weapon or accessory its caption; «T4» only at T4 (armor: the word, then T4)

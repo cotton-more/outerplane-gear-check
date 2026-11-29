@@ -63,8 +63,8 @@ anything else. Both grades? Two batches: Legendary first, then Epic — the seco
    move up; "Removed #5 · Undo" brings the piece back at its place, with its "Don't take" and "It's a different one".
 3. **"Plan it"** — a line per piece: "Equip on Caren", "Equip on Caren — instead of the helmet", "Set aside for Rin",
    "Feed to #4 · Kappa's helmet", "Feed to Kappa's helmet", "Feed to Kappa's set-aside helmet", "Dismantle". A piece
-   the plan takes off a hero gets its own line right under it ("Caren's removed helmet …"; for a weapon or accessory
-   also which item it is). A removed Legendary gets a place: worn by another hero, set aside, fed. A removed Epic just goes
+   the plan takes off a hero gets its own line right under it ("Caren's removed helmet — Speed Set …": armor names its
+   set, a removed piece can be of any set; a weapon or accessory — which item it is). A removed Legendary gets a place: worn by another hero, set aside, fed. A removed Epic just goes
    "To the inventory": no advice, the hero forgets it; rate it later if you like. A recommended weapon or accessory goes on for its passive even when its substats are
    weaker — the line says what it costs: "Equip on Caren — instead of the weapon · −4.9 pts, better passive". One
    target takes only the feed it lacks (4 − T); a piece fed to T4 reads "· T4 after feeding", a shorter feed — "· T3 after
@@ -85,8 +85,8 @@ anything else. Both grades? Two batches: Legendary first, then Epic — the seco
    1. **Equip — at the heroes:** "Caren → helmet". The class icon by the name, in the element's colour, helps find the
       hero with the game's roster filters. For a weapon or accessory the item and its main stand in the title ("Lambda →
       Steel Sword · ATK%"). Below, in a column, the substats as the game shows them after a tap: "LV 3 Crit Chance
-      +9.0%" — check them. A piece taken off another hero: "Maxie → Tamara's removed weapon". When the plan feeds the
-      piece at once, below comes "Then Breakthrough with these" with the tiers (◆◆◇◇, "T0 → T2") and each piece of
+      +9.0%" — check them. A piece taken off another hero: "Maxie → Tamara's removed weapon", under it the weapon's or
+      accessory's item, armor's set ("Speed Set"). When the plan feeds the piece at once, below comes "Then Breakthrough with these" with the tiers (◆◆◇◇, "T0 → T2") and each piece of
       feed by its substats: equip it and do the Breakthrough right there, at that hero — with exactly these pieces,
       not any: nothing is locked yet, and "any" could be a piece you keep.
    2. **Lock** what you keep: the title says what it is — armor its slot ("Helmet"), a weapon or accessory its item;

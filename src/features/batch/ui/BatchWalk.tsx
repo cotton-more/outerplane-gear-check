@@ -20,9 +20,8 @@ import { inputOfPiece } from '@/features/batch/plan';
 import { SubToken } from '@/game/item/SubToken';
 import { waitText, withItem, withWait } from './BatchPlan';
 
-// the caption line of a weapon or accessory: «Noblewoman's Guile · HP%», «Steel Sword · ATK% · T4» (Q4); armor has none —
-// the title says the slot and the hero, the grade and set are in the batch's title (an equip with a position has its
-// caption in the title, so this line is only for a taken-off or set-aside piece)
+// the caption line of a taken-off or set-aside piece: «Noblewoman's Guile · HP%», «Steel Sword · ATK% · T4» (Q4); armor —
+// its set, «Speed Set» (it can be of any set, owner 2026-11-29); a piece of the batch has its caption in the title
 const capOf = (ctx: Ctx, t: Texts, x: ItemInput): string => capLine(t, ctx.idx, formPiece(x));
 
 // what a lock step locks, under its row and place: a weapon or accessory by its caption, armor by its slot — «Шлем»,
@@ -32,8 +31,8 @@ const lockCap = (ctx: Ctx, t: Texts, x: ItemInput): string => {
   return isArmor(x.slot) ? c.charAt(0).toUpperCase() + c.slice(1) : c;
 };
 
-// a piece with no position, described once (no number to name it by): «Снятый шлем Caren (SPD 1, …)», «Отложенный шлем
-// Caren (…)»; a weapon or accessory says what it is: «Снятое оружие Delta — Noblewoman's Guile · HP% (SPD 2, …)»
+// a piece with no position, described once (no number to name it by): «Снятый шлем Caren — Speed Set (SPD 1, …)»,
+// «Отложенный шлем Caren — Speed Set (…)», «Снятое оружие Delta — Noblewoman's Guile · HP% (SPD 2, …)»
 const desc = (ctx: Ctx, t: Texts, w: Exclude<Where, { n: number }>): string => {
   const what = capOf(ctx, t, inputOfPiece(w.off));
   return w.was === 'stash' ? t.batch.offStash(w.off.slot, w.c.name, subsText(w.off.lit), what) : `${t.batch.off(w.off.slot, w.c.name, what)} (${subsText(w.off.lit)})`;

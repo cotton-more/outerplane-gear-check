@@ -9,7 +9,7 @@ import { IndexContext } from '@/game/data/IndexContext';
 import { LangContext, TEXTS } from '@/i18n';
 import type { BatchEntry } from '@/features/batch/batch';
 import { BatchList } from '@/features/batch/ui/BatchList';
-import { batchCaption, itemCaption, pieceLabel, pieceText, PieceName } from '@/features/gear/ui/pieceText';
+import { batchCaption, capLine, itemCaption, pieceLabel, pieceText, PieceName } from '@/features/gear/ui/pieceText';
 import { inputOfPiece } from '@/features/batch/plan';
 import { idx, mk } from '../gear/statSets';
 
@@ -55,6 +55,10 @@ describe('the caption helper', () => {
     }
     expect([batchCaption(TEXTS.ru, idx, gloves()), batchCaption(TEXTS.ru, idx, gloves(4))]).toEqual(['перчатки', nb('перчатки · T4')]);
     expect([batchCaption(TEXTS.en, idx, gloves()), batchCaption(TEXTS.en, idx, gloves(4, 'rare'))]).toEqual(['gloves', nb('gloves · T4')]);
+  });
+  it('a taken-off piece\'s caption: a weapon — its item; armor — its set, which can differ from the batch\'s (owner 2026-11-29)', () => {
+    expect(capLine(TEXTS.ru, idx, legendW('ATK%', 4))).toBe(nb(`${name17} · ATK% · T4`));
+    expect([capLine(TEXTS.ru, idx, gloves()), capLine(TEXTS.en, idx, gloves(4))]).toEqual(['Speed Set', nb('Speed Set · T4')]);
   });
 });
 

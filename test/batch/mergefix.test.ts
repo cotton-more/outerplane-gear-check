@@ -94,8 +94,8 @@ describe('A1: a Breakthrough target that is a set-aside piece', () => {
     expect(bt).toHaveLength(1);
     expect(bt[0]).toMatchObject({ n: 2, target: { where: { off: { id: 'cK' }, c: { name: 'Caren' }, was: 'stash' } } });
     const en = screens('en', ctx, b, p, walk), ru = screens('ru', ctx, b, p, walk);
-    expect(en.walk.find((s) => s[0].includes('Breakthrough'))![0]).toBe("Caren's set-aside helmet (DEF% 4, CHC 4, CHD 3, SPD 3) → Breakthrough: up to 2");
-    expect(ru.walk.find((s) => s[0].includes('Breakthrough'))![0]).toBe('Отложенный шлем Caren (DEF% 4, CHC 4, CHD 3, SPD 3) → Breakthrough: до 2');
+    expect(en.walk.find((s) => s[0].includes('Breakthrough'))![0]).toBe("Caren's set-aside helmet — Speed Set (DEF% 4, CHC 4, CHD 3, SPD 3) → Breakthrough: up to 2");
+    expect(ru.walk.find((s) => s[0].includes('Breakthrough'))![0]).toBe('Отложенный шлем Caren — Speed Set (DEF% 4, CHC 4, CHD 3, SPD 3) → Breakthrough: до 2');
     expect(en.plan.filter((r) => r.includes('Feed to'))).toHaveLength(2);
     expect(en.plan.every((r) => !r.includes('Feed to') || r.includes("Feed to Caren's set-aside helmet"))).toBe(true);
     expect(ru.plan.every((r) => !r.includes('Корм для') || r.includes('Корм для отложенного шлема Caren'))).toBe(true);
@@ -175,9 +175,9 @@ describe('A2 / A3: the dismantle step', () => {
     expect(walk.steps.find((s) => s.stage === 4)).toMatchObject({ unlock: 1, left: true });
     const en = screens('en', ctx, b, p, walk), ru = screens('ru', ctx, b, p, walk);
     const dz = en.walk.find((s) => s[0].startsWith('Select in the game'))!;
-    expect(dz.slice(1)).toEqual(['first unlock 1 set-aside', "Caren's set-aside helmet (SPD 1, RES% 1, EFF% 1, HP 1)", "+ feed the Breakthrough didn't take"]);
+    expect(dz.slice(1)).toEqual(['first unlock 1 set-aside', "Caren's set-aside helmet — Speed Set (SPD 1, RES% 1, EFF% 1, HP 1)", "+ feed the Breakthrough didn't take"]);
     expect(ru.walk.find((s) => s[0].startsWith('Отметь в игре'))!.slice(1)).toEqual([
-      'сначала сними замок с 1 отложенной', 'Отложенный шлем Caren (SPD 1, RES% 1, EFF% 1, HP 1)', '+ корм, который Breakthrough не взял']);
+      'сначала сними замок с 1 отложенной', 'Отложенный шлем Caren — Speed Set (SPD 1, RES% 1, EFF% 1, HP 1)', '+ корм, который Breakthrough не взял']);
   });
   it('no Breakthrough step — no «leftover feed» line, and nothing locked — no unlock line', () => {
     const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), mk('eH', 'helmet', 'Speed', { 'DEF%': 3, CHC: 3, CHD: 2 }, 0, { grade: 'rare' })] });
@@ -219,5 +219,27 @@ describe('A5: batch.btUnlock RU plural', () => {
   it.each([[1, 'с 1 отложенной'], [2, 'с 2 отложенных'], [5, 'с 5 отложенных'], [11, 'с 11 отложенных'], [21, 'с 21 отложенной'], [22, 'с 22 отложенных']])('%i', (k, want) => {
     expect(TEXTS.ru.batch.btUnlock(k)).toBe(`сначала сними замок ${want}`);
     expect(TEXTS.en.batch.btUnlock(k)).toBe(`first unlock ${k} set-aside`);
+  });
+});
+
+describe('a taken-off armor piece names its set (owner 2026-11-29)', () => {
+  it('«Luna → Caren\'s removed helmet» has the set under the title: the piece can be of another set than the batch', () => {
+    const [luna, caren] = [char('Luna'), char('Caren')];
+    const ctx = makeCtx(idx, { rosterOnly: false, stage: 'grow', lv120: false, quirks: true }, new Set());
+    const old = mk('old', 'helmet', 'Life', { 'DEF%': 3, CHC: 3, CHD: 2, SPD: 1 }, 4);
+    const p = {
+      lines: [
+        { id: '1', n: 1, input: inputOfPiece(good('a')), fate: { kind: 'wear', c: caren } },
+        { id: '1~1', n: 1, off: { piece: old, c: caren, was: 'worn' }, input: inputOfPiece(old), fate: { kind: 'wear', c: luna } },
+      ],
+      counts: { wear: 2, keep: 0 },
+    } as unknown as Plan;
+    const walk = walkOf(p);
+    for (const [lang, title, cap] of [['en', "Luna → Caren's removed helmet", 'Life Set · T4'], ['ru', 'Luna → снятый шлем Caren', 'Life Set · T4']] as const) {
+      const body = new JSDOM(`<body>${renderToStaticMarkup(createElement(IndexContext.Provider, { value: idx }, createElement(LangContext.Provider, { value: TEXTS[lang] },
+        createElement(BatchWalk, { ctx, batch: batchOf([]), plan: p, walk, what: '', onTick: () => {}, onDone: () => {} }))))}</body>`).window.document.body;
+      const step = [...body.querySelectorAll('.bstep')].find((s) => s.querySelector('.bstep-h')?.textContent === title);
+      expect(step?.querySelector('.bstep-m.gname')?.textContent?.replace(/ /g, ' ')).toBe(cap);
+    }
   });
 });
