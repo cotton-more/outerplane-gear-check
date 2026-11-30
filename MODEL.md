@@ -221,6 +221,12 @@ Heroes replaced by their Core Fusion (`ctx.off`) and heroes that cannot wear the
 6. **Quiet line**: for material/maybe/junk, the hero who would gain V ≥ 1 from the piece if it stood anyway (it is weak,
    so it is never offered to wear) — "look for ATK and CHC" (`quietOf`, `lookFor`). CHC is not named once the hero's crit
    in the current layout is ≥ N − 15 (§12).
+6a. **The hero list under the stamp** (`gear/model/heroList`, HISTORY.md 0230) is not a verdict: every roster hero the
+   piece makes ≥ 1 point stronger (below the bar — as if it stood, `forcedBest`). A weapon or accessory is a row only with a
+   main the hero's build takes (`mainFits` — into an empty slot since 0230, over a worn piece since 0310, owner
+   2026-11-30) and never takes off a Legendary his build lists for a piece it doesn't (`swapFits`): points count neither
+   the main (a DEF% sword over an ATK% one is «+1,7» in points and ~45% ATK lost) nor the passive of a listed Legendary,
+   which works with any main (0220 D11). The heroes the stamp names keep their rows.
 7. **Same piece guard** (`samePiece`): a not-worn pool record with identical slot, grade, set/item, main and substats
    **in the same order** → "looks like the one set aside" and the verdict is computed without it, until "It's a
    different one" (`twin`). Worn records never count as look-alikes: **what is entered is always a new piece from the

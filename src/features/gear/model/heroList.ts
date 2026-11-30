@@ -81,6 +81,16 @@ export function starOf(res: Result): string | null {
 const mainFits = (ctx: Ctx, h: HeroRes, item: ItemInput): boolean =>
   isArmor(item.slot) || fillerFits(ctx, h.c, item) || h.c.builds.some((b) => fit(ctx, h.c, b, item) === 'rec');
 
+// a weapon or accessory over the hero's current one (owner 2026-11-30, HISTORY.md 0310): points see neither the main stat nor
+// the passive. A DEF% sword over his ATK% one showed «+1,7» while he would lose ~45% ATK (OGC NCGU PN: Drakhan, Rin); a piece
+// off his builds over the Legendary his build lists showed «+2,8» while he would lose its passive, which works with any
+// main (0220 D11: Regina's Snow-white Embrace · HP%). Such swaps are no rows: the main must fit as for an empty slot, and a
+// listed Legendary gives way only to a piece his builds list too
+const listedBy = (c: HeroRes['c'], p: Pick<ItemInput, 'slot' | 'grade' | 'itemKey'>): boolean =>
+  p.grade === 'unique' && !!p.itemKey && c.builds.some((b) => (p.slot === 'weapon' ? b.weapons : b.amulets).some((g) => g.key === p.itemKey));
+const swapFits = (ctx: Ctx, h: HeroRes, item: ItemInput, was: Was | null): boolean =>
+  isArmor(item.slot) || (mainFits(ctx, h, item) && (!was || !listedBy(h.c, was.piece) || listedBy(h.c, item)));
+
 const ORDER: ListKind[] = ['replace', 'empty', 'stash'];
 
 // The list for the verdict (normal mode only). viewOf — the pool view «Надеть» acts on for that hero (useVerdictModel viewOf:
@@ -105,7 +115,7 @@ export function heroList(ctx: Ctx, viewOf: (charId: string) => PoolView, item: I
     const row = heroRow(ctx, viewOf(id), id, item, { h, stash: s, star: id === star, guarded: !!same && (same.c.id !== id || !!s || !!same.promised) });
     if (!row) continue;
     if (s) { byKind.stash.push(row); continue; }
-    if (!named.has(id) && (milli(row.gain) < THRESHOLD || (h.slotEmpty && !mainFits(ctx, h, item)))) continue;
+    if (!named.has(id) && (milli(row.gain) < THRESHOLD || (h.slotEmpty ? !mainFits(ctx, h, item) : !swapFits(ctx, h, item, row.was)))) continue;
     byKind[h.slotEmpty ? 'empty' : 'replace'].push(row);
   }
   const byGain = (a: HeroRow, z: HeroRow) => Number(z.star) - Number(a.star) || z.gain - a.gain || a.vs.c.name.localeCompare(z.vs.c.name);

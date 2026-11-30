@@ -1,6 +1,7 @@
 // The hero list under the verdict stamp (features/gear/model/heroList, 0230 B): groups «Вместо надетого» / «В пустой слот» /
 // «Отложить», the stamp's hero (★) and their group first, 3 rows + the rest in `more`, gain ≥ 1 point, the main-fit rule
-// for a weapon or accessory into an empty slot, set parts turned on / off, and the row for name search.
+// for a weapon or accessory into an empty slot and over a worn one (no listed Legendary given away), set parts turned on /
+// off, and the row for name search.
 import { describe, expect, it } from 'vitest';
 import { makeCtx } from '@/game/context';
 import type { ItemInput } from '@/game/item/item';
@@ -100,6 +101,32 @@ describe('heroList: a weapon or accessory into an empty slot needs a fitting mai
   it('SPD main: the heroes whose builds ask an SPD accessory', () => {
     const gs = world(NINE).list(acc('SPD'));
     expect([...names(group(gs, 'empty')), ...names(group(gs, 'empty'), true)]).toEqual(['Charlotte', 'Fran', 'Sigma', 'Maxie']);
+  });
+});
+
+// owner 2026-11-30 (HISTORY.md 0310, OGC NCGU PN): points see neither the main stat nor the passive — a weapon or accessory
+// over the hero's current one is a row only when its main fits, and a listed Legendary gives way only to a listed piece
+describe('heroList: «Вместо надетого» for a weapon or accessory', () => {
+  const strong = { CHC: 3, CHD: 3, SPD: 3 };
+  const epic = (id: string, main: string, lit: Record<string, number> = strong) => mk(id, 'weapon', null, lit, 0, { grade: 'rare', main });
+  const weakOn = (p: Piece) => world(['Rin'], { Rin: [p] });
+
+  it('a DEF% sword over Rin\'s ATK% one is no row, whatever its substats add; the same sword with ATK% is', () => {
+    const w = weakOn(epic('worn', 'ATK%', { RES: 1, EFF: 1, HP: 1 }));
+    expect(w.row('Rin', epic('def', 'DEF%'))!.gain).toBeGreaterThan(1);   // what points alone would say
+    expect(names(group(w.list(epic('def', 'DEF%')), 'replace'))).toEqual([]);
+    expect(names(group(w.list(epic('atk', 'ATK%')), 'replace'))).toEqual(['Rin']);
+  });
+
+  it('her listed Legendary (wrong main, weak) gives way to no Epic, only to a listed piece: its passive works with any main', () => {
+    const key = char('Rin').builds[0].weapons[0].key;
+    const w = weakOn(mk('leg', 'weapon', null, { RES: 1, EFF: 1, HP: 1, DEF: 1 }, 0, { itemKey: key, main: 'HP%' }));
+    // below her bar (not a stopgap: 2 useful, 3 segments), so the stamp doesn't name her — the row would come from points alone
+    const meh = epic('meh', 'ATK%', { CHC: 2, CHD: 1, RES: 1 });
+    expect(w.res(meh)!.kind).not.toBe('wear');
+    expect(w.row('Rin', meh)!.gain).toBeGreaterThan(1);
+    expect(names(group(w.list(meh), 'replace'))).toEqual([]);
+    expect(names(group(w.list(mk('leg2', 'weapon', null, { ...strong, 'DMG UP%': 2 }, 0, { itemKey: key, main: 'ATK%' })), 'replace'))).toEqual(['Rin']);
   });
 });
 

@@ -220,7 +220,10 @@ gains, "N more ▸" opens the rest.
 - **Detailed** (on a computer; on a phone tap the row) — what the piece gives the hero: substats green if they count, yellow half,
   grey if not; and what was in the slot: the worn piece's name and its substats;
 - for a weapon or accessory the **passive matters more than substats**: recommended against not recommended is better, stopgap
-  against recommended is worse (rank decides before points).
+  against recommended is worse (rank decides before points);
+- a weapon or accessory is listed **only with a main the hero's build takes** (points don't count the main: a DEF% sword over
+  an ATK% one would show "+1.7" while the hero lost ~45% ATK), and **never taking off the Legendary his build lists** for a
+  piece his build doesn't: its passive works with any main.
 
 The stamp is the app's advice; the list is what else you could do. A weak piece that beats what's worn stays "Fodder" or
 "Dismantle", but a hero it makes at least 1 point stronger is still in the list with a button — equipping it is your call.

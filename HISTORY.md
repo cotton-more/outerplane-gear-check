@@ -31,6 +31,12 @@ idea lives now: a kept `.x` folder, or nowhere) · **Checks** (in-game checks do
 | 0208 | Singularity guide teams — named pools of hero groups |
 | 0220 | Filler — a weak weapon or accessory with a suitable main goes into an empty slot |
 | 0230 | Hero list under the verdict stamp, and «Надеть в игре» — the promises «Надеть» leaves for the game |
+| 0240 | Hero birthdays — a greeting once a year, the gold ★ leaves the tiles |
+| 0250 | Trade — weak armor of the ordered set counts when it completes the set |
+| 0260 | «Надето» as the game's piece cards |
+| 0270 | Exact Breakthrough T0–T4 |
+| 0300 | Batch — «Разобрать · точно» at entry: a piece no batch can save leaves at once |
+| 0310 | Hero list — a weapon or accessory over a worn one needs a fitting main and keeps a listed Legendary |
 
 ## 0135 Crit soft cap «Крит: 45%» — CHC above the hero's need stops paying; one number N per hero
 Folders: `.x/0135-stat-targets` (IDEA, RESEARCH, PLAN, DECISIONS 1–15, JOURNAL, START-PROMPT); review `0136` (already deleted by the owner 2026-10-11, probes kept in `.x/0175-tools/crit/`). Merged: `493198b` (2026-10-11, branch `crit`, not published then; commits `cb62832` stage 1, `9ee558d` stage 2, `0d5a922` stage 3, `93cc555`/`1472b15`/`1cbea71` card+sheet redesign, `615a2c5` stage 4 docs, `d9f75ce`..`800f0e9` review fixes F1–F11). Follow-up: hero stars add CHC from transcend (`.x/0190-hero-stars`, `46161c4`/`7f4c9e1`). Code: `src/game/stat/{curve,total}.ts`, `src/features/gear/layout.ts` (`critBinds`, `critBest`, `critLoss`, `pointsIn`), `src/features/gear/pool/info.ts`, `src/features/gear/verdict.ts`, `src/features/gear/store/gearStore.ts` (`crit`, `restoreCrit`), `src/features/trade/model/{kit,world,model}.ts` (`CritGauge`, `KitKey.crit`), `src/features/worn/{WornGear,WornBudget,CritSheet,wearing}.tsx`, `update.py` (`crit_profile`, `main_values`).
@@ -793,3 +799,40 @@ T/Е toggle removed); T4 on a phone (< 560 px) the set field shows only its icon
 Accepted, not fixed: an older cached tab after the migration still writes 0 meaning "below T4", which the new page reads
 as T0 — the same class as two open tabs (out of scope).
 Checks: `task test` 2689 green, `task tour:check` 4 sizes × 2 themes; golden unchanged.
+
+## 0300 Batch — «Разобрать · точно» at entry: a piece no batch can save leaves at once
+Folder: `.x/0300-batch-sure-junk` (`IDEA.md`, `shot.mjs`). Merged `8c0b7b0` (`48cfad6`), 2026-11-30.
+**Why.** The owner asked whether the batch could say «в разбор» or «под замок» when a piece is added, not only after
+«Посчитать». The walk finds pieces only by substats since 2026-11-28, so re-finding ~90 junk pieces in the last step is the
+slow part; a piece dismantled while it is in front of the player is never searched for.
+**What we measured** (owner's roster, random drops; probe `.x/0175-tools/real/tmp/early-fate.test.ts`): the fate a piece
+gets alone vs in the whole batch. «Надень» alone isn't final (64 of 161 Epic weapons kept it — a better one of the batch
+takes the slot); «Под замок» almost never in a one-kind armor batch (3 of 114 locks stayed — a better piece arrives and
+eats it); «Разбор» of armor turns into feed (70 of 70 in a Penetration batch). «Разбор» of an Epic weapon stayed 79 of 79.
+**What we built** (MODEL.md §8 item 13). `features/batch/sure:sureJunk` — a weapon or accessory whose verdict on the real
+store is junk or «Спорно», no look-alike, and Epic or a Legendary whose item no roster build lists: by the rules it is
+never set aside, fed or a Breakthrough target, and a batch only improves heroes' gear. On the form (not while fixing an
+entry) the stamp `ui/BatchSure` and «Разобрал · дальше» (`useBatchMode.drop`): the piece doesn't enter the batch, the
+message's «Вернуть» loads it back. Phone: stamp + «точно» in the bottom bar; «E» and «🔒» hide for it. Tip `batchSure`
+(news).
+**Owner decisions.** Option (a): the piece leaves the batch (not a marked entry that stays in the dismantle list). Texts
+and «Что нового» approved as proposed.
+**Not built.** Armor (junk alone becomes feed for a later keeper); a preview of «Надень» / «Под замок» (wrong too often).
+**Checks.** `test/batch/sure.test.ts` (every sure piece is junk in the plan over 120 random worlds), DOM tests in
+`batch.dom.test.ts`; an older weapon-batch test moved to an item of Caren's builds (its off-list Legendary is now sure
+junk); `task test` 2711, `task tour:check` 4 sizes × 2 themes; shots at 411×564, 411×363, 1280×800, 2056×1202.
+
+## 0310 Hero list — a weapon or accessory over a worn one needs a fitting main and keeps a listed Legendary
+No folder (owner question in chat, 2026-11-30). **Why.** OGC NCGU PN (Epic sword, main DEF%, DMG UP% 2, DMG RED% 3, ATK% 3)
+got «Разобрать», yet «Вместо надетого» listed Regina +2,8 over Snow-white Embrace · HP%, Drakhan +1,7 and Rin +1,4 over
+Steel Sword · ATK%. Points count neither the main stat (a DEF% weapon over an ATK% one on an ATK% hero loses ~45% ATK) nor
+the passive of a Legendary the hero's build lists, which works with any main (0220 D11). The empty-slot group already had
+the main rule (0230, Mene / Dianne); the replace group had none.
+**What we built** (`features/gear/model/heroList:swapFits`, MODEL.md §4 item 6a): a weapon or accessory over the hero's
+current one is a row only when `mainFits`, and a listed Legendary gives way only to a piece his builds list too. The heroes
+the stamp names keep their rows — the verdict and the batch are unchanged.
+**Effect** (owner's roster, 150 random Epic weapons and accessories): pieces with replace rows 116 → 33, rows 693 → 78.
+**Left as it is.** The verdict itself may still put an Epic stopgap with the right main over a listed Legendary with a wrong
+main (rank `rec` needs the main; a stopgap ranks as `no`): a real trade-off of main stat against passive, not decided.
+**Checks.** `test/gear/heroList.test.ts` (both rules, fail without the fix), `task test` 2713; golden unchanged.
+
