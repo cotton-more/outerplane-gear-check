@@ -70,7 +70,8 @@ V). English keeps "pts" also for 1.
    **No Reforge forecast anywhere in the verdict** (owner, 2026-10-01): no dice, no «Worth a Reforge» line, no Roll
    line, no Top-roll badge, no "if this stat rolls…". Reforge is the player's gamble; afterwards the piece is entered as
    new, or its segments are fixed on the card. The app also never pre-fills a form modifier from an old record
-   («Try a replacement» on a T4 record does not press «T4»).
+   («Try a replacement» on a T4 record does not press «T4»). The one place with a Reforge outlook is the separate
+   «Reforge» list (§15) — outside the verdict and the batch.
 5. `pointsBreakdown` (per substat: key, place, weight, credit, points) feeds the Worn tab; `piecePoints(P, piece)` in
    `features/gear/layout` is the memoized per-(profile, piece) value.
 6. **Rank of a weapon or accessory** (`layout:gearRank`, `model/vs:fit`) — the *passive matters more than substats*:
@@ -768,3 +769,28 @@ Code: `game/stat/turn` (`turnOf`, `firstAt`, `anyChance`, `luckPct`).
    priority pushes, guild-raid geas (boss SPD ±30/50 %, ally SPD +30 %, priority bans), boss self-buffs. The Challenge
    quirk does not touch SPD. Guide SPD numbers are mostly run-order slots or ceilings («≤ 180»), not "beat the boss" —
    the app does not use them.
+
+## §15 Reforge («Reforge · N», «Сделал Reforge»)
+
+HISTORY.md 0290, owner 2026-11-30. `features/reforge/reforge.ts`; the list and the sheet — `screens/reforge`. «Don't
+outsmart the game»: direct comparisons only — a piece against what a hero wears in its slot (`better`, §3 item 3, on
+the hero's worn layout), never a trade plan (§7).
+
+1. **The list** — worn Epic pieces with 3 substats of roster heroes with a profile (not replaced by their Core Fusion):
+   the only pieces the app knows were never reforged (the store keeps total segments, `Piece.lit`). A piece «Переодеть»
+   already takes off is left out. Order: the piece's points for its wearer (the card's badge), then slot, then name —
+   a strong piece gains most from the 5 Reforges after the 4th (¾ of them land on its three).
+2. **Lucky 4ths** — the substats the piece can still roll (`subAllowed`, not present):
+   - for the wearer: the 4th at 1 segment adds ≥ `LUCKY` = 0.5 point (a top place of the chain with full credit);
+   - for another roster hero B: B can wear it, all four substats count for B (`pointsBreakdown` place ≠ null), and B's
+     worn layout with the rolled piece is `better` than now, while with the piece as it is it isn't (an empty slot —
+     already better, so never a lucky outcome).
+   Stats in the wearer's chain order (place, % before flat); B's heroes by gain (V difference). No numbers on screen.
+   A piece with no lucky 4th is not listed.
+3. **After a Reforge** — any worn piece (the list or its card): the levels and an Epic's 4th are entered and saved at
+   once (`updateIn`). Once the piece differs from how it was when the sheet opened: the wearer's points now and before;
+   every roster hero the piece makes `better` (instead of their piece or into an empty slot), biggest V gain first.
+4. **«Отдать»** — `features/gear/pool moveTo`: the same record leaves the giver's pool (its slot empties) and goes into
+   the taker's pool, worn in its slot; the taker's pool is judged as «Надеть» judges it (`planPut`, promised records
+   too). A «Надеть в игре» line for the taker; «Вернуть» — `undoMove` (the giver gets it back at its place and worn,
+   unless the slot was taken since; the taker as before, `undoPut`).

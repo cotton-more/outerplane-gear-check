@@ -31,10 +31,31 @@ The verdict details have an "Upgrading" block: what to invest in this particular
 When and how much to Reforge is your call: how it lands can't be guessed, and the verdict doesn't count it. A piece is
 rated as it is — by the segments lit right now. Did a Reforge or Breakthrough? Record what you got:
 
+- **a worn piece** — tap it on Worn, then **"Did a Reforge"**: fix the levels (and an Epic's 4th substat) — every tap
+  is saved — and the app answers below: what the piece gives its hero now and before, and who else it's better for
+  (see "Reforge list" below);
 - **a character's piece** — tap it on Worn or in the Pool and fix the segments, T and an Epic's 4th substat
   ([Equipment](Equipment#pool)); or tap "Try a replacement" there, enter the piece as it is now and
   "Replace";
 - **a piece in the inventory** — enter it again: the verdict updates.
+
+## Reforge list
+
+More → **"Reforge · N"**: worn Epic pieces with three substats (the only pieces the app knows were never reforged),
+strongest for their hero first; "Weapons / Accessories / Armor" filters them. No forecast numbers — which stat rolls
+is luck; the list only says which outcomes are good:
+
+- **"Lucky:"** — a 4th substat that makes the piece clearly better for the hero who wears it (a top place of their
+  chain), in the chain's order;
+- **"For others:"** — a 4th that makes all four substats fit another hero's chain, so the piece beats what that hero
+  wears (and doesn't without it): "CHC → Maxwell, Noa +1" — two names, who gains most first.
+
+A piece with no lucky outcome isn't listed. Did the Reforge? **"Did a Reforge"** on the row: enter the new substat and
+the levels. Below — "Rin: 8.4 pts from this piece (was 5.1)" and **"Or give it to:"** — every hero the piece makes at
+least 1 point stronger, instead of their piece or into an empty slot, biggest gain first (three, "N more" opens the
+rest). **"Give"** records it at once: the piece is worn by that hero, the giver's slot is empty, a line goes to
+"Equip in game", and the message has "Undo". "Keep on Rin" just closes. The comparison is direct — this piece against
+what that hero wears; the trade (which may find them something better elsewhere) isn't asked.
 
 ## The 4th substat on Epics
 

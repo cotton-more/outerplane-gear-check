@@ -22,19 +22,22 @@ import { readGearCode } from '@/features/gear/store/gearStore';
 import { decodeBackup } from '@/features/roster/backup';
 import { FindPiece } from '@/screens/find/FindPiece';
 import { ParkedList } from '@/screens/parked/ParkedList';
+import { ReforgeList } from '@/screens/reforge/ReforgeList';
+import { ReforgeSheet } from '@/screens/reforge/ReforgeSheet';
+import { reforgeRows } from '@/features/reforge/reforge';
 import { fitsData, itemInput } from '@/features/eval/form/formState';
 import { GEAR_MSG_MS, type GearMsg } from '@/features/gear/ui/gearMsg';
 import { replacedX } from '@/features/gear/model/fusion';
-import { parkedCount, type GearStore, type Piece } from '@/features/gear/model/gear';
+import { parkedCount, updateIn, type GearStore, type Piece, type PieceEdit } from '@/features/gear/model/gear';
 import type { Char, SlotId } from '@/game/data/types';
 import { gearBadges } from '@/features/gear/model/poolVs';
-import { poolView } from '@/features/gear/pool';
+import { moveTo, poolView, undoMove } from '@/features/gear/pool';
 import { useGear, type GearApi } from '@/features/gear/store/useGear';
 import { takeModelNote } from '@/features/gear/store/stored';
 import type { TryOn } from '@/features/tryon/tryon';
 import { useHeroMode } from '@/features/tryon/useHeroMode';
 import { useIngame } from '@/features/ingame/useIngame';
-import { countOf, promisedAll, sectionsOf, type Line } from '@/features/ingame/ingame';
+import { countOf, lineAt, lineOf, promisedAll, promisedOf, sectionsOf, type Line } from '@/features/ingame/ingame';
 import { IngameBody, IngameList } from '@/features/ingame/ui/IngameList';
 import { TradeSheet } from '@/features/trade/ui/TradeSheet';
 import { useBatchMode } from '@/features/batch/useBatchMode';
@@ -127,6 +130,9 @@ export function App() {
   const [codeOpen, setCodeOpen] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
   const [parkedOpen, setParkedOpen] = useState(false);
+  // «Reforge» (screens/reforge, HISTORY.md 0290): the list sheet; piece — «Сделал Reforge» from it (the sheet takes the list's place, closing goes back)
+  const [reforgeOpen, setReforgeOpen] = useState(false);
+  const [reforgePiece, setReforgePiece] = useState<{ hero: string; id: string } | null>(null);
   const [ingameOpen, setIngameOpen] = useState(false);
   // «Обмен вещами» (features/trade): шторка; hero — открыта с карточки «К обмену ▸» (сразу план героя), иначе — из списка
   // или «Ещё» → «Обмен для команды», сразу в режиме «Команда»
@@ -271,11 +277,43 @@ export function App() {
   useEffect(() => { if (parkedOpen && !parkedN) setParkedOpen(false); }, [parkedOpen, parkedN]); // «Вернуть» doesn't reopen it
   useEffect(() => { if (ingameOpen && (!igN || !layout.narrow)) setIngameOpen(false); }, [ingameOpen, igN, layout.narrow]); // the last tick closes the sheet; «Вернуть» doesn't reopen it
   const parkedShown = parkedOpen && canEquip && !tour.run;
+  // «Reforge · N» in «Ещё»: counted only while «Ещё» or the list is open (≈ 0.1 s on a big roster); the list closes when empty
+  const reforgeOn = canEquip && !tour.run;
+  const rfRows = useMemo(() => (reforgeOn && (moreOpen || reforgeOpen) ? reforgeRows(ctx, view, rosterList) : null), [reforgeOn, moreOpen, reforgeOpen, ctx, view, rosterList]);
+  useEffect(() => { if (reforgeOpen && !reforgePiece && rfRows && !rfRows.length) setReforgeOpen(false); }, [reforgeOpen, reforgePiece, rfRows]);
+  const rfPiece = reforgeOn && reforgeOpen && reforgePiece ? gear.store.pieces[reforgePiece.id] : undefined;
   // «Убрать у Caren» в карточке персонажа: сообщение с «Вернуть» — на «Персонажах»
   const onGearToast = (text: string, note: string, undo: (st: GearStore) => GearStore) => say({ text, note, tab: 'chars', undo });
   // правка в карточке вещи снимает висящее «Вернуть» любого прежнего действия (В3: одно на все): откаты возвращают
   // запись по id, а её за эти секунды поправили или скопировали (gear updateIn, REFUTE-5); replace режима героя — за копией
   const onPieceEdit = (charId: string, was: string, now: string) => { say(null); heroMode.followEdit(charId, was, now); };
+  // «Отдать» after «Сделал Reforge» (HISTORY.md 0290): the record goes from the wearer to `to` (features/gear/pool moveTo) —
+  // worn there, a «Надеть в игре» line for `to`, the message with «Вернуть» (the line goes back too)
+  const giveReforged = (from: string, to: string, id: string) => {
+    const base = gear.store, p = base.pieces[id];
+    if (!p) return;
+    const prev = lineAt(ingame.value, base, to, p.slot);
+    const r = moveTo(ctx, base, from, to, id, promisedOf(ingame.value, base, to));
+    if (!r) return;
+    gear.set(r.st);
+    const line = lineOf(r, r.st, to, prev);
+    ingame.add(line, r.st);
+    setReforgePiece(null);
+    const notes = [t.reforge.emptied(heroName(idx, from))];
+    if (prev) notes.push(t.ingame.superseded);
+    if (r.removed.some((q) => q.slot !== r.slot)) notes.push(t.fit.pruned(heroName(idx, to)));
+    say({
+      text: t.ingame.toList(t.reforge.given(t.ui.slotNames[r.slot], heroName(idx, from), heroName(idx, to))), note: notes.join(' '), tab: s.tab,
+      undo: (x) => undoMove(x, r), after: () => ingame.undo(line, prev),
+    });
+  };
+  const editReforged = (hero: string, id: string, patch: PieceEdit) => {
+    const r = updateIn(idx, gear.store, hero, id, patch);
+    if (r.st === gear.store) return;
+    gear.set(r.st);
+    setReforgePiece({ hero, id: r.id });
+    onPieceEdit(hero, id, r.id);
+  };
   // the verdict's hero list: «Надеть» / «Отложить» on a row; name search — not in hero mode and not while the piece looks like
   // one already set aside (guard): it would add a second record
   const listProps = {
@@ -336,7 +374,7 @@ export function App() {
               onGearToast={onGearToast} onPieceEdit={onPieceEdit}
               sheetOpen={!!s.charId && layout.sheet && s.tab === 'chars'} onClose={() => dispatch({ type: 'selectChar', id: null })} canWear={canEquip} onTryOn={canEquip ? heroFromCard : undefined}
               onRateFor={canEquip && !batchOn ? (c) => heroMode.start(c) : undefined}
-              onPieceOpen={setPieceOpen} onTrade={canEquip ? (c) => setTrade({ hero: c.id }) : undefined}
+              onPieceOpen={setPieceOpen} onTrade={canEquip ? (c) => setTrade({ hero: c.id }) : undefined} onGive={reforgeOn ? giveReforged : undefined}
               canShare={!tour.run && !gear.newer} />
           </section>
           <section id="view-team" className="view team-view" role="tabpanel" aria-labelledby="tab-team" hidden={s.tab !== 'team'}>
@@ -370,7 +408,7 @@ export function App() {
         {formToast && <Toast style={toastAt} text={t.ui.undoText} action={t.ui.undoAction} onAction={flow.onUndo} />}
         {batchToast && <Toast className="batch-toast" style={toastAt} text={batch.note!} action="" />}
         {moreOpen && (
-          <More s={s} dispatch={dispatch} rosterSize={roster.size} todressN={todressN} ingameN={igN} onIngame={igN && !tour.run ? () => setIngameOpen(true) : undefined} parkedN={parkedN} news={news.length > 0} narrow={layout.narrow} touring={!!tour.run}
+          <More s={s} dispatch={dispatch} rosterSize={roster.size} todressN={todressN} ingameN={igN} onIngame={igN && !tour.run ? () => setIngameOpen(true) : undefined} parkedN={parkedN} reforgeN={rfRows?.length ?? 0} news={news.length > 0} narrow={layout.narrow} touring={!!tour.run}
             rosterApi={ros.rosterUi} gear={gear} onBackup={ros.onBackup}
             lang={lang} onLang={changeLang} gameIcons={gameIcons} onIcons={changeIcons} install={install} onAppUpdate={appUpdate}
             onClose={() => setMoreOpen(false)} onChars={() => onTab('chars')} onTeam={() => onTab('team')}
@@ -381,7 +419,7 @@ export function App() {
               onTab('chars');
             }}
             onCode={() => setCodeOpen(true)} onFind={tour.run ? undefined : () => setFindOpen(true)}
-            onParked={canEquip && !tour.run ? () => setParkedOpen(true) : undefined} onHelp={() => setHelpOpen(true)} onTour={onb.openTours}
+            onParked={canEquip && !tour.run ? () => setParkedOpen(true) : undefined} onReforge={reforgeOn ? () => { setReforgePiece(null); setReforgeOpen(true); } : undefined} onHelp={() => setHelpOpen(true)} onTour={onb.openTours}
             onBatch={onBatch ? () => { onTab('eval'); onBatch(); } : undefined} />
         )}
         {batchOn && layout.narrow && batch.view && s.tab === 'eval' && (
@@ -419,6 +457,16 @@ export function App() {
           <Sheet title={t.ui.parkedTitle} onClose={() => setParkedOpen(false)}>
             <ParkedList ctx={ctx} gear={gear} order={rosterList} onRemoved={(text, undo) => say({ text, note: '', tab: s.tab, undo })} />
           </Sheet>
+        )}
+        {reforgeOn && reforgeOpen && !reforgePiece && rfRows && (
+          <Sheet title={t.reforge.title} onClose={() => setReforgeOpen(false)}>
+            <ReforgeList ctx={ctx} view={view} rows={rfRows} onDone={(hero, id) => setReforgePiece({ hero, id })} />
+          </Sheet>
+        )}
+        {rfPiece && reforgePiece && (
+          <ReforgeSheet ctx={ctx} view={view} roster={rosterList} hero={reforgePiece.hero} p={rfPiece}
+            onEdit={(patch) => editReforged(reforgePiece.hero, reforgePiece.id, patch)} onClose={() => setReforgePiece(null)}
+            onGive={(to) => giveReforged(reforgePiece.hero, to, reforgePiece.id)} />
         )}
         {shownCode && <ShareCard code={shownCode} ctx={ctx} onClose={() => setShown(null)} />}
         {helpOpen && <Sheet title={t.ui.help} onClose={() => { setHelpOpen(false); onb.clearHelpNews(); }}><LangSwitch lang={lang} onLang={changeLang} /><Help install={install} onTour={onb.openTours} tips={<TipsHelp tour={tour} news={onb.helpNews} />} /></Sheet>}

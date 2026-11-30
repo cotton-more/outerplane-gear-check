@@ -169,6 +169,34 @@ export function undoWearAll(st: GearStore, charId: string, r: WearAllResult): Ge
   return next;
 }
 
+// «Отдать» after a Reforge (HISTORY.md 0290): the record worn by `from` goes to `to` — the same record, not a copy (another
+// pool that holds it keeps it): out of `from`'s pool (its slot empties), into `to`'s pool and worn in its slot. What
+// `to`'s pool no longer holds — as «Надеть» judges it (planPut, promised too). null — `from` doesn't wear it, `to` is
+// `from`, or `to` already holds it. «Вернуть» — undoMove
+export interface MoveResult extends PutResult { from: string; to: string; fromAt: number }
+export function moveTo(ctx: Ctx, st: GearStore, from: string, to: string, id: string, promised?: ReadonlySet<string> | null): MoveResult | null {
+  const piece = st.pieces[id];
+  if (!piece || from === to || !isWorn(st, from, piece) || st.pools[to]?.includes(id)) return null;
+  const c = ctx.idx.CHAR[to];
+  const was = st.pools[to] ?? [];
+  const { removed } = c ? planPut(ctx, c, poolPieces(st, to), piece, st.worn?.[to], null, st.pin?.[to], st.crit?.[to], promised) : { removed: [] };
+  const gone = new Set(removed.map((p) => p.id));
+  const fromAt = st.pools[from].indexOf(id);
+  const pools = { ...st.pools, [from]: st.pools[from].filter((x) => x !== id), [to]: [...was.filter((x) => !gone.has(x)), id] };
+  const next = gc(setWorn(setWorn({ ...st, pools }, from, piece.slot, null), to, piece.slot, id));
+  return { st: next, id, slot: piece.slot, wasWorn: st.worn?.[to]?.[piece.slot] ?? null, piece, removed, was, from, to, fromAt };
+}
+// «Вернуть» after moveTo: back to `from` at its place and worn there (unless the slot was taken since), then `to` as before
+// the move (undoPut: its removed pieces back, its old worn worn again)
+export function undoMove(st: GearStore, r: MoveResult): GearStore {
+  if (!st.pools[r.to]?.includes(r.id) || st.pools[r.from]?.includes(r.id)) return st;
+  const pool = [...(st.pools[r.from] ?? [])];
+  pool.splice(Math.min(r.fromAt, pool.length), 0, r.id);
+  let next: GearStore = { ...st, pools: { ...st.pools, [r.from]: pool } };
+  if (!next.worn?.[r.from]?.[r.slot]) next = setWorn(next, r.from, r.slot, r.id);
+  return undoPut(next, r.to, r);
+}
+
 // «Убрать у Caren»: только из её пула; у других запись остаётся. Надетая на ней — больше не надета (gc). undo — «Вернуть»
 export function removeFrom(st: GearStore, charId: string, id: string): GearStore {
   if (!st.pools[charId]?.includes(id)) return st;

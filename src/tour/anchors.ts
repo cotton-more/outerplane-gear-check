@@ -26,6 +26,7 @@ export const ANCHORS = [
   'more', // «Ещё»: ☰ на нижней плашке (телефон) и ⋯ в шапке (ПК)
   'ingame', // «Надеть в игре»: the list under the form (wide screen) or the ☰ badge on the bottom bar (phone, VBar `.vb-ig`) (HISTORY.md 0230)
   'stash', // «Отложить для X» под карточкой вердикта и в строке героя
+  'reforge', // «Reforge»: the list in «Ещё» (HISTORY.md 0290)
 ] as const;
 export type Anchor = (typeof ANCHORS)[number];
 

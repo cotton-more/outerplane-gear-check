@@ -34,3 +34,25 @@
 .parked-h .face { width: 28px; height: 28px; border-radius: 6px; flex: none; }
 .parked .bgear-row { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 2px 6px; padding: 5px 8px; }
 .parked .parked-rm { min-height: 32px; padding: 4px 10px; font-size: 12.5px; }
+
+/* «Reforge» (screens/reforge, HISTORY.md 0290): the list — the piece as on «Припаркованные», «Сделал Reforge» at its end,
+   then the wearer and the lucky 4ths in small lines; the sheet — the piece's levels, then the answer with «Отдать» rows */
+.rf-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.rf-row { display: grid; gap: 4px; padding: 6px 8px 8px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface-2); }
+.rf-row .bgear-row { border: 0; background: none; padding: 0; }
+.rf-hero { font-size: 13px; }
+.rf-hero .face { width: 22px; height: 22px; }
+.rf-luck { margin: 0; font-size: 12.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.rf-luck b { font-weight: 600; }
+.reforge .rf-do { min-height: 32px; padding: 4px 10px; font-size: 12.5px; white-space: nowrap; }
+.rf-answer { display: grid; gap: 6px; }
+.rf-answer p { margin: 0; }
+.rf-h { font-size: 13px; color: var(--ink-2); }
+.rf-give { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.rf-give li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 5px 8px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface-2); }
+.rf-give .face { width: 28px; height: 28px; border-radius: 6px; }
+.rf-gn { display: grid; min-width: 0; font-size: 13.5px; }
+.rf-gn small { font-size: 12px; }
+.rf-gain { font: 600 13px var(--font-mono); color: var(--keep); }
+.rf-give .btn { min-height: 32px; padding: 4px 10px; font-size: 12.5px; }
+.rf-more { justify-self: start; }

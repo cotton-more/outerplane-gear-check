@@ -50,13 +50,14 @@ interface Props {
   onPieceEdit?: (charId: string, was: string, now: string) => void;
   onRateFor?: (c: Char) => void;
   onTrade?: (c: Char) => void; // «К обмену ▸» — шторка обмена сразу с планом героя
+  onGive?: (from: string, to: string, id: string) => void; // «Отдать» after «Сделал Reforge» in the piece card (HISTORY.md 0290)
   canShare?: boolean; // «Поделиться» во «Надето» (DEVELOPMENT.md "features/worn"): не в обучении и не при экипировке новой версии
 }
 
 type Tab = 'worn' | 'pool' | 'builds';
 
 // Родитель задаёт key={charId}: смена персонажа сбрасывает вкладку и прокрутку.
-export function CharDetail({ charId, ctx, view, rosterApi, gear, active, sheetOpen, onClose, canWear, onTryOn, onPieceOpen, onOpenChar, onGearToast, onPieceEdit, onRateFor, onTrade, canShare = false }: Props) {
+export function CharDetail({ charId, ctx, view, rosterApi, gear, active, sheetOpen, onClose, canWear, onTryOn, onPieceOpen, onOpenChar, onGearToast, onPieceEdit, onRateFor, onTrade, onGive, canShare = false }: Props) {
   const { CHAR } = ctx.idx;
   const t = useT();
   const c = charId ? CHAR[charId] : undefined;
@@ -237,7 +238,7 @@ export function CharDetail({ charId, ctx, view, rosterApi, gear, active, sheetOp
             </>
           )}
           {shownPiece && piece && (
-            <PieceSheet c={c} p={piece} ctx={ctx} gear={gear} why={why(piece)} worn={!!hp?.wornIds.has(piece.id)} onClose={() => setPieceId(null)} onRemoved={onGearToast} onEdit={editPiece}
+            <PieceSheet c={c} p={piece} ctx={ctx} gear={gear} view={view} roster={rosterApi.list()} onGive={onGive} why={why(piece)} worn={!!hp?.wornIds.has(piece.id)} onClose={() => setPieceId(null)} onRemoved={onGearToast} onEdit={editPiece}
               onTry={onTryOn ? () => { setPieceId(null); onTryOn(c, piece.slot, piece, true); } : undefined}
               onWear={live ? () => { setPieceId(null); wear(piece.id); } : undefined} />
           )}
