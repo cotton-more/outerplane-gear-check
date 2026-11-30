@@ -265,6 +265,47 @@ describe('«Партия» on a phone', () => {
 });
 
 // The step-by-step walk (MODEL.md §8 item 7): «E» and «🔒» entries, one filter per batch, steps
+// «Точно в разбор» (owner 2026-11-30, MODEL.md §8 item 13): an Epic weapon nobody takes — Caren's builds want DEF% weapons
+describe('«Партия»: точно в разбор', () => {
+  const EMPTY = { v: 2, items: [], skip: [], twin: [], choice: {}, done: [] };
+  const sword = (main: string) => ({ setId: null, itemKey: null, main, subs: { RES: 1, EFF: 1, HP: 1 } });
+  const weapon = { state: { tab: 'eval', slot: 'weapon', grade: 'rare' }, batch: EMPTY };
+
+  it('the bar says «Dismantle · for sure»; «Dismantled · next» clears the form and adds nothing; «Undo» brings the piece back', async () => {
+    await mount(sword('ATK%'), weapon);
+    expect($('.vbar.v-junk .bsure-bar')?.textContent).toBe('Dismantlefor sure');
+    expect($('.vbar .batch-marks')).toBeNull();          // no «E» or lock for it
+    expect($('.vbar .vb-reset')?.textContent).toBe('Dismantled · next');
+    await click($('.vbar .vb-reset'));
+    expect(batch().items).toHaveLength(0);
+    expect(JSON.parse(localStorage.getItem('ogc.item') ?? '{}').subs ?? {}).toEqual({});
+    expect($('.bsure-bar')).toBeNull();
+    expect($('.gear-toast')?.textContent).toBe('Dismantled — not added to the batchUndo');
+    await click(byText('.gear-toast button', 'Undo'));
+    expect(JSON.parse(localStorage.getItem('ogc.item') ?? '{}').subs).toEqual({ RES: 1, EFF: 1, HP: 1 });
+    expect($('.vbar .vb-reset')?.textContent).toBe('Dismantled · next');
+  });
+
+  it('a piece her empty slot takes (DEF%) is no sure junk: «Add · #1» as always; armor neither', async () => {
+    await mount(sword('DEF%'), weapon);
+    expect($('.bsure-bar')).toBeNull();
+    expect($('.vbar .vb-reset')?.textContent).toBe('Add · #1 · weapon');
+    await act(async () => root?.unmount()); root = null; localStorage.clear();
+    await mount(WEAK, { batch: EMPTY });
+    expect($('.bsure-bar')).toBeNull();
+    expect($('.vbar .vb-reset')?.textContent).toBe('Add · #1 · helmet');
+  });
+
+  it('fixing an entry keeps «Save #1» and no stamp, even when it is sure junk: it is in the batch already, the plan says it', async () => {
+    const input = { slot: 'weapon', grade: 'rare', unlisted: false, bt: 0, ...sword('ATK%') };
+    await mount(sword('DEF%'), { ...weapon, batch: { ...EMPTY, items: [{ kind: 'piece', input }] } });
+    await click($('.batch-strip .batch-list'));
+    await click($('.batch-items .brow-fix'));
+    expect($('.bsure-bar')).toBeNull();
+    expect($('.vbar .vb-reset')?.textContent).toBe('Save #1');
+  });
+});
+
 describe('«Партия»: обход по шагам', () => {
   it('«E · worn» → «Whose piece?» lists Caren (she wears a Speed helmet) → a row of her helmet + her portrait and name', async () => {
     await mount({ setId: speed, subs: {} }, { batch: { v: 2, items: [], skip: [], twin: [], choice: {}, done: [] } });
@@ -305,8 +346,9 @@ describe('«Партия»: обход по шагам', () => {
   });
 
   it('a weapon batch: after «Add» the main and the item clear, the slot stays weapon, the grade is locked — nothing to pick', async () => {
-    const w = D.weapons.find((i) => i.grade === 'unique' && i.star === 6)!;
-    await mount({ itemKey: w.key, main: w.mains[0], subs: { SPD: 2, CHC: 2, CHD: 1, 'DMG UP%': 1 } },
+    // an item of Caren's builds: one no roster build lists would be «Dismantle · for sure» and leave without «Add»
+    const ref = caren.builds[0].weapons[0];
+    await mount({ itemKey: ref.key, main: ref.mains[0], subs: { SPD: 2, CHC: 2, CHD: 1, 'DMG UP%': 1 } },
       { state: { tab: 'eval', slot: 'weapon', grade: 'unique' }, batch: { v: 2, items: [], skip: [], twin: [], choice: {}, done: [] } });
     await click($('.vbar .vb-reset'));
     expect(batch().items).toHaveLength(1);

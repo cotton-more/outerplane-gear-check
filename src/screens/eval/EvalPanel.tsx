@@ -27,6 +27,7 @@ import type { HeroRow } from '@/features/gear/model/heroList';
 import { NextHeroes } from '@/features/gear/ui/HeroList';
 import { EquipButton } from '@/features/gear/ui/EquipButton';
 import { BatchButton } from '@/features/batch/ui/BatchButton';
+import { BatchSure } from '@/features/batch/ui/BatchSure';
 
 // hero — режим «для героя»: полоса над слотами, ✕ — onTryOnEnd; heroNote — строка про героя под карточкой (features/tryon/tryon
 // heroNote: не носит, не нужна, «По статам», ничего не даст). vs — лучший исход для строки карточки;
@@ -35,7 +36,7 @@ import { BatchButton } from '@/features/batch/ui/BatchButton';
 // (vs.asWorn, подпись «Надеть на X», не «Заменить») — под ней «Носит в игре — нажми…». nextNote — «Дальше: Ботинки» под кнопкой
 // «Надеть» / «Заменить»: where the form goes after it. sameLine and onTwin — the piece looks like one already set aside
 // (guard, useVerdictModel): the card says so and «Это другой» brings the offers back
-export function EvalPanel({ s, dispatch, ctx, verdict, cardShown, hint, onReset, nextNote = null, onOpenVerdict, hero, heroNote, onTryOnEnd, vs, onEquip, next = [], onStash, sameLine = null, onTwin, holders = null, below = null, strip = null, paused = null, nextLabel, marks, onBatch, lock = null, ask = null }: {
+export function EvalPanel({ s, dispatch, ctx, verdict, cardShown, hint, onReset, nextNote = null, onOpenVerdict, hero, heroNote, onTryOnEnd, vs, onEquip, next = [], onStash, sameLine = null, onTwin, holders = null, below = null, strip = null, paused = null, nextLabel, marks, onBatch, lock = null, ask = null, sure = false }: {
   s: FormState; dispatch: Dispatch<FormAction>; ctx: Ctx; verdict: VerdictData; cardShown: boolean; hint: string | null;
   onReset: () => void; nextNote?: string | null; onOpenVerdict: () => void;
   hero?: { c: Char } | null; heroNote?: string | null; onTryOnEnd?: () => void; vs?: CharVs | null; onEquip?: (vs: CharVs) => void;
@@ -51,6 +52,7 @@ export function EvalPanel({ s, dispatch, ctx, verdict, cardShown, hint, onReset,
   onBatch?: () => void;           // «Партия» next to «Следующий» (wide screen)
   lock?: BatchLock | null;        // a batch of one kind: other slots and sets are off (features/batch)
   ask?: BatchAsk | null;          // the next batch piece picks its slot / grade again: none pressed, the row highlighted
+  sure?: boolean;                 // «Разобрать · точно…» over the buttons (features/batch BatchSure; the phone has it in the bottom bar)
 }) {
   const t = useT();
   const t4 = s.bt === 4 ? t.ui.withT4 : '';
@@ -91,6 +93,7 @@ export function EvalPanel({ s, dispatch, ctx, verdict, cardShown, hint, onReset,
         </> : undefined} />
       </div>
 
+      {sure && <BatchSure />}
       <div className="actions">
         <button type="button" className="btn primary" onClick={onReset} {...tour('next')}>{nextLabel ?? t.ui.resetItem}</button>
         {marks}

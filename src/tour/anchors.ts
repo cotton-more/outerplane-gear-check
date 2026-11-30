@@ -17,6 +17,7 @@ export const ANCHORS = [
   'trade', // «К обмену ▸» в карточке персонажа
   'batch', // «Партия»: next to «Следующий» on a wide screen, in «Ещё» on a phone
   'bcheck', // «Проверь в игре» above the batch plan (owner 2026-11-28)
+  'bsure', // «Разобрать · точно…» on the form during a batch: under the form (wide), in the bottom bar (phone) (owner 2026-11-30)
   'share', // «Поделиться» во вкладке «Надето»
   'team', // the four spots on «Команда»
   'teamBoss', // the boss slot beside the team on «Команда» (HISTORY.md 0206)

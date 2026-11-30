@@ -51,7 +51,13 @@ anything else. Both grades? Two batches: Legendary first, then Epic — the seco
    - a **worn** one (E mark) — "E" next to "Add" and pick the hero: the app knows its substats — the list shows it as a
      usual piece with the hero's round portrait and name under it;
    - a **locked** one (a lock means someone's reserve) — enter it like a usual piece and press the lock button next to
-     "Add": the substats only show in the list which piece it is, the plan doesn't rate it.
+     "Add": the substats only show in the list which piece it is, the plan doesn't rate it;
+   - **dismantle for sure** — an Epic weapon or accessory nobody needs (and a Legendary one no build of your heroes
+     lists): instead of "Add" — the stamp "Dismantle · for sure — the batch won't change it" and the button "Dismantled ·
+     next". Dismantle it in the game right away, while it's in front of you, and tap — it doesn't enter the batch ("Undo"
+     in the message brings it back onto the form). Why for sure: such pieces are never set aside or fed, and a batch only
+     makes what heroes wear better — nobody who doesn't need it now will need it after. Armor can't be cut this way: a
+     piece nobody needs now can feed a better one from the same batch.
 
    After "Add" the form gets ready for the next piece of the list: substats, main and item name clear, the grade
    and set stay the batch's, for armor the slot has to be picked again. Until then the slot buttons are highlighted,

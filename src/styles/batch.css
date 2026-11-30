@@ -162,3 +162,10 @@ html.wide .ig-panel .bstep-subs > span { max-width: none; }
 .bcheck-s { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
 @container (min-width: 440px) { .bcheck-s { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .bcheck-s > li { display: grid; min-width: 0; }
+/* «Разобрать · точно…» (BatchSure, owner 2026-11-30): a piece no batch can save — over the form's buttons on a wide screen,
+   in the bottom bar's button on a phone (the verdict stamp's place outside a batch) */
+.bsure { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--v-soft); }
+.bsure .stamp { font-size: 15px; padding: 5px 9px 4px; flex: none; }
+.bsure-t { font-weight: 600; font-size: 14px; color: var(--ink); }
+html.narrow .eval-in .bsure { display: none; }
+.bsure-bar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }

@@ -49,6 +49,9 @@ export interface BatchMode {
   asking: boolean;                 // ✕ with pieces: «Закончить партию?»
   start: () => void;
   add: (input: ItemInput, complete: boolean) => void; // «В партию» / «Сохранить #n»; complete — entered far enough for a verdict
+  // «Разобрал · дальше» (owner 2026-11-30, MODEL.md §8 item 13): a sure-junk piece (sure.ts) leaves without entering the
+  // batch — the form resets as after «В партию»; the message's «Вернуть» brings it back onto the form
+  drop: (input: ItemInput) => void;
   fix: (n: number) => void;
   remove: (n: number) => void;
   show: (v: BatchView) => void;
@@ -148,6 +151,14 @@ export function useBatchMode({ idx, t, ctx, gear, dispatch, persist, narrow, say
     what: whatOf(kind),
     start: () => { set({ ...NEW_BATCH }); setEditing(null); setView(narrow ? null : 'list'); },
     add: (input, complete) => enter({ kind: 'piece', input }, input, complete),
+    drop: (input) => {
+      if (!value) return;
+      if (ask && (ask.slot || ask.grade)) { askNote(ask); return; }
+      setNote(null);
+      dispatch({ type: 'reset', batch: true });
+      say({ text: t.batch.dropped, note: '', tab: 'eval', after: () => dispatch({ type: 'load', item: input }) });
+      toForm();
+    },
     addLock: (input, complete) => enter({ kind: 'lock', slot: input.slot, input }, input, complete),
     fix: (n) => {
       const x = value?.items[n - 1];

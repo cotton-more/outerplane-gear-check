@@ -228,15 +228,19 @@ export function App() {
   // the batch mode: «Следующий» (and Esc) add the piece to the batch — «В партию · #8» / «Сохранить #3»
   // only a complete piece goes in: all its substats entered (the plain-threshold verdict may decide earlier)
   const complete = vm.nSubs >= dropSubs(s.grade) && vm.raw.v !== 'idle';
+  // «Точно в разбор» (features/batch/sure, owner 2026-11-30): a new piece no batch can save leaves at once — «Разобрал · дальше»;
+  // fixing an entry keeps «Сохранить #n»
+  const sure = batchOn && !!vm.sure && batch.editing === null && complete;
   const onReset = batchOn
-    ? () => { if (batch.view !== 'plan' && batch.view !== 'walk') batch.add(input, complete); }
+    ? () => { if (batch.view !== 'plan' && batch.view !== 'walk') (sure ? batch.drop(input) : batch.add(input, complete)); }
     : flow.onReset;
-  const batchNext = batchOn ? (batch.editing ? t.batch.save(batch.editing) : t.batch.add(batch.batch.items.length + 1, batch.ask?.slot ? null : s.slot)) : undefined;
+  const batchNext = batchOn ? (batch.editing ? t.batch.save(batch.editing) : sure ? t.batch.dropNext : t.batch.add(batch.batch.items.length + 1, batch.ask?.slot ? null : s.slot)) : undefined;
   // the plan and the walk take the screen (owner 2026-10-09): no form — nothing is entered any more; on a phone the sheet
   // is full height, on a wide screen the batch column takes the form's place
   const batchResult = batchOn && (batch.view === 'plan' || batch.view === 'walk');
   // «E» and «🔒» next to «В партию»: the form's footer (wide), the bottom bar (phone)
-  const batchMarks = batchOn && !batchResult
+  // a sure-junk piece (below) has none: it is never locked, and the bottom bar needs the room for its stamp
+  const batchMarks = batchOn && !batchResult && !sure
     ? <BatchMarks cands={() => batch.wornCands(s.slot)} what={batch.what || t.ui.slotNames[s.slot]}
         onWorn={(c, from) => batch.addWorn(c, s.slot, from)} onLock={() => batch.addLock(input, complete)} />
     : undefined;
@@ -320,7 +324,7 @@ export function App() {
               strip={batchOn ? <BatchStrip n={batch.batch.items.length} onList={() => batch.show('list')} onEnd={batch.end} /> : null}
               paused={batchPaused ? <BatchPaused n={batch.batch.items.length} onResume={resumeBatch} /> : null}
               marks={layout.narrow ? undefined : batchMarks}
-              nextLabel={batchNext} onBatch={layout.narrow ? undefined : onBatch} lock={lock} ask={batchOn ? batch.ask : null} />}
+              nextLabel={batchNext} onBatch={layout.narrow ? undefined : onBatch} lock={lock} ask={batchOn ? batch.ask : null} sure={sure} />}
             {!layout.narrow && (batchOn
               ? <aside key={batch.view ?? 'list'} className="panel verdict eval-out batch-col" id="verdict"><h3 className="batch-h">{batchTitle(t, batch)}</h3><BatchPanel ctx={ctx} m={batch} store={gear.store} view={view} onHero={openChar} /></aside>
               : <Verdict r={shown} s={s} dispatch={dispatch} onOpenChar={openChar} {...listProps} offNote={offNote} nextNote={nextNote} onTwin={onTwin} holders={vm.holders} />)}
@@ -343,7 +347,7 @@ export function App() {
         </main>
         <VBar ingameN={igN} r={shown} news={news.length > 0} quiet={!!tour.run} show={layout.narrow} stampless={cardShown} tab={s.tab} rosterSize={roster.size}
           hint={batchOn ? (batch.batch.items.length ? t.batch.strip(batch.batch.items.length).replace(/ /g, '\u00A0') : t.batch.empty) : hint}
-          resetLabel={batchNext} marks={batchMarks} onTab={onTab} onMenu={() => setMoreOpen(true)} onReset={onReset}
+          resetLabel={batchNext} marks={batchMarks} sure={sure} onTab={onTab} onMenu={() => setMoreOpen(true)} onReset={onReset}
           onOpen={batchOn ? () => batch.show('list') : () => setVerdictOpen(true)} />
         <OnboardingStrips onb={onb} />
         <TipLayer tour={tour} c={onb.tourCtx} enabled={onb.tipsOn} forced={shownCode ? null : onb.forcedTip} onForced={onb.onForced} />

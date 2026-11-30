@@ -15,7 +15,7 @@ export const TIP_ORDER = [
   'features/eval/form/StatGrid', 'features/eval/form/SubPicker', 'features/eval/form/SubRows', 'features/tryon/TryOnStrip',
   'screens/eval/VerdictPanel', 'features/gear/ui/HeroList', 'features/ingame/ui/IngameList',
   'features/trade/ui/TradeSheet',
-  'features/batch/ui/BatchButton', 'features/batch/ui/BatchCheck',
+  'features/batch/ui/BatchButton', 'features/batch/ui/BatchSure', 'features/batch/ui/BatchCheck',
   'screens/team/TeamScreen', 'features/boss/ui/BossSlot', 'features/boss/ui/BossTurn', 'features/trade/ui/TeamTradeSheet',
 ].map((f) => f + '.tour.ts');
 const rank = (f: string) => { const i = TIP_ORDER.indexOf(f); return i < 0 ? TIP_ORDER.length : i; };

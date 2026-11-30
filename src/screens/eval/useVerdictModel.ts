@@ -20,6 +20,7 @@ import { poolView, type PoolView } from '@/features/gear/pool';
 import { charVs, type CharVs } from '@/features/gear/model/poolVs';
 import { fillerWaits, verdictOf, type Result, type Same } from '@/features/gear/verdict';
 import { heroList } from '@/features/gear/model/heroList';
+import { sureJunk } from '@/features/batch/sure';
 import { resultHead } from '@/features/gear/ui/outcomeText';
 import { pieceLabel } from '@/features/gear/ui/pieceText';
 import { heroNote, heroTitle, type Hero } from '@/features/tryon/tryon';
@@ -84,6 +85,9 @@ export function useVerdictModel({ idx, t, ctx, s, store, roster, view, hero, rep
     if (batch || r.v !== 'junk' || !n || n >= of || !fillerWaits(ctx, (id) => view.hero(id), input)) return r;
     return { ...r, v: 'idle' as const, title: t.verdict.markRest(n, of), lines: [], sections: r.sections.map((sec) => ({ ...sec, collapsed: false })) };
   }, [ctx, key, view, batch]); // eslint-disable-line react-hooks/exhaustive-deps
+  // «Точно в разбор» in a batch (features/batch/sure, owner 2026-11-30): judged as the plan judges — the plain pool view, no
+  // Core Fusion switch view (the plan has none)
+  const sure = useMemo(() => batch && sureJunk(ctx, (id) => view.hero(id), input), [ctx, key, view, batch]); // eslint-disable-line react-hooks/exhaustive-deps
   // «Надеть» на героя, у которого будет окно перехода Core Fusion (Core Fusion X при X с вещами), делает putOn после
   // «Да» — на хранилище, где вещи X уже у него (features/gear/model/fusion storeFor): его исход и кнопка — по этому виду пула.
   // Окна не будет или вещи не переходят — общий вид. В обучении окон нет (fusionGate)
@@ -152,5 +156,5 @@ export function useVerdictModel({ idx, t, ctx, s, store, roster, view, hero, rep
   // the guard's line on the phone card and «Это другой» on the card and in the details
   const sameLine = same ? sameText(t, idx, same) : null;
   const onTwin = same ? () => setTwinAt(key) : undefined;
-  return { input, raw, res, viewOf, tview, heroVs, verdict, list, offNote, shown, nSubs, cardShown, hint, same, sameLine, onTwin, holders };
+  return { input, raw, res, sure, viewOf, tview, heroVs, verdict, list, offNote, shown, nSubs, cardShown, hint, same, sameLine, onTwin, holders };
 }
