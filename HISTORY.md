@@ -801,7 +801,7 @@ as T0 — the same class as two open tabs (out of scope).
 Checks: `task test` 2689 green, `task tour:check` 4 sizes × 2 themes; golden unchanged.
 
 ## 0300 Batch — «Разобрать · точно» at entry: a piece no batch can save leaves at once
-Folder: `.x/0300-batch-sure-junk` (`IDEA.md`, `shot.mjs`). Merged `8c0b7b0` (`48cfad6`), 2026-11-30.
+Folder: `.x/0300-batch-sure-junk` (`IDEA.md`, `shot.mjs`; deleted 2026-11-30). `d7b8d07`, published 2026-11-30.
 **Why.** The owner asked whether the batch could say «в разбор» or «под замок» when a piece is added, not only after
 «Посчитать». The walk finds pieces only by substats since 2026-11-28, so re-finding ~90 junk pieces in the last step is the
 slow part; a piece dismantled while it is in front of the player is never searched for.
@@ -823,7 +823,7 @@ and «Что нового» approved as proposed.
 junk); `task test` 2711, `task tour:check` 4 sizes × 2 themes; shots at 411×564, 411×363, 1280×800, 2056×1202.
 
 ## 0310 Hero list — a weapon or accessory over a worn one needs a fitting main and keeps a listed Legendary
-No folder (owner question in chat, 2026-11-30). **Why.** OGC NCGU PN (Epic sword, main DEF%, DMG UP% 2, DMG RED% 3, ATK% 3)
+No folder (owner question in chat, 2026-11-30); `e43ac56`, published 2026-11-30. **Why.** OGC NCGU PN (Epic sword, main DEF%, DMG UP% 2, DMG RED% 3, ATK% 3)
 got «Разобрать», yet «Вместо надетого» listed Regina +2,8 over Snow-white Embrace · HP%, Drakhan +1,7 and Rin +1,4 over
 Steel Sword · ATK%. Points count neither the main stat (a DEF% weapon over an ATK% one on an ATK% hero loses ~45% ATK) nor
 the passive of a Legendary the hero's build lists, which works with any main (0220 D11). The empty-slot group already had
