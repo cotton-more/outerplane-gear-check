@@ -42,13 +42,14 @@ rated as it is — by the segments lit right now. Did a Reforge or Breakthrough?
 ## Reforge list
 
 More → **"Reforge · N"**: worn Epic pieces with three substats (the only pieces the app knows were never reforged),
-strongest for their hero first; "Weapons / Accessories / Armor" filters them. No forecast numbers — which stat rolls
-is luck; the list only says which outcomes are good:
+strongest for their hero first; "Weapons / Accessories / Armor" filters them ("Armor" — all four armor slots). No T, no
+points, no forecast numbers — which stat rolls is luck; the card only says which outcomes are good:
 
-- **"Lucky:"** — a 4th substat that makes the piece clearly better for the hero who wears it (a top place of their
-  chain), in the chain's order;
-- **"For others:"** — a 4th that makes all four substats fit another hero's chain, so the piece beats what that hero
-  wears (and doesn't without it): "CHC → Maxwell, Noa +1" — two names, who gains most first.
+- after the three substats, a **dashed box** — the 4ths that would be lucky; **green** ones make the piece clearly
+  better for the hero who wears it (a top place of their chain), in the chain's order;
+- below the hero (portrait, class icon in the element's colour, name), **per stat — who else** the piece would then
+  suit: all four substats in that hero's chain, and it beats what they wear (and doesn't without it):
+  "+CHC  ◆Maxwell · ◆Noa +1" — two names, who gains most first.
 
 A piece with no lucky outcome isn't listed. Did the Reforge? **"Did a Reforge"** on the row: enter the new substat and
 the levels. Below — "Rin: 8.4 pts from this piece (was 5.1)" and **"Or give it to:"** — every hero the piece makes at

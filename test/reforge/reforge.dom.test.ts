@@ -65,8 +65,10 @@ describe('«Reforge» from «More»', () => {
     await click(moreButton(T.reforge.menu(2)));
     expect($$('.rf-row')).toHaveLength(2);
     const mine = $$('.rf-row').find((r) => r.textContent!.includes(caren.name))!;
-    expect(mine.textContent).toContain(`${T.reforge.mine} DEF% · DEF`);
-    expect(mine.textContent).toContain(`${T.reforge.others} ATK% → ${rin.name}`);
+    // the dashed 4th: DEF%, DEF green (hers), ATK% plain; below — «+ATK%» with Rin, no T or points on the row
+    expect([...mine.querySelectorAll('.rf-subs .rf-ghost span')].map((x) => `${x.textContent!.replace(' · ', '')}${x.className === 'ok' ? '✓' : ''}`)).toEqual(['DEF%✓', 'DEF✓', 'ATK%']);
+    expect([...mine.querySelectorAll('.rf-for')].map((x) => x.textContent)).toEqual([`+ATK%${rin.name}`]);
+    expect(mine.querySelector('.bt, .wpts')).toBeNull();
     // filter: weapons — none; again — all
     await click($$('.reforge .fbtn').find((b) => b.textContent === T.reforge.kinds.weapon));
     expect($$('.rf-row')).toHaveLength(0);

@@ -1,44 +1,56 @@
 // «Ещё» → «Reforge · N» (HISTORY.md 0290, owner 2026-11-30): worn Epic pieces with 3 substats, strongest piece for its
-// wearer first (the card's own points — no forecast number). A row: the piece (its substats coloured by the wearer's
-// chain), «Сделал Reforge» at its end, the wearer, then the lucky 4ths — for the wearer, and for other heroes (two names
-// per stat, the rest «+N»; who gains most first). Filter: weapon / accessory / armor (none pressed — all)
+// wearer first (the order only — no T, no points on the row: before a Reforge they don't matter, owner). A row: the piece
+// and «Сделал Reforge»; its three substats coloured by the wearer's chain and, after them, a dashed «4th» — the lucky 4ths
+// as one group, green the ones good for the wearer (the same colour rule as the chips); the wearer (portrait, class icon in
+// the element's colour, name); then, per stat, who else the piece would suit with it (class icon + name, two names, the
+// rest «+N», who gains most first). Filter: weapon / accessory / armor (all four armor slots; none pressed — all)
 import { useState } from 'react';
 import { isArmor, subLabel } from '@/game/data';
 import type { SlotId } from '@/game/data/types';
 import type { Ctx } from '@/game/context';
 import { SlotIcon } from '@/game/icons/Img';
 import { HeroFace } from '@/game/hero/HeroFace';
-import { HeroName, heroName } from '@/game/hero/HeroName';
+import { HeroTag } from '@/game/hero/HeroTag';
 import { SubToken } from '@/game/item/SubToken';
 import { useT } from '@/i18n';
 import { tour } from '@/tour/anchors';
 import { FilterChips } from '@/shared/ui/FilterChips';
 import type { PoolView } from '@/features/gear/pool';
-import { pieceText } from '@/features/gear/ui/pieceText';
+import { PieceName, pieceText } from '@/features/gear/ui/pieceText';
 import { tokensOf } from '@/features/worn/wearing';
-import { WornPts } from '@/features/worn/WornCard';
 import type { Lucky, Row } from '@/features/reforge/reforge';
-import { PieceRow } from '@/features/trade/ui/PieceRow';
 
 type Kind = '' | 'weapon' | 'accessory' | 'armor';
 const kindOf = (slot: SlotId): Kind => (isArmor(slot) ? 'armor' : slot as Kind);
 const KIND_ICON: Record<Exclude<Kind, ''>, SlotId> = { weapon: 'weapon', accessory: 'accessory', armor: 'armor' };
 
-// «Повезёт: CHC · CHD» and «Другим: CHC → Maxwell, Noa +1 · SPD → Charlotte» — the list's row and the Reforge sheet before
-// anything is entered
-export function LuckyLines({ ctx, lucky }: { ctx: Ctx; lucky: Lucky }) {
+// the lucky 4ths as one dashed chip: the wearer's first, in green
+export function LuckyChip({ lucky }: { lucky: Lucky }) {
   const t = useT();
-  const names = (ids: readonly string[]) =>
-    ids.slice(0, 2).map((id) => heroName(ctx.idx, id)).join(', ') + (ids.length > 2 ? ` ${t.reforge.plus(ids.length - 2)}` : '');
+  const mine = new Set(lucky.mine);
+  const all = [...lucky.mine, ...lucky.others.map((o) => o.stat).filter((k) => !mine.has(k))];
+  if (!all.length) return null;
+  return (
+    <span className="tok rf-ghost" title={t.reforge.ghostTitle}>
+      +{all.map((k, i) => <span key={k} className={mine.has(k) ? 'ok' : undefined}>{i > 0 && ' · '}{subLabel(k)}</span>)}
+    </span>
+  );
+}
+
+// «+CHC → ◆Roxie · ◆Ame +3» — per stat, who else the piece would suit with it
+export function OthersLines({ ctx, lucky }: { ctx: Ctx; lucky: Lucky }) {
+  const t = useT();
   return (
     <>
-      {lucky.mine.length > 0 && <p className="rf-luck"><span className="muted">{t.reforge.mine}</span> <b>{lucky.mine.map(subLabel).join(' · ')}</b></p>}
-      {lucky.others.length > 0 && (
-        <p className="rf-luck">
-          <span className="muted">{t.reforge.others}</span>{' '}
-          {lucky.others.map((o, i) => <span key={o.stat} className="rf-o">{i > 0 && ' · '}<b>{subLabel(o.stat)}</b> → {names(o.heroes)}</span>)}
+      {lucky.others.map((o) => (
+        <p key={o.stat} className="rf-for">
+          <span className="tok rf-ghost">+{subLabel(o.stat)}</span>
+          <span className="rf-who">
+            {o.heroes.slice(0, 2).map((id, i) => <span key={id}>{i > 0 && ' · '}<HeroTag c={ctx.idx.CHAR[id]} /></span>)}
+            {o.heroes.length > 2 && <span className="muted"> {t.reforge.plus(o.heroes.length - 2)}</span>}
+          </span>
         </p>
-      )}
+      ))}
     </>
   );
 }
@@ -55,21 +67,24 @@ export function ReforgeList({ ctx, view, rows, onDone }: {
       <p className="muted small">{t.reforge.top}</p>
       <FilterChips options={kinds} value={kind} onChange={(v) => setKind(v as Kind)} icon={(k) => <SlotIcon slot={KIND_ICON[k as Exclude<Kind, ''>]} />} />
       {!shown.length && <p className="muted small">{t.reforge.none}</p>}
-      <ul className="bgear-list rf-list">
+      <ul className="rf-list">
         {shown.map((r) => {
           const c = ctx.idx.CHAR[r.hero];
           const P = view.hero(r.hero)?.P ?? null;
-          const credit = new Map(tokensOf(ctx, c, P, r.piece).map((x) => [x.key, x.credit]));
           return (
             <li key={r.piece.id} className="rf-row">
-              <PieceRow ctx={ctx} p={r.piece} meta={<WornPts x={r.pts} />}
-                sub={(k, lit) => <SubToken key={k} stat={k} lit={lit} credit={credit.get(k) ?? 0} />}
-                action={
-                  <button type="button" className="btn small rf-do" aria-label={t.reforge.doneAria(c.name, `${t.ui.slotNom[r.piece.slot]} ${pieceText(ctx, r.piece)}`)}
-                    onClick={() => onDone(r.hero, r.piece.id)}>{t.reforge.done}</button>
-                } />
-              <p className="parked-h rf-hero"><HeroFace c={c} /><HeroName c={c} /></p>
-              <LuckyLines ctx={ctx} lucky={r.lucky} />
+              <div className="rf-top">
+                <SlotIcon slot={r.piece.slot} />
+                <span className="bgear-n rf-n"><PieceName ctx={ctx} p={r.piece} /></span>
+                <button type="button" className="btn small rf-do" aria-label={t.reforge.doneAria(c.name, `${t.ui.slotNom[r.piece.slot]} ${pieceText(ctx, r.piece)}`)}
+                  onClick={() => onDone(r.hero, r.piece.id)}>{t.reforge.done}</button>
+              </div>
+              <div className="rf-subs">
+                {tokensOf(ctx, c, P, r.piece).map((x) => <SubToken key={x.key} stat={x.key} lit={x.lit} credit={x.credit} />)}
+                <LuckyChip lucky={r.lucky} />
+              </div>
+              <p className="rf-hero"><HeroFace c={c} /><HeroTag c={c} /></p>
+              <OthersLines ctx={ctx} lucky={r.lucky} />
             </li>
           );
         })}

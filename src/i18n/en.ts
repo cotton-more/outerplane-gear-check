@@ -621,7 +621,7 @@ export const en: Texts = {
       '**Pin a set** — by default a hero is evaluated "By stats": the chain of their builds and all the sets from them together. Need a specific set? "Pin a set" on the card: pieces of other sets with good stats will be dropped (what\'s worn stays until a piece of the set takes the slot). To change or remove — the same button, "By stats — not pinned".',
       '**Rate a piece for Caren** — on the character card: above the form, "Only for · Caren". The card line, the hero list and "Equip" are only about Caren; "Equip" is there even for a useless piece, to record what the hero wears; the stamp is shared. "Next" keeps the mode, ✕ — everyone again. "Enter" on an empty slot puts the slot on the form, "Try a replacement" on a piece — its slot and set; "Replace" removes exactly that piece, whether the new one is better or worse.',
       '**Who it helps** — the list under the stamp (on a phone: the line of heroes under the card, tap it for the whole list): everyone the piece makes at least 1 point stronger. "Instead of worn" — the slot has a piece ("Replace", "instead of" the worn piece and its points; a weapon or accessory only with a main the hero\'s build takes, and never over the Legendary his build lists: points see neither the main nor the passive), "Into an empty slot" — "Equip", "Set aside" — "keep" or "reserve". A group shows three rows, "N more" opens the rest. ★ is who the verdict picks. "+N" — how much stronger the hero gets, "turns on / turns off" — set bonuses. "Detailed" (on a computer) shows what the piece gives and the worn piece with its substats. The stamp is about the piece itself. **Equip in game** — what "Equip" recorded and isn\'t on the hero in the game yet, hero by hero: the slot, the piece and its substats as the game shows them, and what to do with the piece taken off ("lock it", "feed it to Breakthrough"). Done — tap the line, it goes ("Undo" appears); on a computer the list is under the form, on a phone — More → "Equip in game", with a count on ☰. Backup — the OGC-GEAR9 code in More → Backup: pieces, what’s worn, what’s parked, pinned sets, each hero’s crit number, in-game EFF, stars and level; older codes still read.',
-      '**Reforge** — More → "Reforge · N": worn Epic pieces with three substats, strongest first. "Lucky" — which 4th substat makes the piece clearly better for this hero; "For others" — which makes it fit another hero\'s chain fully and beat what they wear (two names, the rest "+N"). Did the Reforge? "Did a Reforge" in the list or on the card of any worn piece: enter the new substat and the levels (every tap is saved), and the app shows what the piece gives now and who it is better for — instead of their piece or into an empty slot. "Give" records it at once: the piece on the other hero, a line in "Equip in game", "Undo" in the message.',
+      '**Reforge** — More → "Reforge · N": worn Epic pieces with three substats, strongest first; "Armor" in the filter is all four armor slots. After the three substats, a dashed box shows which 4th would be lucky: green — the piece gets clearly better for the hero who wears it; below, per stat — who else it would then fit fully and beat what they wear (two names, the rest "+N"). Did the Reforge? "Did a Reforge" in the list or on the card of any worn piece: enter the new substat and the levels (every tap is saved), and the app shows what the piece gives now and who it is better for — instead of their piece or into an empty slot. "Give" records it at once: the piece on the other hero, a line in "Equip in game", "Undo" in the message.',
     ],
     helpTrade: 'Trade gear',
     helpTradeItems: [
@@ -704,11 +704,11 @@ export const en: Texts = {
   reforge: {
     menu: (n) => `Reforge · ${n}`,
     title: 'Reforge',
-    top: 'Worn Epic pieces with three substats, strongest first. The first Reforge adds a 4th substat: you’re lucky if it’s one of these — for this hero or another. Did the Reforge? Tap “Did a Reforge” and enter the piece as it is now in the game.',
+    top: 'Worn Epic pieces with three substats, strongest first. The first Reforge adds a 4th substat; the dashed box shows the lucky ones: green — for the hero who wears it, below — who else it would suit then. Did the Reforge? Tap “Did a Reforge” and enter the piece as it is now in the game.',
     kinds: { weapon: 'Weapons', accessory: 'Accessories', armor: 'Armor' },
     none: 'No such pieces.',
-    mine: 'Lucky:',
-    others: 'For others:',
+    ghostTitle: 'Which 4th substat is lucky: green — for the hero who wears it',
+    fourth: '4th:',
     plus: (n) => `+${n}`,
     done: 'Did a Reforge',
     doneAria: (name, what) => `Did a Reforge: ${name}’s ${what}`,

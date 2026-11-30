@@ -2,12 +2,11 @@
 // substat and, on an Epic with three, the new 4th (features/gear/ui PieceLevels); every tap is saved at once (onEdit: the
 // caller's gear updateIn — the piece did change). Before anything changes — the lucky 4ths, as in the list. Once the piece
 // differs from how it was when the sheet opened — the answer: what the wearer gets from it now and before, and every hero
-// it makes better, biggest gain first — instead of their piece or into an empty slot — with «Отдать» (onGive; App moves the
+// it makes better (class icon + name), biggest gain first — instead of their piece or into an empty slot — with «Отдать» (onGive; App moves the
 // record, «Надеть в игре», «Вернуть»). Three rows, «Ещё N» opens the rest. «Оставить на X» closes
 import { useMemo, useState } from 'react';
 import type { Ctx } from '@/game/context';
-import { HeroFace } from '@/game/hero/HeroFace';
-import { HeroName } from '@/game/hero/HeroName';
+import { HeroTag } from '@/game/hero/HeroTag';
 import { itemMains } from '@/game/item/mains';
 import { useT } from '@/i18n';
 import { Sheet } from '@/shared/ui/Sheet';
@@ -17,7 +16,7 @@ import type { PoolView } from '@/features/gear/pool';
 import { PieceLevels } from '@/features/gear/ui/PieceLevels';
 import { PieceName } from '@/features/gear/ui/pieceText';
 import { answerOf, luckyOf } from '@/features/reforge/reforge';
-import { LuckyLines } from './ReforgeList';
+import { LuckyChip, OthersLines } from './ReforgeList';
 
 const FIRST = 3; // give rows before «Ещё N»
 
@@ -55,7 +54,12 @@ export function ReforgeSheet({ ctx, view, roster, hero, p, onEdit, onClose, onGi
         <p className="muted small">{t.reforge.sheetTop}</p>
         <p className="piece-n"><PieceName ctx={ctx} p={p} /></p>
         <PieceLevels p={p} onEdit={onEdit} onFourth={() => setFourth(true)} />
-        {lucky && <LuckyLines ctx={ctx} lucky={lucky} />}
+        {lucky && (lucky.mine.length > 0 || lucky.others.length > 0) && (
+          <div className="rf-lucky">
+            <p className="rf-for"><span className="muted">{t.reforge.fourth}</span><LuckyChip lucky={lucky} /></p>
+            <OthersLines ctx={ctx} lucky={lucky} />
+          </div>
+        )}
         {answer && (
           <div className="rf-answer" role="status">
             <p className="rf-now"><b>{c?.name ?? hero}</b>: {t.reforge.now(answer.now, answer.was)}</p>
@@ -67,8 +71,7 @@ export function ReforgeSheet({ ctx, view, roster, hero, p, onEdit, onClose, onGi
                     const b = ctx.idx.CHAR[g.hero];
                     return (
                       <li key={g.hero}>
-                        <HeroFace c={b} />
-                        <span className="rf-gn"><HeroName c={b} /><small className="muted">{g.before === null ? t.reforge.empty : t.reforge.instead(g.before)}</small></span>
+                        <span className="rf-gn"><HeroTag c={b} /><small className="muted">{g.before === null ? t.reforge.empty : t.reforge.instead(g.before)}</small></span>
                         <b className="rf-gain">{t.reforge.gain(g.gain)}</b>
                         {onGive && <button type="button" className="btn small" aria-label={t.reforge.giveAria(b.name)} onClick={() => onGive(g.hero)}>{t.reforge.give}</button>}
                       </li>

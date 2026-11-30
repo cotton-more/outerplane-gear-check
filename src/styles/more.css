@@ -38,19 +38,30 @@
 /* «Reforge» (screens/reforge, HISTORY.md 0290): the list — the piece as on «Припаркованные», «Сделал Reforge» at its end,
    then the wearer and the lucky 4ths in small lines; the sheet — the piece's levels, then the answer with «Отдать» rows */
 .rf-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.rf-row { display: grid; gap: 4px; padding: 6px 8px 8px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface-2); }
-.rf-row .bgear-row { border: 0; background: none; padding: 0; }
-.rf-hero { font-size: 13px; }
-.rf-hero .face { width: 22px; height: 22px; }
-.rf-luck { margin: 0; font-size: 12.5px; line-height: 1.4; overflow-wrap: anywhere; }
-.rf-luck b { font-weight: 600; }
+.rf-row { display: grid; gap: 6px; padding: 8px 10px 9px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface-2); }
+.rf-top { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.rf-top img, .rf-top .ico { width: 20px; height: 20px; }
+.rf-n.bgear-n { font-size: 14px; white-space: normal; }
+.rf-n .pn { overflow: visible; overflow-wrap: anywhere; }
+.rf-n .pset { box-sizing: border-box; width: 18px; height: 18px; flex: none; }
 .reforge .rf-do { min-height: 32px; padding: 4px 10px; font-size: 12.5px; white-space: nowrap; }
+.rf-subs { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.rf-subs .tok, .rf-for .tok { display: inline-flex; align-items: center; gap: 4px; }
+.rf-subs .tok i { font-style: normal; min-width: 15px; padding: 1px 3px; border-radius: 3px; background: color-mix(in srgb, var(--seg-y) 85%, var(--surface)); color: #1b1300; text-align: center; }
+/* the lucky 4ths: a dashed «slot» after the three, no fill — a possibility, not a stat; green — good for the wearer */
+.rf-subs .tok.rf-ghost, .rf-for .tok.rf-ghost, .tok.rf-ghost { display: inline-block; background: transparent; border: 1px dashed color-mix(in srgb, var(--ink-2) 55%, transparent); padding: 1px 6px; color: var(--ink-2); white-space: normal; }
+.tok.rf-ghost .ok { color: var(--keep); }
+.rf-hero { margin: 0; display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; }
+.rf-hero .face { width: 24px; height: 24px; border-radius: 6px; flex: none; }
+.rf-for { margin: 0; display: flex; align-items: baseline; gap: 6px; font-size: 12.5px; line-height: 1.5; min-width: 0; }
+.rf-for > .tok { flex: none; }
+.rf-who { min-width: 0; overflow-wrap: anywhere; }
+.rf-lucky { display: grid; gap: 4px; }
 .rf-answer { display: grid; gap: 6px; }
 .rf-answer p { margin: 0; }
 .rf-h { font-size: 13px; color: var(--ink-2); }
 .rf-give { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.rf-give li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 5px 8px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface-2); }
-.rf-give .face { width: 28px; height: 28px; border-radius: 6px; }
+.rf-give li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 5px 8px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface-2); }
 .rf-gn { display: grid; min-width: 0; font-size: 13.5px; }
 .rf-gn small { font-size: 12px; }
 .rf-gain { font: 600 13px var(--font-mono); color: var(--keep); }
