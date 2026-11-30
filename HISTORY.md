@@ -800,6 +800,41 @@ Accepted, not fixed: an older cached tab after the migration still writes 0 mean
 as T0 — the same class as two open tabs (out of scope).
 Checks: `task test` 2689 green, `task tour:check` 4 sizes × 2 themes; golden unchanged.
 
+## 0290 «Reforge» — lucky 4ths of worn Epic, keep or give after a Reforge
+Folder: `.x/0290-reforge` (`IDEA.md`, `PLAN.md`, `shot.mjs`, shots). `0256dab` + `bd1e24e`, published 2026-11-30.
+**Why.** The owner wanted to know which worn pieces are worth a Reforge — a separate section, not the verdict (MODEL.md
+§1.4 stays forecast-free since 2026-10-01): «this piece — try a Reforge; if one of these rolls, it's better for its hero
+or now for another one», and after the Reforge — what to do with the piece.
+**What we measured** (owner's backups of 17.10 and 29.11; probes `.x/0175-tools/real/tmp/reforge-*.test.ts`): 171–177
+worn Epic with 3 substats on 64 of 78 heroes (a per-hero badge would light almost every card — hence a list). A lucky 4th
+for the wearer on 167; «better than B's worn» alone named another hero on 166 pieces, up to 26 heroes per stat (noise);
+with the owner's full-chain-fit rule — 48 pieces, mostly 1–4 entries. Checked against the trade: in 187 of 214 such
+pairs B's «Обмен» already takes another piece today — the owner chose not to «outsmart the game» (no trade plan, direct
+comparisons only). 0 heroes with «Переодеть» on both backups. The list costs ≈ 0.15 s on the laptop.
+**What we built** (MODEL.md §15). `features/reforge` (model), `screens/reforge` (`ReforgeList`, `ReforgeSheet`).
+«Ещё» → «Reforge · N»: worn 3-substat Epic of roster heroes, strongest piece for its wearer first, filter weapon /
+accessory / armor (all four armor slots). A row: the piece and «Сделал Reforge»; its three substats coloured by the
+wearer's chain and a dashed «4th» — the lucky ones, green for the wearer; the wearer (portrait + class icon); per stat,
+who else it would suit (class icon + name, two names, «+N»). «Сделал Reforge» (the list, or the card of any worn piece,
+Legendary too): levels and the 4th, saved at once (the piece editor moved to `features/gear/ui/PieceLevels`); then the
+answer — the wearer's points now and before, every hero the piece makes better (instead of their piece or into an
+empty slot) with «Отдать»: `features/gear/pool moveTo` / `undoMove`, a «Надеть в игре» line, «Вернуть». Tip `reforge`
+(news); `piece` tip rev 4.
+**Owner decisions** (2026-11-30, one by one): Legendary list — not now (the app can't tell a reforged Legendary; their
+Reforge is entered from the piece card); no numbers before the roll; the roll is entered in the row → after reframe 2,
+the whole piece (4th + levels) is entered and saved; order by the piece's points; two names per stat + «+N»; B by the
+owner's rule, no trade check; «Отдать» records at once; «Сделал Reforge» on any worn piece's card. Review of the first
+look: class icons, no portraits for others; no T and points on the row; the 4th as a dashed group beside the three
+instead of «Повезёт: / Другим:». Texts and «Что нового» approved.
+**Hard parts.** The chain lists axes («DEF»), substats have forms («DEF%», «DEF»): the lucky order comes from the stat's
+place on the rolled piece, % before flat. A `node_modules` symlink into the worktree was emptied by `task test` (it runs
+`npm ci`) — the main checkout's install was restored; worktrees get their own install now.
+**Not built.** A Legendary list; the expected gain of a full Reforge (computed, dropped — the owner wants outcomes, not
+averages); a trade-confirmed «suits B»; Transistone advice — the owner's next idea, `.x/0295-transistone`.
+**Checks.** `test/reforge/reforge.test.ts` (lucky rules, list, answer, moveTo/undoMove), `reforge.dom.test.ts` (More →
+list → filter → sheet → answer → «Give» → «Undo»; the piece card's button); `task test` 2724; shots at 411×564, 411×363,
+1280×800, 2056×1202, both themes, on the owner's backup.
+
 ## 0300 Batch — «Разобрать · точно» at entry: a piece no batch can save leaves at once
 Folder: `.x/0300-batch-sure-junk` (`IDEA.md`, `shot.mjs`; deleted 2026-11-30). `d7b8d07`, published 2026-11-30.
 **Why.** The owner asked whether the batch could say «в разбор» or «под замок» when a piece is added, not only after
