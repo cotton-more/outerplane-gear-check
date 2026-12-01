@@ -5,7 +5,7 @@ import { makeCtx } from '@/game/context';
 import { transistoneIn, rolledPiece, type GearStore, type Piece } from '@/features/gear/model/gear';
 import { loadGear } from '@/features/gear/store/gearStore';
 import { poolView } from '@/features/gear/pool';
-import { adviceOf, outcomeOf, usefulOf } from '@/features/transistone/transistone';
+import { adviceOf, outcomeOf, transistoneRows, usefulOf } from '@/features/transistone/transistone';
 import { decodeBackup, encodeBackup, type Backup } from '@/features/roster/backup';
 import { char, idx, mk, prof } from '../gear/statSets';
 
@@ -136,5 +136,34 @@ describe('backup code', () => {
     expect(y.open).toBeUndefined();
     const plain = decodeBackup(encodeBackup({ ...st, pieces: { a: { ...a, open: undefined }, b } }, [RIN])) as Backup;
     expect(Object.values(plain.raw.pieces).every((p) => p.open === undefined)).toBe(true);
+  });
+});
+
+describe('the list', () => {
+  const rows = (st: GearStore) => transistoneRows(ctx, poolView(ctx, st), ROSTER);
+  it('worn Legendary with four substats, not ideal for the wearer; Individual before Total', () => {
+    const a = legend('a', { CHC: 4, CHD: 3, SPD: 3, RES: 2 });
+    const b = legend('b', { CHC: 2, RES: 2, EFF: 2, HP: 2 }, { slot: 'gloves' });
+    const st: GearStore = { v: 3, seq: 9, pieces: { a, b }, pools: { [RIN]: ['a', 'b'] }, worn: { [RIN]: { helmet: 'a', gloves: 'b' } } };
+    expect(rows(st).map((r) => [r.piece.id, r.advice.kind])).toEqual([['a', 'individual'], ['b', 'total']]);
+  });
+  it('a good piece, an Epic, a piece with three substats and a piece that is not worn are not listed', () => {
+    const good = legend('g', { CHC: 4, CHD: 3, SPD: 3, 'ATK%': 2 });
+    const epic = legend('e', { CHC: 4, CHD: 3, SPD: 3, RES: 2 }, { grade: 'rare', slot: 'gloves' });
+    const three = legend('t', { CHC: 4, RES: 3, EFF: 2 }, { slot: 'shoes' });
+    const idle = legend('i', { RES: 3, EFF: 3, HP: 3, DEF: 2 }, { slot: 'armor' });
+    const st: GearStore = { v: 3, seq: 9, pieces: { g: good, e: epic, t: three, i: idle }, pools: { [RIN]: ['g', 'e', 't', 'i'] }, worn: { [RIN]: { helmet: 'g', gloves: 'e', shoes: 't' } } };
+    expect(rows(st)).toEqual([]);
+  });
+  it('a junk piece names the heroes the piece as it is would make better; Individual names nobody', () => {
+    const caren = legend('c', { RES: 1, EFF: 1, HP: 1, 'DMG RED%': 1 });
+    const junk = legend('r', { RES: 3, EFF: 3, HP: 3, 'DMG RED%': 2 });
+    expect(rows(world(junk, caren)).find((x) => x.hero === RIN)!.others).toEqual([]);
+    const total = legend('r', { RES: 3, EFF: 3, HP: 3, DEF: 2 }); // Caren's DEF counts: it would suit her
+    expect(rows(world(total, caren)).find((x) => x.hero === RIN)!.others).toEqual([CAREN]);
+    const fit = legend('r', { CHC: 5, CHD: 3, SPD: 3, RES: 3 });
+    const r2 = rows(world(fit, caren)).find((x) => x.hero === RIN)!;
+    expect(r2.advice.kind).toBe('individual');
+    expect(r2.others).toEqual([]);
   });
 });

@@ -794,3 +794,34 @@ the hero's worn layout), never a trade plan (§7).
    the taker's pool, worn in its slot; the taker's pool is judged as «Надеть» judges it (`planPut`, promised records
    too). A «Надеть в игре» line for the taker; «Вернуть» — `undoMove` (the giver gets it back at its place and worn,
    unless the slot was taken since; the taker as before, `undoPut`).
+
+## §16 Transistone («Transistone · N», «Сделал Transistone»)
+
+HISTORY.md 0295 (in progress), owner 2026-12-01. `features/transistone/transistone.ts`; the list and the sheet —
+`screens/transistone`; the accepted result and the lock — `features/gear/model/gear` (`rolledPiece`, `transistoneIn`,
+`Piece.open`). Like §15: no forecast numbers, direct comparisons only, for the wearer of the piece — no per-hero matrix.
+
+1. **Game rules used** (outerpedia gear guide): Total rerolls all four substats and their yellow segments, orange stay, and
+   clears the locks; Individual rerolls one stat and locks the other three until a Total (the rerolled stat stays
+   selectable — owner checked in the game). Not used: Precise Craft, whether orange segments stay on the slot (unverified).
+2. **Useful stat** (`usefulOf`): a substat with a place in the wearer's chain and credit > 0 (§1).
+3. **Advice** (`adviceOf`, a piece with four substats):
+   - four useful → **stop**; three useful → **Individual** on the off-chain one — on a locked piece only when that stat is
+     the open one (`Piece.open`), else **Total** (it unlocks); fewer than three → **Total** (Individual finishes: it can
+     fix one stat and locks the rest, so it isn't used to fix two).
+4. **The list** (`transistoneRows`): worn Legendary (`unique`) with four substats of roster heroes with a profile, advice
+   not stop, not a piece «Переодеть» takes off. Individual rows first, then Total; points for the wearer, slot, name.
+   For Total: roster heroes the piece as it is would make `better` (§3 item 3) — a hint line, no action.
+4a. **The card button** «Сделал Transistone»: any piece with four substats in the hero's pool.
+5. **The result on the game's screen** (`outcomeOf`, not yet accepted; the game lets the player decline): the four rows as
+   shown, rolled by `rolledPiece` — Total: any four substats the piece can roll (`subAllowed`, levels 1…6, the sum within
+   the grade's cap or the old sum); Individual: only the row of the chosen stat differs (new type and level, same place),
+   the chosen stat is the open one on a locked piece. Compared by the wearer's points (rounded to 0.001): `better` /
+   `worse` / `same` — the same stats at higher levels are better; a fitting combination of lower points is worse. Then the
+   advice for the result (with its lock). `give`: roster heroes the result makes `better` in their slot while the stored
+   piece doesn't (shown only when the result is worse for the wearer): a hint, no record of a move (owner: the player
+   moves it in the game and later walks the inventory for a verdict).
+6. **Accepting** (`transistoneIn`): the record gets the result (an Individual sets `open` = the rerolled stat; a Total
+   clears it); a record shared by several heroes is copied for this one (as `updateIn`). «Отказался» — no call. A Reforge
+   edit of levels keeps the lock. The lock is in the backup code (OGC-GEAR11), not in the hero or the chat piece code,
+   and not read by `samePiece`.

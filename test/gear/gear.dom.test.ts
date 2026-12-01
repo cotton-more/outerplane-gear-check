@@ -678,7 +678,7 @@ describe('карточка персонажа', () => {
     expect($('.piece button.subkey')).toBeNull();
     expect([...$$('.piece .roll-b')[0].querySelectorAll('button')].map((b) => b.className)).toEqual(['lit', 'lit', 'lit', '', 'after', 'after']);
     expect($$('.piece .roll-b')[0].querySelector('[aria-pressed="true"]')?.textContent).toBe('4'); // уровень = lit
-    expect($('.piece')?.textContent).toContain('Transistone changed a stat? Enter the piece again');
+    expect($('.piece')?.textContent).toContain('Did a Transistone? Tap “Did a Transistone”');
   });
 
   it('код вещи для чата и «Скопировать», как в вердикте; уровень 5 (после Reforge) — код второй формы', async () => {

@@ -6,7 +6,8 @@ import { isArmor } from '@/game/data';
 import type { Char } from '@/game/data/types';
 import { useT } from '@/i18n';
 import type { Ctx } from '@/game/context';
-import { pieceInput, type GearStore, type Piece, type PieceEdit } from '@/features/gear/model/gear';
+import { pieceInput, type GearStore, type Piece, type PieceEdit, type Rolled } from '@/features/gear/model/gear';
+import { MAX_SUBS, type Subs } from '@/game/item/subs';
 import { itemMains } from '@/game/item/mains';
 import { removeFrom, removeUndo } from '@/features/gear/pool';
 import type { GearApi } from '@/features/gear/store/useGear';
@@ -19,6 +20,7 @@ import { ShareCode } from '@/features/eval/code/ItemCode';
 import { PieceLevels } from '@/features/gear/ui/PieceLevels';
 import type { PoolView } from '@/features/gear/pool';
 import { ReforgeSheet } from '@/screens/reforge/ReforgeSheet';
+import { TransistoneSheet } from '@/screens/transistone/TransistoneSheet';
 
 // Карточка вещи — узкая правка (Н1): сегменты сабстатов 1–6 и «+ 4-й сабстат» у Epic с тремя (features/gear/ui
 // PieceLevels, уровень 1, В-А2), «T4». Стат не меняется: Transistone — ввести вещь заново (pieceEditNote). Правку делает
@@ -27,14 +29,15 @@ import { ReforgeSheet } from '@/screens/reforge/ReforgeSheet';
 // onRemoved — сообщение с «Вернуть». Под сегментами — код вещи для чата и «Скопировать», как в вердикте (у вещи с 5–6
 // сегментами кода нет). «Сделал Reforge» (HISTORY.md 0290) у надетой вещи — экран Reforge в этой же шторке: правка уровней
 // и ответ «оставить или отдать» (screens/reforge ReforgeSheet); onGive — «Отдать» (App)
-export function PieceSheet({ c, p, ctx, gear, view, roster, why, worn, onClose, onEdit, onTry, onRemoved, onWear, onGive }: {
-  c: Char; p: Piece; ctx: Ctx; gear: GearApi; view: PoolView; roster: readonly string[]; why: string; worn: boolean; onClose: () => void; onEdit: (patch: PieceEdit) => void; onTry?: () => void; onWear?: () => void;
+export function PieceSheet({ c, p, ctx, gear, view, roster, why, worn, onClose, onEdit, onRolled, onTry, onRemoved, onWear, onGive }: {
+  c: Char; p: Piece; ctx: Ctx; gear: GearApi; view: PoolView; roster: readonly string[]; why: string; worn: boolean; onClose: () => void; onEdit: (patch: PieceEdit) => void; onRolled?: (next: Subs, how: Rolled) => void; onTry?: () => void; onWear?: () => void;
   onRemoved?: (text: string, note: string, undo: (st: GearStore) => GearStore) => void;
   onGive?: (from: string, to: string, id: string) => void;
 }) {
   const t = useT();
   const [fourth, setFourth] = useState(false);
   const [reforge, setReforge] = useState(false);
+  const [rolling, setRolling] = useState(false); // «Сделал Transistone» (HISTORY.md 0295): its sheet in this card's place
   const { blocked } = itemMains(ctx.idx, pieceInput(p));
   const remove = () => {
     const undo = removeUndo(gear.store, c.id, p);
@@ -47,6 +50,9 @@ export function PieceSheet({ c, p, ctx, gear, view, roster, why, worn, onClose, 
   if (reforge && worn) {
     return <ReforgeSheet ctx={ctx} view={view} roster={roster} hero={c.id} p={p} onEdit={onEdit} onClose={() => setReforge(false)}
       onGive={onGive ? (to) => onGive(c.id, to, p.id) : undefined} />;
+  }
+  if (rolling && onRolled) {
+    return <TransistoneSheet ctx={ctx} view={view} roster={roster} hero={c.id} p={p} onRolled={onRolled} onClose={() => setRolling(false)} />;
   }
   if (fourth) {
     return (
@@ -66,10 +72,11 @@ export function PieceSheet({ c, p, ctx, gear, view, roster, why, worn, onClose, 
         <p className="muted small">{why}</p>
         <PieceLevels p={p} onEdit={onEdit} onFourth={() => setFourth(true)} />
         <ShareCode item={pieceInput(p)} anchor={false} />
-        <p className="muted small">{t.ui.pieceEditNote(c.name)}</p>
+        <p className="muted small">{t.ui.pieceEditNote()}</p>
         <div className="piece-act">
           <button type="button" className="btn primary" onClick={onClose}>{t.ui.pieceDone}</button>
           {worn && <button type="button" className="btn" onClick={() => setReforge(true)}>{t.reforge.done}</button>}
+          {onRolled && Object.keys(p.lit).length === MAX_SUBS && <button type="button" className="btn" onClick={() => setRolling(true)}>{t.transistone.done}</button>}
           {onWear && !worn && <button type="button" className="btn" onClick={onWear}>{t.ui.wornWear}</button>}
           {onTry && <button type="button" className="btn" onClick={onTry} {...tourItem('try')}>{t.tryon.replace}</button>}
           <button type="button" className="btn" onClick={remove}>{t.ui.pieceRemove(c.name)}</button>

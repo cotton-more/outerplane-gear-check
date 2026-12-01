@@ -25,10 +25,13 @@ import { ParkedList } from '@/screens/parked/ParkedList';
 import { ReforgeList } from '@/screens/reforge/ReforgeList';
 import { ReforgeSheet } from '@/screens/reforge/ReforgeSheet';
 import { reforgeRows } from '@/features/reforge/reforge';
+import { TransistoneList } from '@/screens/transistone/TransistoneList';
+import { TransistoneSheet } from '@/screens/transistone/TransistoneSheet';
+import { transistoneRows } from '@/features/transistone/transistone';
 import { fitsData, itemInput } from '@/features/eval/form/formState';
 import { GEAR_MSG_MS, type GearMsg } from '@/features/gear/ui/gearMsg';
 import { replacedX } from '@/features/gear/model/fusion';
-import { parkedCount, updateIn, type GearStore, type Piece, type PieceEdit } from '@/features/gear/model/gear';
+import { parkedCount, transistoneIn, updateIn, type GearStore, type Piece, type PieceEdit, type Rolled } from '@/features/gear/model/gear';
 import type { Char, SlotId } from '@/game/data/types';
 import { gearBadges } from '@/features/gear/model/poolVs';
 import { moveTo, poolView, undoMove } from '@/features/gear/pool';
@@ -51,7 +54,7 @@ import { heroName } from '@/game/hero/HeroName';
 import { Holders } from '@/features/gear/ui/Holders';
 import { GameIconsContext } from '@/game/icons/Img';
 import type { ItemInput } from '@/game/item/item';
-import { dropSubs } from '@/game/item/subs';
+import { dropSubs, type Subs } from '@/game/item/subs';
 import { LangContext, TEXTS, savedLang, type Lang } from '@/i18n';
 import { useLayout } from '@/shared/layout/useLayout';
 import { useToastPlace } from '@/shared/layout/useToastPlace';
@@ -133,6 +136,9 @@ export function App() {
   // «Reforge» (screens/reforge, HISTORY.md 0290): the list sheet; piece — «Сделал Reforge» from it (the sheet takes the list's place, closing goes back)
   const [reforgeOpen, setReforgeOpen] = useState(false);
   const [reforgePiece, setReforgePiece] = useState<{ hero: string; id: string } | null>(null);
+  // «Transistone» (screens/transistone, HISTORY.md 0295): the same two-step as «Reforge» — the list, then the piece's sheet
+  const [trOpen, setTrOpen] = useState(false);
+  const [trPiece, setTrPiece] = useState<{ hero: string; id: string } | null>(null);
   const [ingameOpen, setIngameOpen] = useState(false);
   // «Обмен вещами» (features/trade): шторка; hero — открыта с карточки «К обмену ▸» (сразу план героя), иначе — из списка
   // или «Ещё» → «Обмен для команды», сразу в режиме «Команда»
@@ -282,6 +288,17 @@ export function App() {
   const rfRows = useMemo(() => (reforgeOn && (moreOpen || reforgeOpen) ? reforgeRows(ctx, view, rosterList) : null), [reforgeOn, moreOpen, reforgeOpen, ctx, view, rosterList]);
   useEffect(() => { if (reforgeOpen && !reforgePiece && rfRows && !rfRows.length) setReforgeOpen(false); }, [reforgeOpen, reforgePiece, rfRows]);
   const rfPiece = reforgeOn && reforgeOpen && reforgePiece ? gear.store.pieces[reforgePiece.id] : undefined;
+  const trRows = useMemo(() => (reforgeOn && (moreOpen || trOpen) ? transistoneRows(ctx, view, rosterList) : null), [reforgeOn, moreOpen, trOpen, ctx, view, rosterList]);
+  useEffect(() => { if (trOpen && !trPiece && trRows && !trRows.length) setTrOpen(false); }, [trOpen, trPiece, trRows]);
+  const trSheetPiece = reforgeOn && trOpen && trPiece ? gear.store.pieces[trPiece.id] : undefined;
+  // the accepted result of a Transistone (gear transistoneIn): saved at once, the sheet follows a copy's new id
+  const rolledIn = (hero: string, id: string, next: Subs, how: Rolled) => {
+    const r = transistoneIn(idx, gear.store, hero, id, next, how);
+    if (r.st === gear.store) return;
+    gear.set(r.st);
+    setTrPiece({ hero, id: r.id });
+    onPieceEdit(hero, id, r.id);
+  };
   // «Убрать у Caren» в карточке персонажа: сообщение с «Вернуть» — на «Персонажах»
   const onGearToast = (text: string, note: string, undo: (st: GearStore) => GearStore) => say({ text, note, tab: 'chars', undo });
   // правка в карточке вещи снимает висящее «Вернуть» любого прежнего действия (В3: одно на все): откаты возвращают
@@ -408,7 +425,7 @@ export function App() {
         {formToast && <Toast style={toastAt} text={t.ui.undoText} action={t.ui.undoAction} onAction={flow.onUndo} />}
         {batchToast && <Toast className="batch-toast" style={toastAt} text={batch.note!} action="" />}
         {moreOpen && (
-          <More s={s} dispatch={dispatch} rosterSize={roster.size} todressN={todressN} ingameN={igN} onIngame={igN && !tour.run ? () => setIngameOpen(true) : undefined} parkedN={parkedN} reforgeN={rfRows?.length ?? 0} news={news.length > 0} narrow={layout.narrow} touring={!!tour.run}
+          <More s={s} dispatch={dispatch} rosterSize={roster.size} todressN={todressN} ingameN={igN} onIngame={igN && !tour.run ? () => setIngameOpen(true) : undefined} parkedN={parkedN} reforgeN={rfRows?.length ?? 0} transistoneN={trRows?.length ?? 0} news={news.length > 0} narrow={layout.narrow} touring={!!tour.run}
             rosterApi={ros.rosterUi} gear={gear} onBackup={ros.onBackup}
             lang={lang} onLang={changeLang} gameIcons={gameIcons} onIcons={changeIcons} install={install} onAppUpdate={appUpdate}
             onClose={() => setMoreOpen(false)} onChars={() => onTab('chars')} onTeam={() => onTab('team')}
@@ -419,7 +436,7 @@ export function App() {
               onTab('chars');
             }}
             onCode={() => setCodeOpen(true)} onFind={tour.run ? undefined : () => setFindOpen(true)}
-            onParked={canEquip && !tour.run ? () => setParkedOpen(true) : undefined} onReforge={reforgeOn ? () => { setReforgePiece(null); setReforgeOpen(true); } : undefined} onHelp={() => setHelpOpen(true)} onTour={onb.openTours}
+            onParked={canEquip && !tour.run ? () => setParkedOpen(true) : undefined} onReforge={reforgeOn ? () => { setReforgePiece(null); setReforgeOpen(true); } : undefined} onTransistone={reforgeOn ? () => { setTrPiece(null); setTrOpen(true); } : undefined} onHelp={() => setHelpOpen(true)} onTour={onb.openTours}
             onBatch={onBatch ? () => { onTab('eval'); onBatch(); } : undefined} />
         )}
         {batchOn && layout.narrow && batch.view && s.tab === 'eval' && (
@@ -462,6 +479,15 @@ export function App() {
           <Sheet title={t.reforge.title} onClose={() => setReforgeOpen(false)}>
             <ReforgeList ctx={ctx} view={view} rows={rfRows} onDone={(hero, id) => setReforgePiece({ hero, id })} />
           </Sheet>
+        )}
+        {reforgeOn && trOpen && !trPiece && trRows && (
+          <Sheet title={t.transistone.title} onClose={() => setTrOpen(false)}>
+            <TransistoneList ctx={ctx} view={view} rows={trRows} onDone={(hero, id) => setTrPiece({ hero, id })} />
+          </Sheet>
+        )}
+        {trSheetPiece && trPiece && (
+          <TransistoneSheet ctx={ctx} view={view} roster={rosterList} hero={trPiece.hero} p={trSheetPiece}
+            onRolled={(next, how) => rolledIn(trPiece.hero, trPiece.id, next, how)} onClose={() => setTrPiece(null)} />
         )}
         {rfPiece && reforgePiece && (
           <ReforgeSheet ctx={ctx} view={view} roster={rosterList} hero={reforgePiece.hero} p={rfPiece}

@@ -351,7 +351,7 @@ describe('давний игрок', () => {
     await mount();
     // вместо неё теперь «Новое»: давнему игроку подсказки с news — новые
     expect($('.tour-invite')?.textContent).not.toContain(T.invite);
-    expect($('.tour-invite')?.textContent).toContain(T.newsStrip(T.news.more, 21)); // and also pin, move, bt, batch, batchSure, batchCheck, wornChain, wornTab, wornBudget, wornCrit, wornEff, team, teamPick, teamBoss, teamTurn, teamTrade, heroStars, trade, ingame, reforge, bday
+    expect($('.tour-invite')?.textContent).toContain(T.newsStrip(T.news.more, 22)); // and also pin, move, bt, batch, batchSure, batchCheck, wornChain, wornTab, wornBudget, wornCrit, wornEff, team, teamPick, teamBoss, teamTurn, teamTrade, heroStars, trade, ingame, reforge, transistone, bday
   });
 
   it('новичок закрыл карточку «Понятно» — от тура отказался, полосы «Появилось обучение» нет', async () => {
@@ -436,7 +436,7 @@ describe('подсказки по ходу и «Что нового»', () => {
 
   it('после обновления — полоса «Новое»; «Позже» — точка на ☰ и «Справке»; открыл Справку — просмотрено', async () => {
     await mount({ welcomeHidden: true, tour: { ...done, known: {} } }); // вышли после его первого запуска
-    expect($('.tour-invite')?.textContent).toContain(T.newsStrip(T.news.more, 21)); // and also pin, move, bt, batch, batchSure, batchCheck, wornChain, wornTab, wornBudget, wornCrit, wornEff, team, teamPick, teamBoss, teamTurn, teamTrade, heroStars, trade, ingame, reforge, bday
+    expect($('.tour-invite')?.textContent).toContain(T.newsStrip(T.news.more, 22)); // and also pin, move, bt, batch, batchSure, batchCheck, wornChain, wornTab, wornBudget, wornCrit, wornEff, team, teamPick, teamBoss, teamTurn, teamTrade, heroStars, trade, ingame, reforge, transistone, bday
     await click(byText('.tour-invite button', 'Later'));
     expect($('.tour-invite')).toBeNull();
     expect($('.vb-tab.has-news')).toBeTruthy();

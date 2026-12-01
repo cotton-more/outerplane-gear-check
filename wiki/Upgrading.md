@@ -58,6 +58,28 @@ rest). **"Give"** records it at once: the piece is worn by that hero, the giver'
 "Equip in game", and the message has "Undo". "Keep on Rin" just closes. The comparison is direct — this piece against
 what that hero wears; the trade (which may find them something better elsewhere) isn't asked.
 
+## Transistone list
+
+More → **"Transistone · N"**: worn Legendaries with four substats that aren't ideal for their hero yet. The tag says what
+to roll, by how many of the four substats count for the hero:
+
+- **Total** — up to two useful: roll all four.
+- **Individual · stat** — three are useful: replace the odd one. Individual changes one stat and **locks the other
+  three** until a Total, so it is the finishing step.
+- **🔒 stat** — an Individual already locked the piece: only that stat can be rerolled, or Total (which unlocks).
+- Four useful — the piece isn't listed: stop.
+
+For Total, if the piece as it is would suit another roster hero, they are named (class icon + name): wear it on them in
+the game — the app records no move.
+
+**"Did a Transistone"** (on the row, or on the piece card): pick Total or Individual and enter what the game shows
+under "after" — a stat and its levels (Individual: the one row, Total: all four). The app rates the result for the hero
+who wears the piece, against what is stored: **better** (accept), **worse** (decline — the old piece stays in the game —
+or keep rolling), **no difference**; the same stats at higher levels are better, a combination that fits the chain but
+strengthens nobody isn't. Below — what is next: Total, Individual on a stat, or stop. If it is worse for the hero but better
+for another, that hero is named. Nothing is saved until **"Accepted — save"** (after an Individual the piece is locked);
+**"Declined"** changes nothing.
+
 ## The 4th substat on Epics
 
 Usually an Epic drops with three substats, and the first Reforge adds a fourth — a random one; the other 5 attempts

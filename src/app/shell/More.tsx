@@ -21,11 +21,12 @@ import { About } from './About';
 import type { InstallInfo } from './Guide';
 import { IconSwitch, LangSwitch } from './Switches';
 
-export function More({ s, dispatch, rosterSize, todressN, ingameN = 0, onIngame, parkedN, reforgeN = 0, news, narrow, touring, rosterApi, gear, onBackup, lang, onLang, gameIcons, onIcons, install, onAppUpdate,
-  onClose, onChars, onTodress, onTeam, onCode, onFind, onParked, onReforge, onHelp, onTour, onBatch }: {
+export function More({ s, dispatch, rosterSize, todressN, ingameN = 0, onIngame, parkedN, reforgeN = 0, transistoneN = 0, news, narrow, touring, rosterApi, gear, onBackup, lang, onLang, gameIcons, onIcons, install, onAppUpdate,
+  onClose, onChars, onTodress, onTeam, onCode, onFind, onParked, onReforge, onTransistone, onHelp, onTour, onBatch }: {
   s: AppState; dispatch: Dispatch<Action>; rosterSize: number; todressN: number; news: boolean;
   ingameN?: number;                      // «Надеть в игре»: lines owed; the row only on a phone and only when > 0
   parkedN: number;                       // parked pieces (screens/parked): the item only when there are some
+  transistoneN?: number;                 // «Transistone» rows (screens/transistone, HISTORY.md 0295): the item only when there are some
   reforgeN?: number;                     // «Reforge» rows (screens/reforge, HISTORY.md 0290): the item only when there are some
   narrow: boolean;                       // телефон: сверху переходы (на ПК вкладки в шапке)
   touring: boolean;                      // идёт обучение: вместо поля копии — пояснение (на странице пример, не вещи игрока)
@@ -35,6 +36,7 @@ export function More({ s, dispatch, rosterSize, todressN, ingameN = 0, onIngame,
   onClose: () => void; onChars: () => void; onTodress: () => void; onTeam: () => void; onCode: () => void; onHelp: () => void; onTour: () => void;
   onFind?: () => void;                   // «Найти вещь» (screens/find); not during a tutorial — its gear is an example
   onParked?: () => void;                 // «Припаркованные» (screens/parked); not during a tutorial or with a newer tab's gear
+  onTransistone?: () => void;            // «Transistone» (screens/transistone); not during a tutorial or with a newer tab's gear
   onReforge?: () => void;                // «Reforge» (screens/reforge); not during a tutorial or with a newer tab's gear
   onIngame?: () => void;                 // «Надеть в игре» (features/ingame): the full-height sheet
   onBatch?: () => void;                  // «Партия» (features/batch) — on a phone here, on a wide screen next to «Следующий»
@@ -71,6 +73,7 @@ export function More({ s, dispatch, rosterSize, todressN, ingameN = 0, onIngame,
           {onFind && <button type="button" className="btn" onClick={go(onFind)}>{t.ui.findPiece}</button>}
           {onParked && parkedN > 0 && <button type="button" className="btn" onClick={go(onParked)}>{t.ui.parkedMenu(parkedN)}</button>}
           {onReforge && reforgeN > 0 && <button type="button" className="btn" onClick={go(onReforge)}>{t.reforge.menu(reforgeN)}</button>}
+          {onTransistone && transistoneN > 0 && <button type="button" className="btn" onClick={go(onTransistone)}>{t.transistone.menu(transistoneN)}</button>}
           <button type="button" className={news ? 'btn has-news' : 'btn'} onClick={go(onHelp)}>{t.ui.help}</button>
           <button type="button" className="btn" onClick={go(onTour)}>{t.tour.start}</button>
         </div>

@@ -9,7 +9,8 @@ import type { Ctx } from '@/game/context';
 import { comboText } from '@/game/build/builds';
 import type { RosterApi } from '@/features/roster/useRoster';
 import type { GearApi } from '@/features/gear/store/useGear';
-import { critNeed, levelOf, setCrit, setEff, setLevel, setPin, setStars, starOf, undoPin, updateIn, type GearStore, type Piece, type PieceEdit } from '@/features/gear/model/gear';
+import { critNeed, levelOf, setCrit, setEff, setLevel, setPin, setStars, starOf, transistoneIn, undoPin, updateIn, type GearStore, type Piece, type PieceEdit, type Rolled } from '@/features/gear/model/gear';
+import type { Subs } from '@/game/item/subs';
 import type { EffCal } from '@/game/stat/eff';
 import { undoWear, undoWearAll, wearAll, wearFromPool, type PoolView } from '@/features/gear/pool';
 import { pinChoices, undoWearMany, wearMany, wornView } from '@/features/worn/wearing';
@@ -105,6 +106,15 @@ export function CharDetail({ charId, ctx, view, rosterApi, gear, active, sheetOp
   const editPiece = (patch: PieceEdit) => {
     if (!pieceId) return;
     const r = updateIn(ctx.idx, gear.store, c.id, pieceId, patch);
+    if (r.st === gear.store) return;
+    gear.set(r.st);
+    setPieceId(r.id);
+    onPieceEdit?.(c.id, pieceId, r.id);
+  };
+  // «Сделал Transistone» in the piece card (HISTORY.md 0295): the accepted result is saved at once; the sheet follows a copy's id
+  const rollPiece = (next: Subs, how: Rolled) => {
+    if (!pieceId) return;
+    const r = transistoneIn(ctx.idx, gear.store, c.id, pieceId, next, how);
     if (r.st === gear.store) return;
     gear.set(r.st);
     setPieceId(r.id);
@@ -238,7 +248,7 @@ export function CharDetail({ charId, ctx, view, rosterApi, gear, active, sheetOp
             </>
           )}
           {shownPiece && piece && (
-            <PieceSheet c={c} p={piece} ctx={ctx} gear={gear} view={view} roster={rosterApi.list()} onGive={onGive} why={why(piece)} worn={!!hp?.wornIds.has(piece.id)} onClose={() => setPieceId(null)} onRemoved={onGearToast} onEdit={editPiece}
+            <PieceSheet c={c} p={piece} ctx={ctx} gear={gear} view={view} roster={rosterApi.list()} onGive={onGive} why={why(piece)} worn={!!hp?.wornIds.has(piece.id)} onClose={() => setPieceId(null)} onRemoved={onGearToast} onEdit={editPiece} onRolled={live ? rollPiece : undefined}
               onTry={onTryOn ? () => { setPieceId(null); onTryOn(c, piece.slot, piece, true); } : undefined}
               onWear={live ? () => { setPieceId(null); wear(piece.id); } : undefined} />
           )}

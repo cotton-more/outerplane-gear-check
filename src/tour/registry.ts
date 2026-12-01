@@ -14,6 +14,7 @@ export const TIP_ORDER = [
   'features/eval/form/BtChip', 'features/eval/verdict/Chain', 'features/eval/code/ItemCode',
   'features/eval/form/StatGrid', 'features/eval/form/SubPicker', 'features/eval/form/SubRows', 'features/tryon/TryOnStrip',
   'screens/eval/VerdictPanel', 'features/gear/ui/HeroList', 'features/ingame/ui/IngameList', 'screens/reforge/ReforgeList',
+  'screens/transistone/TransistoneList',
   'features/trade/ui/TradeSheet',
   'features/batch/ui/BatchButton', 'features/batch/ui/BatchSure', 'features/batch/ui/BatchCheck',
   'screens/team/TeamScreen', 'features/boss/ui/BossSlot', 'features/boss/ui/BossTurn', 'features/trade/ui/TeamTradeSheet',
