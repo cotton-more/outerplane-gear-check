@@ -23,6 +23,8 @@ export interface Piece {
   unlisted?: boolean;
   yellow: Subs;       // тот же уровень, но не выше 4 (newPiece, updateIn): для хранилища и старой вкладки; сравнение не читает
   lit: Subs;          // уровень сабстата 1…6 — сколько горит в игре (жёлтые и оранжевые вместе); по нему сравнение
+  open?: string;      // 0295: after an accepted Transistone (Individual) — the one substat still open to change; the other
+                      // three are locked in the game until a Total (Change All). Absent — nothing locked (or not known)
   bt: Bt | null;      // Breakthrough; null — не указан (запись тех пор, когда форма его не знала, — в игре может быть любым)
   at: string;         // когда надета или изменена, YYYY-MM-DD
 }
@@ -257,16 +259,56 @@ export function updateIn(idx: Index, st: GearStore, charId: string, id: string, 
   const bt = isBt(patch.bt) ? patch.bt : p.bt;
   const keys = Object.keys(lit);
   if (bt === p.bt && keys.length === Object.keys(p.lit).length && keys.every((k) => lit[k] === p.lit[k])) return same;
-  const edited: Piece = { ...p, yellow: yellowOf(lit), lit, bt, at };
+  const { open: _o, ...rest } = p;
+  return commitEdit(st, charId, p, { ...rest, yellow: yellowOf(lit), lit, bt, at, ...(p.open && Object.hasOwn(lit, p.open) ? { open: p.open } : {}) });
+}
+
+// the edited record goes in place: the same id, or — a record shared by several heroes (an old shared one) — a copy for this
+// hero only (the others keep the old one)
+function commitEdit(st: GearStore, charId: string, p: Piece, edited: Piece): { st: GearStore; id: string } {
+  const id = p.id;
   if (holdersOf(st, id).length < 2) return { st: syncWorn({ ...st, pieces: { ...st.pieces, [id]: edited } }), id };
   // копия: номер — следующий за seq; только безопасное целое и свободный id (gearStore seqOf), иначе копия затёрла бы вещь
   const seq = st.seq + 1, nid = 'p' + seq;
-  if (!Number.isSafeInteger(seq) || st.pieces[nid]) return same;
+  if (!Number.isSafeInteger(seq) || st.pieces[nid]) return { st, id };
   const pool = st.pools[charId].map((x) => (x === id ? nid : x));
   const next: GearStore = { ...st, seq, pieces: { ...st.pieces, [nid]: { ...edited, id: nid } }, pools: { ...st.pools, [charId]: pool } };
   if (isWorn(st, charId, p)) next.worn = { ...st.worn, [charId]: { ...st.worn![charId], [p.slot]: nid } };
   if (st.park?.includes(id)) next.park = [...st.park, nid]; // the copy is the same parked piece of this hero
   return { st: syncWorn(next), id: nid };
+}
+
+// «Принял результат Transistone» (0295, owner 2026-12-01): the piece's four substats become what the game shows after the
+// player accepted it. Total — all four may change (any order of rows); the lock goes. Individual — only the row of `stat`
+// changes (its type and level; the other three rows are as they were, in the same places), and the changed row is the
+// only one still open (`open`); on a piece that is already locked only its open stat can be rerolled again. Needs four
+// substats before and after; every stat one the piece can roll; levels 1…MAX_LIT, the sum not above the grade's cap (or
+// the old sum). The edit is this hero's (copy-on-write as updateIn). Nothing changed — the same store. «Отказался» is no call
+export type Rolled = { mode: 'total' } | { mode: 'individual'; stat: string };
+// the piece as the game shows it after the roll (not yet accepted): null — not a possible result of this roll on this piece
+export function rolledPiece(idx: Index, p: Piece, next: Subs, how: Rolled, at = today()): Piece | null {
+  const was = Object.keys(p.lit), now = Object.keys(next);
+  if (was.length !== MAX_SUBS || now.length !== MAX_SUBS) return null;
+  if (Object.entries(next).some(([k, n]) => !Number.isInteger(n) || n < 1 || n > MAX_LIT || !subAllowed(idx, pieceInput(p), k))) return null;
+  if (!withinCap(p.grade, p.lit, next)) return null;
+  let open: string | undefined;
+  if (how.mode === 'individual') {
+    const row = was.indexOf(how.stat);
+    if (row < 0 || (p.open !== undefined && p.open !== how.stat)) return null;
+    if (was.some((k, i) => i !== row && (now[i] !== k || next[k] !== p.lit[k]))) return null;
+    open = now[row];
+  }
+  const { open: _o, ...rest } = p;
+  return { ...rest, yellow: yellowOf(next), lit: { ...next }, at, ...(open ? { open } : {}) };
+}
+export function transistoneIn(idx: Index, st: GearStore, charId: string, id: string, next: Subs, how: Rolled, at = today()): { st: GearStore; id: string } {
+  const p = st.pieces[id];
+  if (!p || !st.pools[charId]?.includes(id)) return { st, id };
+  const to = rolledPiece(idx, p, next, how, at);
+  if (!to) return { st, id };
+  const was = Object.keys(p.lit), now = Object.keys(to.lit);
+  if (to.open === undefined && p.open === undefined && was.every((k, i) => now[i] === k && to.lit[k] === p.lit[k])) return { st, id };
+  return commitEdit(st, charId, p, to);
 }
 
 // только для тестов: записи прежней правки (bt 1–3, оранжевые) и прямые патчи; в приложении правка — updateIn

@@ -124,7 +124,7 @@ Don't change the `'skipWaiting'` string in `sw.js`: pages from earlier releases 
 ## `src/` layout
 
 Code is organized by feature: a folder is what the player sees, not a technical layer. Dependencies go only downward:
-`shared` → `game` → `features` → `screens` → `app`. Features are ordered `eval` → `gear` → `ingame` → `roster` → `worn` → `reforge` → `tryon` →
+`shared` → `game` → `features` → `screens` → `app`. Features are ordered `eval` → `gear` → `ingame` → `roster` → `worn` → `reforge` → `transistone` → `tryon` →
 `trade` → `batch` → `team`: each takes (both logic and markup) only from those to its left. Where a lower feature would display a higher one (form
 and verdict — gear rows and hero mode), it's a screen — `screens/`. `i18n` and `tour` are cross-cutting. The rule is enforced by
 `test/layers.test.ts`. Imports from another folder — from root, `@/features/gear/pool`; from own folder — `./x`.
@@ -142,6 +142,7 @@ and verdict — gear rows and hero mode), it's a screen — `screens/`. `i18n` a
 | «Надето» (Worn): slots, «Переодеть» (Re-dress), «Что искать» (What to look for; each row with what completing the set is worth, `wearing:seekOf`), the worn sets on header lines and the faint «T4» line (`WornSets`, `wearing:t4Of`), the budget the heading opens into (`WornBudget`), pinning a set (`PinSheet`), «Поделиться» (Share) and hero code for showing (`share`) | `features/worn` |
 | «Надеть в игре» (Equip in game): the promises «Надеть» records — model, storage, write from «Оценка»; the list — `IngameList` / `IngameBody` (by hero, a line = the batch walk's equip step, the whole line is a `Toggle` tick; tip T2) | `features/ingame`, written by `screens/eval/useFormFlow`; mounted by `app/App` — on a wide screen under the form (`EvalPanel` `below`, `.eval-left`), on a phone the count on ☰ (`VBar`), the top row of «Ещё» (`More`) and a `batch-full` sheet; the tick's message is App's own `Toast` (not `gearMsg`) |
 | «Reforge» (HISTORY.md 0290, MODEL.md §15): worn 3-substat Epic and their lucky 4ths, the answer after a Reforge — model `features/reforge`; «Ещё» → «Reforge · N» list (`ReforgeList`) and «Сделал Reforge» (`ReforgeSheet`, also from the piece card) — `screens/reforge`; «Отдать» — `features/gear/pool` `moveTo` / `undoMove` | `features/reforge`, `screens/reforge` |
+| «Transistone» (HISTORY.md 0295, plan `.x/0295-transistone`): advice (Total / Individual · stat / stop) by the wearer's useful substats and the lock, the outcome of a result on the game's screen (better / worse / same, who else it would make better) — model `features/transistone`; the accepted result and the lock `Piece.open` — `gear/model` `rolledPiece`, `transistoneIn`; the lock in the backup code from OGC-GEAR11 (not in the hero code or the chat piece code). Screens are not built yet. | `features/transistone`, `gear/model` |
 | "for hero" mode | `features/tryon` |
 | «Обмен вещами» (Trade gear): one hero at a time from the card or the roster bar; the team trade — «Подобрать вещи» on «Команда» (`TeamTradeSheet`, composed in `screens/team`); the plan as a walk with ticks (`TradeWalk`), its entry window (`EntrySheet`), replacements and parking at the end | `features/trade` |
 | «Партия» (Batch): a filter of pieces in a row, one plan — strip, list, plan, walk, «Записать план» | `features/batch` |

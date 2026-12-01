@@ -11,11 +11,14 @@
 // From OGC-GEAR8 — the hero's level (HISTORY.md 0205): a flag and 1 bit (0 — 100, 1 — 120), after the EFF; a hero with only a level is in the list too.
 // From OGC-GEAR10 — a piece's Breakthrough is exact (HISTORY.md 0270): T0 is a real T0. The bits are the same; up to OGC-GEAR9 the «T4» toggle
 // wrote T0 for «below T4, exact unknown» — read as «T?» (null).
+// From OGC-GEAR11 — a piece's Transistone lock (0295): after the parked block a flag, then per pool piece a flag and, if set, the row
+// (2 bits) of the one substat still open. Not in the hero code and not in the chat piece code.
 // Не переносится (решение 3): незнакомые поля, номера вещей (выдаются заново), порядок ростера, отдельные «жёлтые».
 // Общая запись (вещь в пулах двух героев) становится двумя копиями.
 // OGC-GEAR8 (no parking), OGC-GEAR7 (no level), OGC-GEAR6 (no EFF), OGC-GEAR5 (no stars), OGC-GEAR4 (no N) and OGC-GEAR3 (before pinning) still read: выбранный билд, «Не отдавать» и «Собираю / Не собираю» в нём пропускаются.
 import { SLOTS, type Index } from '@/game/data';
 import { BitReader, BitWriter, seal, unseal, widthOf } from '@/shared/bits';
+import { MAX_SUBS } from '@/game/item/subs';
 import { EFF_MAX, type GearStore, type Piece, type Worn } from '@/features/gear/model/gear';
 import type { EffCal } from '@/game/stat/eff';
 import { readBody, readSlot, writeBody, writeSlot } from '@/features/gear/store/pieceCode';
@@ -23,7 +26,8 @@ import { readGearCode } from '@/features/gear/store/gearStore';
 import { heroCodeIn } from '@/features/gear/store/heroCode';
 import { parseRoster } from './rosterCode';
 
-const VERSION = 10;
+const VERSION = 11;
+const OPEN_BITS = 2; // the open substat's row 0…3
 const CRIT_BITS = 7; // N 0…100
 const STAR_BITS = 3; // ★ 1…6
 const EFF_BITS = 14; // EFF 1…EFF_MAX (9999)
@@ -47,6 +51,9 @@ const pinParts = (id: string, key: string): [string, string] | null => {
   const t = tail(id, key), at = t?.lastIndexOf('#') ?? -1;
   return t && at >= 0 ? [t.slice(0, at), t.slice(at + 1)] : null;
 };
+
+// the row of the piece's open substat as the piece body writes its rows (-1 — nothing locked)
+const openRow = (p: Piece): number => (p.open === undefined ? -1 : Object.keys(p.lit).slice(0, MAX_SUBS).indexOf(p.open));
 
 export function encodeBackup(st: GearStore, roster: readonly string[]): string {
   const pools = Object.entries(st.pools).filter(([, ids]) => ids.some((id) => st.pieces[id]));
@@ -113,6 +120,9 @@ export function encodeBackup(st: GearStore, roster: readonly string[]): string {
       const parked = pool.map((p) => !!st.park?.includes(p.id));
       w.put(parked.some(Boolean) ? 1 : 0, 1);
       if (parked.some(Boolean)) for (const x of parked) w.put(x ? 1 : 0, 1);
+      const opens = pool.map((p) => openRow(p));
+      w.put(opens.some((x) => x >= 0) ? 1 : 0, 1);
+      if (opens.some((x) => x >= 0)) for (const x of opens) { w.put(x >= 0 ? 1 : 0, 1); if (x >= 0) w.put(x, OPEN_BITS); }
     }
     const pin = pinOf(id);
     w.put(pin ? 1 : 0, 1);
@@ -197,6 +207,14 @@ function read(r: BitReader, v: number): Backup {
       }
       if (Object.keys(w).length) worn[id] = w;
       if (v > 8 && r.get(1)) for (const p of pool) if (r.get(1)) park.push(p.id);
+      if (v > 10 && r.get(1)) {
+        for (const p of pool) {
+          if (!r.get(1)) continue;
+          const k = Object.keys(p.lit)[r.get(OPEN_BITS)];
+          if (k === undefined) throw new RangeError('open');
+          p.open = k;
+        }
+      }
       if (v === 3) {
         if (r.get(1)) name(); // выбранный билд
         r.get(1);             // «Не отдавать»

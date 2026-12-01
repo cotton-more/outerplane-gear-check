@@ -1,0 +1,140 @@
+// «Transistone» (HISTORY.md 0295): the advice by the wearer's useful substats and the lock, the outcome of a result on the game's
+// screen (better / worse / same, who else it would make better), and the store: accepting a result, the lock, the backup code.
+import { describe, expect, it } from 'vitest';
+import { makeCtx } from '@/game/context';
+import { transistoneIn, rolledPiece, type GearStore, type Piece } from '@/features/gear/model/gear';
+import { loadGear } from '@/features/gear/store/gearStore';
+import { poolView } from '@/features/gear/pool';
+import { adviceOf, outcomeOf, usefulOf } from '@/features/transistone/transistone';
+import { decodeBackup, encodeBackup, type Backup } from '@/features/roster/backup';
+import { char, idx, mk, prof } from '../gear/statSets';
+
+const CAREN = char('Caren').id, RIN = char('Rin').id; // DEF › CHC › CHD › SPD › DMG UP% and ATK › CHC › CHD › SPD › DMG UP%
+const ROSTER = [CAREN, RIN];
+const ctx = makeCtx(idx, { rosterOnly: true, stage: 'grow', lv120: false, quirks: true }, new Set(ROSTER));
+const legend = (id: string, lit: Piece['lit'], extra: Partial<Piece> = {}): Piece => ({ ...mk(id, 'helmet', 'Speed', lit, 0), ...extra });
+const world = (rin: Piece, caren: Piece | null = null): GearStore => ({
+  v: 3, seq: 9, pieces: Object.fromEntries([rin, ...(caren ? [caren] : [])].map((p) => [p.id, p])),
+  pools: { [RIN]: [rin.id], ...(caren ? { [CAREN]: [caren.id] } : {}) },
+  worn: { [RIN]: { helmet: rin.id }, ...(caren ? { [CAREN]: { helmet: caren.id } } : {}) },
+});
+
+describe('advice', () => {
+  const P = prof('Rin');
+  it('4 useful → stop; 3 useful → Individual on the off-chain one; 0–2 → Total', () => {
+    expect(adviceOf(P, legend('r', { CHC: 4, CHD: 3, SPD: 3, 'ATK%': 2 }))).toEqual({ kind: 'stop' });
+    expect(adviceOf(P, legend('r', { CHC: 4, CHD: 3, SPD: 3, RES: 2 }))).toEqual({ kind: 'individual', stat: 'RES' });
+    expect(adviceOf(P, legend('r', { CHC: 4, CHD: 3, RES: 3, EFF: 2 }))).toEqual({ kind: 'total' });
+    expect(adviceOf(P, legend('r', { CHC: 4, RES: 3, EFF: 3, HP: 2 }))).toEqual({ kind: 'total' });
+  });
+  it('a stat in the chain that the main closes or a weak flat stat does not count as useful', () => {
+    const p = legend('r', { CHC: 4, CHD: 3, SPD: 3, RES: 2 });
+    expect(usefulOf(P, p)).toEqual(['CHC', 'CHD', 'SPD']);
+  });
+  it('a locked piece: Individual only on its open stat, else Total (it unlocks); four useful → stop', () => {
+    const lit = { CHC: 4, CHD: 3, SPD: 3, RES: 2 };
+    expect(adviceOf(P, legend('r', lit, { open: 'RES' }))).toEqual({ kind: 'individual', stat: 'RES' });
+    expect(adviceOf(P, legend('r', lit, { open: 'CHC' }))).toEqual({ kind: 'total' });
+    expect(adviceOf(P, legend('r', { CHC: 4, CHD: 3, SPD: 3, 'ATK%': 2 }, { open: 'CHC' }))).toEqual({ kind: 'stop' });
+  });
+  it('no advice for a piece without four substats', () => {
+    expect(adviceOf(P, legend('r', { CHC: 4, CHD: 3, SPD: 3 }))).toBeNull();
+  });
+});
+
+describe('outcome', () => {
+  const was = legend('r', { CHC: 4, CHD: 3, SPD: 3, RES: 2 });
+  const view = poolView(ctx, world(was));
+  it('Individual: the same stats, a better one in the open row → better, locked, then stop', () => {
+    const o = outcomeOf(ctx, view, ROSTER, RIN, was, { CHC: 4, CHD: 3, SPD: 3, 'ATK%': 2 }, { mode: 'individual', stat: 'RES' })!;
+    expect(o.cmp).toBe('better');
+    expect(o.piece.open).toBe('ATK%');
+    expect(o.advice).toEqual({ kind: 'stop' });
+  });
+  it('the same stats at higher levels are better; the same result is «same»; a lower level is worse', () => {
+    const up = outcomeOf(ctx, view, ROSTER, RIN, was, { CHC: 5, CHD: 3, SPD: 3, RES: 2 }, { mode: 'total' })!;
+    expect(up.cmp).toBe('better');
+    expect(outcomeOf(ctx, view, ROSTER, RIN, was, { ...was.lit }, { mode: 'total' })!.cmp).toBe('same');
+    expect(outcomeOf(ctx, view, ROSTER, RIN, was, { CHC: 3, CHD: 3, SPD: 3, RES: 2 }, { mode: 'total' })!.cmp).toBe('worse');
+  });
+  it('a fitting combination that strengthens nobody is not better: the stats are in the chain, the points are lower', () => {
+    const o = outcomeOf(ctx, view, ROSTER, RIN, was, { CHC: 1, CHD: 1, SPD: 1, 'ATK%': 1 }, { mode: 'total' })!;
+    expect(o.cmp).toBe('worse');
+  });
+  it('a result Individual can not give is not an outcome: a locked row changed, or the open stat is not the rolled one', () => {
+    expect(outcomeOf(ctx, view, ROSTER, RIN, was, { CHC: 5, CHD: 3, SPD: 3, 'ATK%': 2 }, { mode: 'individual', stat: 'RES' })).toBeNull();
+    const locked = legend('r', was.lit, { open: 'RES' });
+    expect(outcomeOf(ctx, poolView(ctx, world(locked)), ROSTER, RIN, locked, { CHC: 4, CHD: 3, SPD: 3, RES: 2 }, { mode: 'individual', stat: 'CHC' })).toBeNull();
+  });
+  it('worse for the wearer but better for another hero: she is in «give», biggest gain first', () => {
+    const rin = legend('r', { CHC: 5, CHD: 5, SPD: 5, RES: 1 });
+    // Caren's own piece beats Rin's stored one for her by less than a point, and the rolled one by more
+    const caren = legend('c', { 'DEF%': 6, CHC: 4, CHD: 3, RES: 1 });
+    const v = poolView(ctx, world(rin, caren));
+    const o = outcomeOf(ctx, v, ROSTER, RIN, rin, { 'DEF%': 5, CHC: 5, CHD: 3, SPD: 3 }, { mode: 'total' })!;
+    expect(o.cmp).toBe('worse');
+    expect(o.give.map((g) => g.hero)).toEqual([CAREN]);
+    expect(o.give[0].replaces?.id).toBe('c');
+    // nothing to give when the stored piece already fits her as well
+    const fine = outcomeOf(ctx, v, ROSTER, RIN, rin, { ...rin.lit }, { mode: 'total' })!;
+    expect(fine.give).toEqual([]);
+  });
+});
+
+describe('store: accepting a result', () => {
+  const was = legend('r', { CHC: 4, CHD: 3, SPD: 3, RES: 2 });
+  it('Individual replaces one row in its place and locks the others (open = the new stat); Total clears the lock', () => {
+    const a = transistoneIn(idx, world(was), RIN, 'r', { CHC: 4, CHD: 3, SPD: 3, 'ATK%': 2 }, { mode: 'individual', stat: 'RES' });
+    const p = a.st.pieces[a.id];
+    expect(Object.entries(p.lit)).toEqual([['CHC', 4], ['CHD', 3], ['SPD', 3], ['ATK%', 2]]);
+    expect(p.open).toBe('ATK%');
+    expect(p.yellow).toEqual({ CHC: 4, CHD: 3, SPD: 3, 'ATK%': 2 });
+    const again = transistoneIn(idx, a.st, RIN, a.id, { CHC: 4, CHD: 3, SPD: 3, 'ATK%': 5 }, { mode: 'individual', stat: 'ATK%' });
+    expect(again.st.pieces[a.id].lit['ATK%']).toBe(5);
+    expect(transistoneIn(idx, a.st, RIN, a.id, { CHC: 6, CHD: 3, SPD: 3, 'ATK%': 2 }, { mode: 'individual', stat: 'CHC' }).st).toBe(a.st);
+    const t = transistoneIn(idx, a.st, RIN, a.id, { 'DEF%': 2, CHC: 2, CHD: 3, SPD: 1 }, { mode: 'total' });
+    expect(t.st.pieces[a.id].open).toBeUndefined();
+    expect(Object.keys(t.st.pieces[a.id].lit)).toEqual(['DEF%', 'CHC', 'CHD', 'SPD']);
+  });
+  it('refuses what the game can not give: fewer than four, a repeat, a level out of range, a stat the main closes', () => {
+    const st = world(was);
+    for (const next of <Piece['lit'][]>[{ CHC: 4, CHD: 3, SPD: 3 }, { CHC: 7, CHD: 3, SPD: 3, 'ATK%': 2 }, { CHC: 0, CHD: 3, SPD: 3, 'ATK%': 2 }]) {
+      expect(transistoneIn(idx, st, RIN, 'r', next, { mode: 'total' }).st).toBe(st);
+    }
+    expect(rolledPiece(idx, was, { CHC: 4, CHD: 3, SPD: 3, 'PEN%': 2 }, { mode: 'total' })).toBeNull();
+  });
+  it('nothing changed → the same store; a piece shared by two heroes: the edit is a copy for this hero only', () => {
+    const st = world(was);
+    expect(transistoneIn(idx, st, RIN, 'r', { ...was.lit }, { mode: 'total' }).st).toBe(st);
+    const shared: GearStore = { ...st, pools: { ...st.pools, [CAREN]: ['r'] } };
+    const a = transistoneIn(idx, shared, RIN, 'r', { CHC: 4, CHD: 3, SPD: 3, 'ATK%': 2 }, { mode: 'individual', stat: 'RES' });
+    expect(a.id).not.toBe('r');
+    expect(a.st.pieces.r.lit.RES).toBe(2);
+    expect(a.st.pieces[a.id].open).toBe('ATK%');
+  });
+  it('a Reforge edit of levels keeps the lock; the lock survives a reload and drops when its stat is not on the piece', () => {
+    const locked = legend('r', { CHC: 4, CHD: 3, SPD: 3, 'ATK%': 2 }, { open: 'ATK%' });
+    const raw = JSON.parse(JSON.stringify(world(locked)));
+    expect(loadGear(JSON.parse(JSON.stringify(raw)), idx, ROSTER).st.pieces.r.open).toBe('ATK%');
+    raw.pieces.r.open = 'RES';
+    expect(loadGear(JSON.parse(JSON.stringify(raw)), idx, ROSTER).st.pieces.r.open).toBeUndefined();
+    raw.pieces.r.open = 'constructor';
+    expect(loadGear(JSON.parse(JSON.stringify(raw)), idx, ROSTER).st.pieces.r.open).toBeUndefined();
+  });
+});
+
+describe('backup code', () => {
+  it('OGC-GEAR11: the lock comes back on its piece, others stay unlocked; OGC-GEAR10 reads without locks', () => {
+    const a = legend('a', { CHC: 4, CHD: 3, SPD: 3, 'ATK%': 2 }, { open: 'ATK%' });
+    const b = legend('b', { CHC: 1, CHD: 1, SPD: 1, 'ATK%': 1 });
+    const st: GearStore = { v: 3, seq: 9, pieces: { a, b }, pools: { [RIN]: ['a', 'b'] }, worn: { [RIN]: { helmet: 'a' } } };
+    const code = encodeBackup(st, [RIN]);
+    expect(code).toMatch(/^OGC-GEAR11-/);
+    const got = decodeBackup(code) as Backup;
+    const [x, y] = got.raw.pools[RIN].map((id) => got.raw.pieces[id]);
+    expect(x.open).toBe('ATK%');
+    expect(y.open).toBeUndefined();
+    const plain = decodeBackup(encodeBackup({ ...st, pieces: { a: { ...a, open: undefined }, b } }, [RIN])) as Backup;
+    expect(Object.values(plain.raw.pieces).every((p) => p.open === undefined)).toBe(true);
+  });
+});

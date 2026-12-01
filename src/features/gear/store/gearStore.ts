@@ -43,14 +43,16 @@ function restorePieces(raw: unknown, idx: Index): Record<string, Piece> {
     }
     const bt = typeof p.bt === 'number' && p.bt >= 0 && p.bt <= 4 ? (Math.round(p.bt) as Bt) : null;
     const armor = isArmor(p.slot as SlotId);
+    const { open: _o, ...kept } = x as Partial<Piece>;
     pieces[id] = {
-      ...(x as object),
+      ...kept,
       id, slot: p.slot as SlotId, grade: p.grade as Grade,
       setId: armor && typeof p.setId === 'string' ? p.setId : null,
       itemKey: !armor && typeof p.itemKey === 'string' ? p.itemKey : null,
       main: typeof p.main === 'string' ? p.main : null,
       ...(p.unlisted === true ? { unlisted: true } : {}),
       yellow, lit, bt, at: typeof p.at === 'string' ? p.at : '',
+      ...(typeof p.open === 'string' && Object.hasOwn(lit, p.open) && Object.keys(lit).length === MAX_SUBS ? { open: p.open } : {}),
     };
   }
   return pieces;

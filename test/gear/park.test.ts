@@ -123,9 +123,9 @@ describe('the verdict and the batch do not see it (O2)', () => {
 
 describe('backup', () => {
   const round = (s: GearStore, roster: string[]): Backup => decodeBackup(encodeBackup(s, roster)) as Backup;
-  it('OGC-GEAR10: the parked piece comes back parked, in its place in the pool', () => {
+  it('OGC-GEAR11: the parked piece comes back parked, in its place in the pool', () => {
     const code = encodeBackup(st(true), [CAREN]);
-    expect(code).toMatch(/^OGC-GEAR10-/);
+    expect(code).toMatch(/^OGC-GEAR11-/);
     const b = round(st(true), [CAREN]);
     const ids = b.raw.pools[CAREN];
     expect(b.raw.park).toEqual([ids[1]]);

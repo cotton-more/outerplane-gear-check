@@ -28,10 +28,10 @@ export interface Lucky { mine: string[]; others: Others[] } // stats in the wear
 export interface Row { hero: string; piece: Piece; pts: number; lucky: Lucky }
 
 // a roster hero the list and the answer may name: has a profile (builds), not replaced by their Core Fusion
-const heroesOf = (ctx: Ctx, view: PoolView, roster: readonly string[]) =>
+export const heroesOf = (ctx: Ctx, view: PoolView, roster: readonly string[]) =>
   roster.filter((id) => !ctx.off.has(id) && !!ctx.idx.CHAR[id]?.builds.length && !!view.hero(id));
 
-const wornLayout = (st: Pick<GearStore, 'worn' | 'pieces'>, id: string): Layout => {
+export const wornLayout = (st: Pick<GearStore, 'worn' | 'pieces'>, id: string): Layout => {
   const out: Layout = {};
   for (const [slot, pid] of Object.entries(st.worn?.[id] ?? {}) as [SlotId, string][]) {
     const p = st.pieces[pid];
@@ -43,18 +43,18 @@ const wornLayout = (st: Pick<GearStore, 'worn' | 'pieces'>, id: string): Layout 
 const rolled = (p: Piece, k: string): Piece => ({ ...p, id: `${p.id}+${k}`, lit: { ...p.lit, [k]: 1 }, yellow: { ...p.yellow, [k]: 1 } });
 
 // a place of the chain for each stat that counts on this piece (1 — first); a stat not in the chain — absent
-function placesOf(P: Profile, p: Piece): Map<string, number> {
+export function placesOf(P: Profile, p: Piece): Map<string, number> {
   return new Map(pointsBreakdown(P.ctx, P.c, P.chain, pieceInput(p)).filter((x) => x.place !== null).map((x) => [x.key, x.place!]));
 }
 // B's side of a piece in a slot: is B's worn layout better with it (the app's rule, MODEL.md §3 item 3), and by how much
-interface Side { P: Profile; worn: Layout; now: LayoutValue }
-function sideOf(view: PoolView, id: string): Side | null {
+export interface Side { P: Profile; worn: Layout; now: LayoutValue }
+export function sideOf(view: PoolView, id: string): Side | null {
   const hp = view.hero(id);
   if (!hp) return null;
   const worn = wornLayout(view.st, id);
   return { P: hp.P, worn, now: layoutValue(hp.P, worn) };
 }
-function gainOn(s: Side, p: Piece): number | null {
+export function gainOn(s: Side, p: Piece): number | null {
   const next: Layout = { ...s.worn, [p.slot]: p };
   const v = layoutValue(s.P, next);
   return better(v, s.now, epicToLegend(s.worn, next)) ? v.v - s.now.v : null;
