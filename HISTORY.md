@@ -871,3 +871,29 @@ the stamp names keep their rows — the verdict and the batch are unchanged.
 main (rank `rec` needs the main; a stopgap ranks as `no`): a real trade-off of main stat against passive, not decided.
 **Checks.** `test/gear/heroList.test.ts` (both rules, fail without the fix), `task test` 2713; golden unchanged.
 
+
+## 0295 «Transistone» — keep rolling or stop, accept or decline a result
+Folder: `.x/0295-transistone` (`IDEA.md`, `PLAN.md`, `mockups/`, `shot.mjs`, shots). `e743d63` + `22033c9`, merged into main
+2026-12-01, not published.
+**Why.** The owner wanted a section for Transistone Total / Individual: enter what the game shows and get «keep rolling» or
+«stop». The game shows «before | after» and the player can decline, so the question is: is what's on screen better than
+the piece the hero wears — and what to roll next.
+**Owner decisions** (2026-12-01, one question at a time): Q1 the result is refusable — the app judges the unaccepted
+screen against the stored piece; «better» is not a stat count (same stats at higher levels is better; a fitting
+combination that strengthens nobody isn't). Q2 advice «keep rolling or stop» besides accept / decline. Q3 always for the
+**wearer** of the piece (a Rin/Kuro per-hero matrix was too many options); another hero only as a hint, never a recorded
+move (the owner moves it in the game and walks the inventory later). Q4 Individual locks the other three until a Total
+(guide + owner), so it is the finishing step: 0–2 useful → Total, 3 → Individual on the off-chain one, 4 → stop. Q5 the
+lock is stored on the piece (`Piece.open`), backup OGC-GEAR11 only — not in the hero code, the chat code or `samePiece`.
+Q6 both entries: the list and the card button. Q7 the list = worn Legendary with four substats (Epic not listed; the
+card button works for any 4-sub piece). Q9 no «Отдать». Q10 (checked in game) the rerolled stat stays selectable.
+**What we built** (MODEL.md §16). `features/transistone` (advice, outcome, list rows); `gear/model` `rolledPiece`,
+`transistoneIn`, `Piece.open`; `screens/transistone` (`TransistoneList`, `TransistoneSheet`); «Ещё» → «Transistone · N»;
+the piece card's button; ru/en texts, Help, Wiki, tour tip with «What's new». Feature order in `layers.test.ts`: after `reforge`.
+**Hard parts.** The lock changed the advice table (Individual once, not one stat at a time); backup format bump broke tests
+that read old codes by renaming the version — the T0 test now reads a real OGC-GEAR10 code made by main's encoder.
+**Not built and why.** Per-hero stat advice (too many choices); a recorded give (owner: the inventory walk does it);
+Precise Craft wording and whether orange segments stay on the slot (unverified — not in any text); an unlock other than
+Total (the owner may come back).
+**Checks.** `task test` green (2744); shots at the four sizes × both themes × ru/en (`.x/0295-transistone/shots`).
+Not checked by eye: the card button (tested in DOM only).
