@@ -63,9 +63,10 @@ what that hero wears; the trade (which may find them something better elsewhere)
 More → **"Transistone · N"**: worn Legendaries with four substats that aren't ideal for their hero yet. The tag says what
 to roll, by how many of the four substats count for the hero:
 
-- **Total** — up to two useful: roll all four.
-- **Individual · stat** — three are useful: replace the odd one. Individual changes one stat and **locks the other
-  three** until a Total, so it is the finishing step.
+- **Total** — few useful stats (or two weak ones): roll all four.
+- **Individual · stat** — three are useful: replace the odd one. Two strong ones (about two 3s at the top of the chain)
+  — replace the weakest of the other two, so a Total can't take them. Individual changes one stat and **locks the
+  other three** until a Total. The row says **"Look for: ATK% · CHD"** — the stats worth bringing, in the chain's order.
 - **🔒 stat** — an Individual already locked the piece: only that stat can be rerolled, or Total (which unlocks).
 - Four useful — the piece isn't listed: stop.
 

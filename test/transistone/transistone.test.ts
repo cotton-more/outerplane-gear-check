@@ -5,7 +5,7 @@ import { makeCtx } from '@/game/context';
 import { transistoneIn, rolledPiece, type GearStore, type Piece } from '@/features/gear/model/gear';
 import { loadGear } from '@/features/gear/store/gearStore';
 import { poolView } from '@/features/gear/pool';
-import { adviceOf, outcomeOf, transistoneRows, usefulOf } from '@/features/transistone/transistone';
+import { adviceOf, lookFor, outcomeOf, transistoneRows, usefulOf } from '@/features/transistone/transistone';
 import { decodeBackup, encodeBackup, type Backup } from '@/features/roster/backup';
 import { char, idx, mk, prof } from '../gear/statSets';
 
@@ -24,8 +24,23 @@ describe('advice', () => {
   it('4 useful → stop; 3 useful → Individual on the off-chain one; 0–2 → Total', () => {
     expect(adviceOf(P, legend('r', { CHC: 4, CHD: 3, SPD: 3, 'ATK%': 2 }))).toEqual({ kind: 'stop' });
     expect(adviceOf(P, legend('r', { CHC: 4, CHD: 3, SPD: 3, RES: 2 }))).toEqual({ kind: 'individual', stat: 'RES' });
-    expect(adviceOf(P, legend('r', { CHC: 4, CHD: 3, RES: 3, EFF: 2 }))).toEqual({ kind: 'total' });
+    expect(adviceOf(P, legend('r', { CHC: 1, CHD: 1, RES: 3, EFF: 2 }))).toEqual({ kind: 'total' });   // two weak useful: nothing to protect
     expect(adviceOf(P, legend('r', { CHC: 4, RES: 3, EFF: 3, HP: 2 }))).toEqual({ kind: 'total' });
+  });
+  it('two useful worth keeping (owner 2026-12-01): Individual on the weaker of the other two, not a risky Total', () => {
+    expect(adviceOf(P, legend('r', { CHC: 4, CHD: 3, RES: 3, EFF: 2 }))).toEqual({ kind: 'individual', stat: 'EFF' }); // the lower level
+    expect(adviceOf(P, legend('r', { CHC: 3, CHD: 3, RES: 2, 'DEF%': 2 }))).toEqual({ kind: 'individual', stat: 'DEF%' }); // a tie — the later row
+    // locked: only the open stat; an open useful stat — Total
+    expect(adviceOf(P, legend('r', { CHC: 4, CHD: 3, RES: 3, EFF: 2 }, { open: 'RES' }))).toEqual({ kind: 'individual', stat: 'RES' });
+    expect(adviceOf(P, legend('r', { CHC: 4, CHD: 3, RES: 3, EFF: 2 }, { open: 'CHC' }))).toEqual({ kind: 'total' });
+  });
+  it('«look for»: the stats an Individual should bring — the piece can roll them, not already kept, ≥ 0.5 at 1 segment, chain order', () => {
+    const p = legend('r', { CHC: 4, CHD: 3, SPD: 3, RES: 2 });
+    const look = lookFor(ctx, P, p, 'RES');
+    expect(look[0]).toBe('ATK%');                 // Rin's first place
+    expect(look).not.toContain('CHC');            // kept
+    expect(look).not.toContain('RES');            // the stat itself
+    expect(look).not.toContain('EFF');            // off the chain
   });
   it('a stat in the chain that the main closes or a weak flat stat does not count as useful', () => {
     const p = legend('r', { CHC: 4, CHD: 3, SPD: 3, RES: 2 });

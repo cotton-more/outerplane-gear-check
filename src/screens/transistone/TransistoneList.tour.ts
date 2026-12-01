@@ -3,5 +3,5 @@
 import { defineTips } from '@/tour/types';
 
 export default defineTips(
-  { id: 'transistone', rev: 1, since: '2026-12-01', at: 'transistone', news: true },
+  { id: 'transistone', rev: 2, since: '2026-12-01', at: 'transistone', news: true },
 );

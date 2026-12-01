@@ -18,7 +18,8 @@ import { SubPicker } from '@/features/eval/form/SubPicker';
 import { pieceInput, type Piece, type Rolled } from '@/features/gear/model/gear';
 import type { PoolView } from '@/features/gear/pool';
 import { PieceName } from '@/features/gear/ui/pieceText';
-import { adviceOf, outcomeOf, type Advice } from '@/features/transistone/transistone';
+import { lookText } from './TransistoneList';
+import { adviceOf, lookFor, outcomeOf, type Advice } from '@/features/transistone/transistone';
 import { tokensOf } from '@/features/worn/wearing';
 
 type How = 'total' | 'individual';
@@ -56,7 +57,8 @@ export function TransistoneSheet({ ctx, view, roster, hero, p, onRolled, onClose
     const pick = pre === 'now'
       ? (a.kind === 'stop' ? T.nowStop : a.kind === 'total' ? T.nowTotal : T.nowIndividual(subLabel(a.stat)))
       : (a.kind === 'stop' ? T.nextStop : a.kind === 'total' ? T.nextTotal : T.nextIndividual(subLabel(a.stat)));
-    return <p><b>{pick}</b></p>;
+    const look = a.kind === 'individual' && P ? lookFor(ctx, P, pre === 'now' ? p : o?.piece ?? p, a.stat) : [];
+    return <><p><b>{pick}</b></p>{look.length > 0 && <p className="small tr-look">{T.look(lookText(look))}</p>}</>;
   };
   const title = T.sheetTitle(t.ui.slotNames[p.slot], c?.name ?? hero);
 

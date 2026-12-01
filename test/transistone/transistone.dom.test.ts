@@ -64,8 +64,10 @@ describe('«Transistone» from «More»', () => {
     await click(moreButton(T.transistone.menu(1)));
     expect($$('.rf-row')).toHaveLength(1);
     expect($('.rf-row .tr-tag')?.textContent).toBe(T.transistone.tagIndividual('RES%'));
+    expect($('.rf-row')?.textContent).toContain('Look for: ATK%');
     await click($('.rf-do'));
     expect($('.transistone-sheet')).not.toBeNull();
+    expect($('.transistone-sheet .tr-look')?.textContent).toContain('Look for: ATK%');
     expect($('.transistone-sheet')?.textContent).toContain(T.transistone.nowIndividual('RES%'));
     await click(byText('.tr-pills button', /^Individual$/));
     await click($('.transistone-sheet .subrow .pick'));

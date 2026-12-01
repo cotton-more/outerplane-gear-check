@@ -806,9 +806,14 @@ HISTORY.md 0295 (in progress), owner 2026-12-01. `features/transistone/transisto
    selectable — owner checked in the game). Not used: Precise Craft, whether orange segments stay on the slot (unverified).
 2. **Useful stat** (`usefulOf`): a substat with a place in the wearer's chain and credit > 0 (§1).
 3. **Advice** (`adviceOf`, a piece with four substats):
-   - four useful → **stop**; three useful → **Individual** on the off-chain one — on a locked piece only when that stat is
-     the open one (`Piece.open`), else **Total** (it unlocks); fewer than three → **Total** (Individual finishes: it can
-     fix one stat and locks the rest, so it isn't used to fix two).
+   - four useful → **stop**; three useful → **Individual** on the off-chain one; two useful whose points together reach
+     `PROTECT` = 3 (owner 2026-12-01: two 3s at the top of a chain aren't worth risking with a Total) → **Individual** on
+     the weaker of the other two (fewest points, then the lower level, then the later row) — the useful ones get locked,
+     one off-chain stat stays; any other case → **Total**. On a locked piece (`Piece.open`) Individual only on the open
+     stat, when the rules above allow Individual at all, else **Total** (it unlocks).
+   - **«Ищи»** (`lookFor`): for an Individual on a stat — the stats the piece can roll, not among the three it keeps, that
+     add ≥ `LOOK` = 0.5 point at 1 segment for the wearer; chain order (place, % before flat). Shown in the list (four, the
+     rest «+N») and in the sheet. Not shown for Total (a lottery on all four).
 4. **The list** (`transistoneRows`): worn Legendary (`unique`) with four substats of roster heroes with a profile, advice
    not stop, not a piece «Переодеть» takes off. Individual rows first, then Total; points for the wearer, slot, name.
    For Total: roster heroes the piece as it is would make `better` (§3 item 3) — a hint line, no action.

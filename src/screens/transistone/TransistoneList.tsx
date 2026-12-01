@@ -22,6 +22,9 @@ type Kind = '' | 'weapon' | 'accessory' | 'armor';
 const kindOf = (slot: SlotId): Kind => (isArmor(slot) ? 'armor' : slot as Kind);
 const KIND_ICON: Record<Exclude<Kind, ''>, SlotId> = { weapon: 'weapon', accessory: 'accessory', armor: 'armor' };
 
+// the stats to look for: four at most, the rest «+N»
+export const lookText = (ks: readonly string[]) => ks.slice(0, 4).map(subLabel).join(' · ') + (ks.length > 4 ? ` +${ks.length - 4}` : '');
+
 // «Not for Rin, but ◆Roxie · ◆Ame +3 could use it…»
 export function OthersLine({ ctx, hero, ids }: { ctx: Ctx; hero: string; ids: readonly string[] }) {
   const t = useT();
@@ -69,7 +72,8 @@ export function TransistoneList({ ctx, view, rows, onDone }: {
                 {tokensOf(ctx, c, P, r.piece).map((x) => <SubToken key={x.key} stat={x.key} lit={x.lit} credit={x.credit} />)}
               </div>
               <p className="rf-hero"><HeroFace c={c} /><HeroTag c={c} /><span className={`tr-tag ${ind !== null ? 'ind' : 'tot'}`}>{tag}</span></p>
-              <p className="muted small">{ind !== null ? t.transistone.hintIndividual(subLabel(ind)) : t.transistone.hintTotal}</p>
+              <p className="muted small">{ind !== null ? (r.protect ? t.transistone.hintProtect(subLabel(ind)) : t.transistone.hintIndividual(subLabel(ind))) : t.transistone.hintTotal}</p>
+              {r.look.length > 0 && <p className="small tr-look">{t.transistone.look(lookText(r.look))}</p>}
               {open !== undefined && <p className="muted small">{t.transistone.locked(subLabel(open))}</p>}
               <OthersLine ctx={ctx} hero={r.hero} ids={r.others} />
             </li>
