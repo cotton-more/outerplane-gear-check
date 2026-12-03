@@ -17,6 +17,7 @@ on:
       - 'package-lock.json'
       - 'update.py'
       - 'pwa/**'
+      - 'data/ranks.json'     # the tier history changes what the published commit builds (HISTORY.md 0150)
 
 permissions:
   contents: write           # PR данных — ветка data/auto; публикация кода — коммит docs/ в main

@@ -23,7 +23,7 @@ tasks:
 
   dev:data:
     desc: 'Данные для task dev: коммит outerpedia из docs/index.html, собранный текущим update.py — новые поля данных видны до публикации'
-    sources: [update.py, docs/index.html]
+    sources: [update.py, docs/index.html, data/ranks.json]
     generates: [build/dev-data.json]
     cmds:
       # без сети — не беда: dev возьмёт данные из docs/ (и скажет об этом)

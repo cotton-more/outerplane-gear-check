@@ -329,8 +329,18 @@ function problems(D) {
   // tier history (data/ranks.json, update.py rank_fields): Rhona B → A on 2026-11-18 and Aisla first seen on 2026-11-07
   // are in the seed; a lost or reset file drops every «new» and «tier raised» silently
   const DAY = /^\d{4}-\d{2}-\d{2}$/;
-  const hBad = D.chars.filter((c) => (c.since && !DAY.test(c.since)) || (c.rankUp && !(c.rankUp.length === 2 && 'SABCDE'.includes(c.rankUp[0]) && DAY.test(c.rankUp[1]))));
-  if (hBad.length) out.add(`история тиров (since, rankUp) не в формате: ${hBad.slice(0, 5).map((c) => c.name).join(', ')}`);
+  // rankUp = [was, now, date]: a rise, one letter each, `now` is the page's own tier (update.py rank_fields)
+  const one = (x) => typeof x === 'string' && x.length === 1 && 'SABCDE'.includes(x);
+  const ru = (c) => c.rankUp;
+  const hBad = D.chars.filter((c) => (c.since && !DAY.test(c.since)) || (ru(c) && !(Array.isArray(ru(c)) && ru(c).length === 3
+    && one(ru(c)[0]) && one(ru(c)[1]) && 'SABCDE'.indexOf(ru(c)[1]) < 'SABCDE'.indexOf(ru(c)[0]) && ru(c)[1] === c.rank && DAY.test(ru(c)[2]))));
+  if (hBad.length) out.add(`история тиров (since, rankUp [было, стало, дата]) не в формате или rankUp не ведёт к тиру героя: ${hBad.slice(0, 5).map((c) => c.name).join(', ')}`);
+  // a page reads only history rows up to its own outerpedia commit (HISTORY.md 0150), else it is not a function of code + commit
+  const cDay = D.meta?.commitDate?.slice(0, 10);
+  const hNew = cDay ? D.chars.filter((c) => (c.since && c.since > cDay) || (ru(c)?.[2] && ru(c)[2] > cDay)) : [];
+  if (hNew.length) out.add(`история тиров новее коммита страницы (since/rankUp позже commitDate): ${hNew.slice(0, 5).map((c) => c.name).join(', ')} — страница должна читать только строки до своего коммита (update.py rank_fields)`);
+  const rBad = D.chars.filter((c) => c.rank != null && !one(c.rank));
+  if (rBad.length) out.add(`незнакомый тир outerpedia: ${rBad.slice(0, 5).map((c) => `${c.name} «${c.rank}»`).join(', ')} — приложение сочтёт его «без тира» (features/focus tierRank)`);
   const aisla = D.chars.find((c) => c.name === 'Aisla');
   if (aisla && aisla.since !== '2026-11-07') out.add(`история тиров: Aisla since ${aisla.since ?? '—'}, ждём 2026-11-07 — data/ranks.json потерян или пересобран не с начала (update.py --seed-ranks)?`);
   const B = D.bosses;
