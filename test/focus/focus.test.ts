@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { createIndex } from '@/game/data';
 import type { Char, Dataset } from '@/game/data/types';
 import { fightsOf, FOCUS_MODES, type Fights } from '@/features/focus/fights';
-import { CORE_SIZE, dropsIfCore, levelsOf, tierAt, type LevelInput, type Level } from '@/features/focus/levels';
+import { CORE_SIZE, dropsIfCore, levelsOf, swapOut, tierAt, type LevelInput, type Level } from '@/features/focus/levels';
 import { adviceOf, quieten } from '@/features/focus/advice';
 import { dropChar, focusOf, setFocus, undoDrop, type GearStore } from '@/features/gear/model/gear';
 import { normalizeStored, switchFusion } from '@/features/gear/model/fusion';
@@ -107,8 +107,9 @@ describe('levels', () => {
 
   it('a hero moved out lets the next one in; a manual bench or situational level wins', () => {
     const lv = levelsOf(input(BASE, { h02: 'bench', h05: 'situ', h13: 'bench' }));
-    expect(ids(lv.core)).toEqual([1, 3, 4, 6, 7, 8, 9, 10, 11, 12, 14]); // h13 benched, so h14 is the 11th; no one else fights
-    expect(lv.core.length).toBe(11);
+    // h13 benched, so h14 is the 11th; the 12th place goes to the best non-fighter by tier: h16 (S, new)
+    expect(ids(lv.core)).toEqual([1, 3, 4, 6, 7, 8, 9, 10, 11, 12, 14, 16]);
+    expect(lv.core.length).toBe(CORE_SIZE);
     expect(['h02', 'h05', 'h13'].map((id) => lv.of.get(id)!.level)).toEqual(['bench', 'situ', 'bench']);
     expect(lv.pushed).toEqual([]);
   });
@@ -125,10 +126,10 @@ describe('levels', () => {
   it('new = first seen within 120 days; tier raised within 28 days', () => {
     const lv = levelsOf(input([
       [1, 0, { since: '2026-08-06' }], [2, 0, { since: '2026-08-04' }],
-      [3, 1, { rankUp: ['B', '2026-11-06'] }], [4, 1, { rankUp: ['B', '2026-11-04'] }],
+      [3, 1, { rankUp: ['B', 'A', '2026-11-06'] }], [4, 1, { rankUp: ['B', 'A', '2026-11-04'] }],
     ]));
-    expect(['h01', 'h02'].map((id) => lv.of.get(id)!.level)).toEqual(['situ', 'bench']);
-    expect([lv.of.get('h03')!.raised, lv.of.get('h04')!.raised]).toEqual([['B', '2026-11-06'], undefined]);
+    expect(['h01', 'h02'].map((id) => lv.of.get(id)!.fresh)).toEqual([true, false]); // (a roster this small is all core)
+    expect([lv.of.get('h03')!.raised, lv.of.get('h04')!.raised]).toEqual([['B', 'A', '2026-11-06'], undefined]);
   });
 
   it('unknown or malformed manual values and heroes outside the data are ignored', () => {
@@ -139,11 +140,57 @@ describe('levels', () => {
   });
 });
 
+describe('levels: small roster, no guides, full of hand picks', () => {
+  const small: [number, number, Partial<Char>?, number?][] = [
+    ...[1, 2, 3, 4, 5].map((n) => [n, 10 - n] as [number, number]),
+    [6, 0, { rank: 'B' }], [7, 0, { rank: 'S' }], [8, 0, { rank: 'D' }], [9, 0, { rank: 'A' }], [10, 0, { rank: 'C' }],
+    [11, 0, { rank: 'A' }], [12, 0, { rank: 'E' }], [13, 0, { rank: 'S' }], [14, 0, { rank: 'B' }], [15, 0, { rank: 'D' }],
+  ];
+  it('the core is 12 anyway: the fighters, then the best of the rest by tier; the others are bench', () => {
+    const lv = levelsOf(input(small));
+    expect(lv.known).toBe(true);
+    expect(lv.core.length).toBe(CORE_SIZE);
+    expect(ids(lv.core)).toEqual([1, 2, 3, 4, 5, 7, 13, 9, 11, 6, 14, 10]); // S S A A B B C by tier, then id
+    expect(lv.of.get('h07')).toMatchObject({ level: 'core', auto: 'core', place: null });
+    expect(['h08', 'h12', 'h15'].map((id) => lv.of.get(id)!.level)).toEqual(['bench', 'bench', 'bench']);
+    expect(['h08', 'h12', 'h15'].map((id) => lv.of.get(id)!.auto)).toEqual(['bench', 'bench', 'bench']);
+    expect(ids(lv.order)).toEqual([1, 2, 3, 4, 5]);
+    expect(lv.pushed).toEqual([]);
+  });
+
+  it('no guide data: known is false, no automatic core, no bench; hand moves stand', () => {
+    const base = input(small, { h08: 'core', h09: 'bench', h10: 'situ' });
+    const lv = levelsOf({ ...base, fights: { of: new Map(), total: 0 } });
+    expect(lv.known).toBe(false);
+    expect(lv.core).toEqual(['h08']);
+    expect(lv.pushed).toEqual([]);
+    expect(lv.of.get('h08')).toMatchObject({ level: 'core', auto: 'situ' });
+    expect(['h09', 'h10', 'h01', 'h15'].map((id) => lv.of.get(id)!.level)).toEqual(['bench', 'situ', 'situ', 'situ']);
+    expect([...lv.of.values()].every((h) => h.auto === 'situ')).toBe(true);
+  });
+
+  it('twelve hand picks: a 13th gets null, swapOut names the weakest pick, and after the swap she is core', () => {
+    const picks = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`h${String(i + 3).padStart(2, '0')}`, 'core' as Level]));
+    const inp = input(BASE, picks);
+    expect(ids(levelsOf(inp).core)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(dropsIfCore(inp, 'h01')).toBeNull();
+    expect(dropsIfCore(inp, 'h15')).toBeNull();
+    expect(dropsIfCore(inp, 'h03')).toEqual([]);
+    expect(swapOut(inp)).toBe('h14'); // the fewest fights (7)
+    expect(swapOut(input(BASE, { h15: 'core' }))).toBeNull();
+    const { h14: _gone, ...left } = picks;
+    const after = levelsOf({ ...inp, manual: { ...left, h15: 'core' } });
+    expect(after.of.get('h15')).toMatchObject({ level: 'core', manual: 'core' });
+    expect(after.of.get('h14')!.level).toBe('situ');
+    expect(after.core.length).toBe(CORE_SIZE);
+  });
+});
+
 describe('advice', () => {
   const spec: [number, number, Partial<Char>?, number?][] = [
     ...BASE.slice(0, 14),
     [15, 0, { rank: 'D' }], [16, 0, { since: '2026-10-06', rank: 'S' }, 0], [17, 0, { since: '2026-10-06', rank: 'A' }, 2],
-    [18, 1, { rankUp: ['B', '2026-11-18'] }], [19, 1, { rank: 'S' }], [20, 2, { rank: 'S' }], [21, 0, { rank: 'S' }],
+    [18, 1, { rankUp: ['B', 'A', '2026-11-18'] }], [19, 1, { rank: 'S' }], [20, 2, { rank: 'S' }], [21, 0, { rank: 'S' }],
   ];
   it('weak for a hand-picked core hero the data don\'t back; fresh, raised, strong outside the core', () => {
     const lv = levelsOf(input(spec, { h15: 'core', h21: 'bench' }));
@@ -152,7 +199,14 @@ describe('advice', () => {
     expect(a.map((x) => [x.id, x.kind])).toEqual([['h15', 'weak'], ['h19', 'strong'], ['h18', 'raised'], ['h16', 'fresh']]);
     expect(a[0]).toMatchObject({ fights: 0, tier: 'D', to: { id: 'h12', gain: 7.5 }, key: 'weak:h15:D|0' });
     // h17 is new but a guide lists her; h20 has 2 fights; h21 was benched by hand — no line
-    expect(a[2]).toMatchObject({ raised: ['B', '2026-11-18'], key: 'raised:h18:B>A@2026-11-18' });
+    expect(a[2]).toMatchObject({ raised: ['B', 'A', '2026-11-18'], key: 'raised:h18:B>A@2026-11-18' });
+  });
+
+  it('a new tier-S hero with 1 fight that a guide lists (2) gets «strong»; the raised key carries the overall tiers', () => {
+    const lv = levelsOf(input([...BASE.slice(0, 14), [17, 1, { since: '2026-10-06', rank: 'S' }, 2], [18, 1, { rank: 'B', rankUp: ['C', 'B', '2026-11-20'] }]]));
+    const a = adviceOf(lv);
+    expect(a.map((x) => [x.id, x.kind])).toEqual([['h17', 'strong'], ['h18', 'raised']]);
+    expect(a[1]).toMatchObject({ raised: ['C', 'B', '2026-11-20'], key: 'raised:h18:C>B@2026-11-20' });
   });
 
   it('«Оставить как есть» silences a line until its numbers change', () => {

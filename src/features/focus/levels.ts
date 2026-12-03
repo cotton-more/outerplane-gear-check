@@ -1,16 +1,20 @@
 // Focus levels (HISTORY.md 0150, plan .x/0150-focus stage B): every roster hero is core («Ядро»), situational («По
 // случаю») or bench («Скамейка»); the app gears the heroes who fight. Pure: the data, the roster, the stars, the fights
 // (fights.ts), the player's manual moves and today.
-// - Core — always CORE_SIZE heroes (owner Q3 (a): three teams of four, the game's three presets): the top of the
-//   automatic order — fights desc, then the tier at the hero's ★ (Char.rankT), then `listed`, then id. Only heroes
-//   with fights get in automatically.
+// - Core — always CORE_SIZE heroes (owner Q3 (a): three teams of four, the game's three presets; Q1: also on a small
+//   roster): the top of the full automatic order — the fighters (fights desc, then the tier at the hero's ★ (Char.rankT),
+//   then `listed`, then id), then the others by tier at ★, `listed`, id. New heroes are in that order too: they displace
+//   nobody who fights.
 // - Situational — fielded in 1+ fights but not in the core, or new (Char.since within NEW_DAYS: guides lag new heroes,
 //   owner Q6 (b) — she waits here with an advice line, the player moves her up by hand).
 // - Bench — no fights and not new.
+// - No guide data (`known` false: total fights 0) — no automatic core and no bench: stage C turns bench into «Разобрать»,
+//   and with the guides missing nobody may be bench. Everyone is situational; only hand moves stand (S4).
 // - Manual moves win (pin = intent), but the core stays CORE_SIZE (owner Q7 (a)): a hero moved in pushes out the last
-//   automatic one (`pushed` names who dropped), a hero moved out lets the next one in. More manual core heroes than
-//   CORE_SIZE (the UI doesn't allow it) — the first ones by the automatic order, then id, stay; the rest fall back to
-//   their non-core level.
+//   automatic one (`pushed` names who dropped), a hero moved out lets the next one in. A core full of hand picks takes no
+//   13th: `dropsIfCore` says null and `swapOut` names the hand pick to swap (S5). More manual core heroes than CORE_SIZE
+//   (stored data; the UI doesn't allow it) — the first ones by the automatic order stay; the rest fall back to their
+//   non-core level.
 import type { Ctx } from '@/game/context';
 import type { Char } from '@/game/data/types';
 import { heroStar } from '@/game/hero/star';
@@ -41,8 +45,8 @@ const daysAgo = (date: string | undefined, now: number): number => {
   return Number.isFinite(t) ? (now - t) / DAY : Infinity;
 };
 export const isFresh = (c: Pick<Char, 'since'>, now: number) => daysAgo(c.since, now) < NEW_DAYS;
-export const raisedOf = (c: Pick<Char, 'rankUp'>, now: number): [string, string] | undefined =>
-  c.rankUp && daysAgo(c.rankUp[1], now) < RAISED_DAYS ? c.rankUp : undefined;
+export const raisedOf = (c: Pick<Char, 'rankUp'>, now: number): [string, string, string] | undefined =>
+  c.rankUp && daysAgo(c.rankUp[2], now) < RAISED_DAYS ? c.rankUp : undefined;
 
 export interface HeroLevel {
   id: string;
@@ -53,13 +57,14 @@ export interface HeroLevel {
   listed: number;
   tier: string | null;       // PvE tier at the hero's ★
   fresh: boolean;            // new: first seen within NEW_DAYS
-  raised?: [string, string]; // tier raised within RAISED_DAYS: [was, "YYYY-MM-DD"]
-  place: number | null;      // place in the automatic order (0 — the most fights); null — no fights
+  raised?: [string, string, string]; // tier raised within RAISED_DAYS: [was, now, "YYYY-MM-DD"] (outerpedia's overall tiers)
+  place: number | null;      // place among the fighters (0 — the most fights); null — no fights
 }
 export interface Levels {
   of: ReadonlyMap<string, HeroLevel>;
-  core: readonly string[];   // the core, automatic order (manual heroes without fights last)
-  order: readonly string[];  // every hero with fights, automatic order
+  known: boolean;            // the guides have data (fights.total > 0); false — no automatic core, no bench
+  core: readonly string[];   // the core, full automatic order (fighters, then the rest by tier)
+  order: readonly string[];  // every hero with fights, automatic order (the fighters only)
   pushed: readonly string[]; // heroes the automatic core would hold but a hero moved in by hand pushed out
 }
 export interface LevelInput {
@@ -82,23 +87,28 @@ export function levelsOf(inp: LevelInput): Levels {
   const order = ids.filter((id) => fx(id).fights > 0).sort((a, z) => fx(z).fights - fx(a).fights
     || tierRank(fx(a).tier) - tierRank(fx(z).tier) || fx(z).listed - fx(a).listed || (a < z ? -1 : a > z ? 1 : 0));
   const place = new Map(order.map((id, i) => [id, i]));
-  const byPlace = (a: string, z: string) => (place.get(a) ?? Infinity) - (place.get(z) ?? Infinity) || (a < z ? -1 : a > z ? 1 : 0);
+  const others = ids.filter((id) => !place.has(id)).sort((a, z) => tierRank(fx(a).tier) - tierRank(fx(z).tier)
+    || fx(z).listed - fx(a).listed || (a < z ? -1 : a > z ? 1 : 0));
+  const fullOrder = [...order, ...others];
+  const at = new Map(fullOrder.map((id, i) => [id, i]));
+  const byFull = (a: string, z: string) => at.get(a)! - at.get(z)!;
   const manualOf = (id: string): Level | undefined => {
     const m = inp.manual[id];
     return m === 'core' || m === 'situ' || m === 'bench' ? m : undefined;
   };
-  const wantIn = ids.filter((id) => manualOf(id) === 'core').sort(byPlace).slice(0, CORE_SIZE);
+  const known = inp.fights.total > 0;
+  const wantIn = ids.filter((id) => manualOf(id) === 'core').sort(byFull).slice(0, CORE_SIZE);
   const out = new Set(ids.filter((id) => manualOf(id) && manualOf(id) !== 'core'));
   const core = [...wantIn];
-  for (const id of order) {
+  if (known) for (const id of fullOrder) {
     if (core.length >= CORE_SIZE) break;
     if (!out.has(id) && !core.includes(id)) core.push(id);
   }
-  core.sort(byPlace);
-  const autoCore = new Set(order.slice(0, CORE_SIZE));
+  core.sort(byFull);
+  const autoCore = new Set(known ? fullOrder.slice(0, CORE_SIZE) : []);
   const inCore = new Set(core);
-  const pushed = order.filter((id) => !out.has(id)).slice(0, CORE_SIZE).filter((id) => !inCore.has(id));
-  const rest = (id: string): Level => (fx(id).fights > 0 || fx(id).fresh ? 'situ' : 'bench');
+  const pushed = known ? fullOrder.filter((id) => !out.has(id)).slice(0, CORE_SIZE).filter((id) => !inCore.has(id)) : [];
+  const rest = (id: string): Level => (!known || fx(id).fights > 0 || fx(id).fresh ? 'situ' : 'bench');
   const of = new Map<string, HeroLevel>();
   for (const id of ids) {
     const manual = manualOf(id);
@@ -113,16 +123,28 @@ export function levelsOf(inp: LevelInput): Levels {
       place: place.get(id) ?? null,
     });
   }
-  return { of, core, order, pushed };
+  return { of, known, core, order, pushed };
 }
 
 // who would drop out of the core if the player moved `id` into it (the move's confirmation names them); [] — nobody
-// (she is in already, or a free place)
-export function dropsIfCore(inp: LevelInput, id: string): string[] {
+// (she is in already, or a free place); null — she is not in and every core place is a hand pick: the UI offers a swap
+// (`swapOut`) instead
+export function dropsIfCore(inp: LevelInput, id: string): string[] | null {
   const now = levelsOf(inp);
   if (now.of.get(id)?.level === 'core') return [];
+  if (fullOfPicks(now)) return null;
   const next = levelsOf({ ...inp, manual: { ...inp.manual, [id]: 'core' } });
   return now.core.filter((h) => !next.core.includes(h));
+}
+
+const fullOfPicks = (lv: Levels) => lv.core.length >= CORE_SIZE && lv.core.every((id) => lv.of.get(id)!.manual === 'core');
+
+// the core is full of hand picks: the one to suggest taking out — the pick that comes last in the full automatic order
+// (fewest fights, then the lowest tier at ★, then fewest listed, then id); null otherwise. The swap is the UI's: remove
+// her manual entry (back to automatic) and set the new hero 'core'
+export function swapOut(inp: LevelInput): string | null {
+  const lv = levelsOf(inp);
+  return fullOfPicks(lv) ? lv.core[lv.core.length - 1] : null; // the core is sorted by the full automatic order
 }
 
 // the input from the page's Ctx: the active roster (known to the data, no replaced Core Fusion base), its stars, the fights

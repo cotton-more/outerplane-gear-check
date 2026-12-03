@@ -3,10 +3,12 @@
 // - weak — a hero the player put in the core that the data don't back: few fights (≤ FEW), not new, tier below S —
 //   «Delta: 0 боёв по гайдам, тир D. Её вещи нужнее X» («только эстетика»). Who would use her pieces is the caller's
 //   (the batch plan over her pieces sits above this feature): `wants`.
-// - fresh — a new hero no guide lists yet, outside the core: «Demiurge Lambda: новая, тир S, в гайдах пока нет» (Q6).
-// - raised — tier raised within RAISED_DAYS, outside the core: «Rhona: тир поднят B → A 18 ноября».
-// - strong — tier S at her ★ with few fights, outside the core, not new: «Demiurge Drakhan».
-// fresh / raised / strong skip a hero the player has placed by hand (his choice stands) — weak is about exactly that choice.
+// - fresh — a new hero no guide lists yet (listed 0), outside the core: «Demiurge Lambda: новая, тир S, в гайдах пока нет» (Q6).
+// - raised — tier raised within RAISED_DAYS, outside the core: «Rhona: тир поднят B → A 18 ноября» (outerpedia's overall
+//   tiers, the ★6 one for heroes with tiers by star).
+// - strong — tier S at her ★ with few fights, outside the core, also a new hero a guide already lists (S6, Q4).
+// A hero outside the core goes down fresh → raised → strong. fresh / raised / strong skip a hero the player has placed
+// by hand (his choice stands) — weak is about exactly that choice.
 // «Оставить как есть» silences a line until its data change: the key carries the numbers it was said with.
 import { storage } from '@/shared/storage';
 import type { HeroLevel, Levels } from './levels';
@@ -19,18 +21,18 @@ export interface Advice {
   kind: AdviceKind;
   fights: number;
   tier: string | null;
-  raised?: [string, string];
+  raised?: [string, string, string]; // [was, now, date]
   to?: { id: string; gain: number }; // weak: the hero who'd gain most from her pieces (the caller's `wants`)
   key: string;                       // what «Оставить как есть» stores: kind, hero and the numbers of the line
 }
 
 const keyOf = (h: HeroLevel, kind: AdviceKind) => `${kind}:${h.id}:${
-  kind === 'raised' ? `${h.raised![0]}>${h.tier}@${h.raised![1]}` : kind === 'fresh' ? `${h.tier}|${h.listed}` : `${h.tier}|${h.fights}`}`;
+  kind === 'raised' ? `${h.raised![0]}>${h.raised![1]}@${h.raised![2]}` : kind === 'fresh' ? `${h.tier}|${h.listed}` : `${h.tier}|${h.fights}`}`;
 
 function kindOf(h: HeroLevel): AdviceKind | null {
   if (h.level === 'core') return h.manual === 'core' && !h.fresh && h.fights <= FEW && h.tier !== 'S' ? 'weak' : null;
   if (h.manual) return null;
-  if (h.fresh) return h.listed === 0 ? 'fresh' : null;
+  if (h.fresh && h.listed === 0) return 'fresh';
   if (h.raised) return 'raised';
   return h.tier === 'S' && h.fights <= FEW ? 'strong' : null;
 }
