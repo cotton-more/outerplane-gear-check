@@ -151,7 +151,8 @@ fi
 # 4. Ветка data/auto — всегда от свежего main, один коммит с docs/. Тот же результат, что уже в PR, не перепушиваем
 new_commit=$(python3 -c 'import json,sys; print((json.load(open(sys.argv[1]))["fetched"]["commit"] or "")[:7])' "$TMP/new.json")
 git switch -q -C "$BRANCH"
-git add -A docs
+# data/ranks.json — tier history (update.py save_ranks): a new hero or tier change of this snapshot rides with its data
+git add -A docs data/ranks.json
 git "${BOT[@]}" commit -qm "Данные outerpedia $new_commit"
 if git fetch -q origin "$BRANCH" 2>/dev/null \
    && [ "$(git rev-parse HEAD^{tree})" = "$(git rev-parse FETCH_HEAD^{tree})" ] \

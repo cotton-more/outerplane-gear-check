@@ -496,6 +496,132 @@ def trans_level(src: dict, cid: str, show: int) -> int:
     return next((s.get("skillLevel", 0) for s in trans_steps(src, cid) if s.get("showStar") == show and s.get("starPlus", 0) == 0), 0)
 
 
+RANK_ORDER = ("S", "A", "B", "C", "D", "E")  # outerpedia's PvE tiers, best first
+
+
+def rank_by_star(src: dict, cid: str, cur: dict, warn: Warnings, who: str) -> list[str] | None:
+    """Char.rankT — the PvE tier at the in-game ★1…6 from outerpedia's rankByTranscend (HISTORY.md 0150). Its keys are
+    transcend steps, not stars (outerpedia 2378d40): transcend.json `star` → `showStar` (9 → ★6, 6 → ★5). Below the
+    first key the first key's tier (a hero is never below its base rarity). None — no per-star tiers: `rank` at every ★."""
+    by = cur.get("rankByTranscend")
+    if not by:
+        return None
+    show = {s.get("star"): s.get("showStar") for s in trans_steps(src, cid) if s.get("starPlus", 0) == 0}
+    at = sorted((show[int(k)], v) for k, v in by.items() if str(k).isdigit() and int(k) in show and v in RANK_ORDER)
+    if len(at) != len(by):
+        warn.add(f"{who}: rankByTranscend {by} не читается (ступень трансценда без звезды или неизвестный тир) — тир по звёздам не показан")
+        return None
+    return [next((v for s, v in reversed(at) if s <= star), at[0][1]) for star in range(1, 7)]
+
+
+# --------------------------------------------------------------------------- tier history (HISTORY.md 0150)
+# outerpedia keeps only today's tier. data/ranks.json records when each hero first appeared in its data and when its PvE
+# tier changed, by outerpedia commit date: {"start", "at", "heroes": {id: [[date, tier], …]}} — the first row is the first
+# sighting, every next row a change. A build appends what a snapshot newer than "at" shows (save_ranks); a page takes only
+# the rows up to its own commit date (rank_fields), so the page stays a function of code + outerpedia commit: rebuilding
+# the published commit (published_dataset, the robot's code publish) gives the same page. A change is dated by the
+# snapshot that first showed it: the seed (--seed-ranks, from the file's git history) has exact dates, the robot's later
+# rows the date of the snapshot it built. The robot commits the file with the data PR (scripts/autoupdate.sh).
+RANKS_FILE = HERE / "data" / "ranks.json"
+
+
+def utc_iso(date: str) -> str:
+    """An ISO date with any offset → "YYYY-MM-DDTHH:MM:SSZ" (string order = time order)."""
+    return (dt.datetime.fromisoformat(date.replace("Z", "+00:00")).astimezone(dt.timezone.utc)
+            .strftime("%Y-%m-%dT%H:%M:%SZ"))
+
+
+def load_ranks() -> dict:
+    if not RANKS_FILE.exists():
+        return {"start": None, "at": None, "heroes": {}}
+    h = parse_json(RANKS_FILE.read_text(encoding="utf-8"), str(RANKS_FILE))
+    return {"start": h.get("start"), "at": h.get("at"), "heroes": h.get("heroes") or {}}
+
+
+def merge_ranks(hist: dict, tiers: dict[str, str | None], date: str | None) -> tuple[dict, bool]:
+    """hist + the snapshot of `date` (hero id → tier). Only a snapshot newer than everything recorded adds rows (an older
+    --ref build must not log a stale tier as a change); (hist, whether a row was added)."""
+    if not date or (hist.get("at") and date <= hist["at"]):
+        return hist, False
+    heroes = {k: [list(r) for r in v] for k, v in hist["heroes"].items()}
+    added = False
+    for cid, tier in tiers.items():
+        rows = heroes.setdefault(cid, [])
+        if not rows or rows[-1][1] != tier:
+            rows.append([date, tier])
+            added = True
+    if not added:
+        return hist, False
+    return {"start": hist.get("start") or date, "at": date, "heroes": heroes}, True
+
+
+def rank_fields(hist: dict, cid: str, date: str | None) -> dict:
+    """Char.since — first sighting "YYYY-MM-DD", only for heroes that came after the history began ("start"); Char.rankUp
+    — [was, "YYYY-MM-DD"] when the hero's latest tier change up to `date` was a rise. The app decides what is recent."""
+    rows = [r for r in hist["heroes"].get(cid, []) if not date or r[0] <= date]
+    out: dict = {}
+    if rows and hist.get("start") and rows[0][0] > hist["start"]:
+        out["since"] = rows[0][0][:10]
+    if len(rows) >= 2:
+        (_, was), (when, now) = rows[-2], rows[-1]
+        if was in RANK_ORDER and now in RANK_ORDER and RANK_ORDER.index(now) < RANK_ORDER.index(was):
+            out["rankUp"] = [was, when[:10]]
+    return out
+
+
+def snapshot_tiers(src: dict) -> dict[str, str | None]:
+    """Every hero of the snapshot → its PvE tier (None — no tier yet)."""
+    return {cid: (src["charsCurated"].get(cid) or {}).get("rank") for cid in src["chars"]}
+
+
+def write_ranks(hist: dict) -> None:
+    """One hero per line: the robot's data PR shows exactly whose tier moved."""
+    rows = [f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False, separators=(',', ':'))}"
+            for k, v in sorted(hist["heroes"].items())]
+    RANKS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    RANKS_FILE.write_text("{\n" + f' "start": {json.dumps(hist["start"])},\n "at": {json.dumps(hist["at"])},\n'
+                          + ' "heroes": {\n' + ",\n".join(rows) + "\n }\n}\n", encoding="utf-8")
+
+
+def save_ranks(src: dict, prov: dict) -> None:
+    """After a build of fresh data: record the snapshot's new heroes and tier changes in data/ranks.json."""
+    if not prov.get("commitDate"):
+        return
+    hist, added = merge_ranks(load_ranks(), snapshot_tiers(src), utc_iso(prov["commitDate"]))
+    if added:
+        write_ranks(hist)
+        log(f"  история тиров: {RANKS_FILE.relative_to(HERE)} дополнена ({hist['at'][:10]})")
+
+
+def seed_ranks(ref: str) -> None:
+    """--seed-ranks: data/ranks.json from scratch, from the git history of outerpedia's data/curated/characters.json up to
+    `ref` (one GitHub API request per 100 commits, then the file at each commit from raw.githubusercontent.com)."""
+    sha, date = resolve_ref(ref)
+    if not date:
+        raise SystemExit("--seed-ranks: нужен GitHub API (дата коммита) — повтори позже")
+    rel = SOURCE_FILES["charsCurated"]
+    commits: list[tuple[str, str]] = []
+    page = 1
+    while True:
+        url = f"https://api.github.com/repos/{REPO}/commits?path={rel}&sha={sha}&per_page=100&page={page}"
+        headers = {"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"} if os.environ.get("GITHUB_TOKEN") else {}
+        batch = parse_json(http_get(url, timeout=30, headers=headers), url)
+        commits += [(c["sha"], utc_iso(c["commit"]["committer"]["date"])) for c in batch]
+        if len(batch) < 100:
+            break
+        page += 1
+    commits.sort(key=lambda c: c[1])
+    log(f"История тиров: {len(commits)} коммитов {rel} до {sha[:7]}")
+    hist: dict = {"start": None, "at": None, "heroes": {}}
+    for csha, cdate in commits:
+        cur = parse_json(fetch_retry(f"https://raw.githubusercontent.com/{REPO}/{csha}/{rel}", rel), rel)
+        hist, _ = merge_ranks(hist, {cid: (c or {}).get("rank") for cid, c in cur.items()}, cdate)
+    hist["at"] = max(hist["at"] or "", utc_iso(date))  # the ref itself: nothing older than it adds rows later
+    write_ranks(hist)
+    log(f"Готово: {RANKS_FILE.relative_to(HERE)} — героев {len(hist['heroes'])}, "
+        f"смен тира {sum(len(v) - 1 for v in hist['heroes'].values())}, с {hist['start'][:10]}")
+
+
 def unique_passive(src: dict, cid: str) -> str | None:
     """The hero's transcend passive skill id ("skill 8"); Luna and Saeran have two kits with identical rows — the first."""
     ch = src["dmgChars"]["characters"].get(cid) or {}
@@ -1209,6 +1335,9 @@ def build_dataset(src: dict, prov: dict, warn: Warnings) -> dict:
 
     chars = []
     names_seen: dict[str, list[dict]] = {}
+    # tier history up to this snapshot (in memory; save_ranks writes it after a fresh build)
+    date = utc_iso(prov["commitDate"]) if prov.get("commitDate") else None
+    ranks, _ = merge_ranks(load_ranks(), snapshot_tiers(src), date)
     for cid, c in src["chars"].items():
         base = en(c.get("name"))
         prefix = prefix_of(c)
@@ -1241,6 +1370,9 @@ def build_dataset(src: dict, prov: dict, warn: Warnings) -> dict:
             warn.add(f"{entry['name']}: день рождения «{bday}» не в формате MM/DD — поздравления не будет")
         if m := re.fullmatch(r"present_0([1-5])", str(c.get("gift") or "")):
             entry["gift"] = int(m.group(1))
+        if rank_t := rank_by_star(src, cid, cur, warn, entry["name"]):
+            entry["rankT"] = rank_t
+        entry.update(rank_fields(ranks, cid, date))
         names_seen.setdefault(entry["name"].lower(), []).append(entry)
         who = entry["name"] or entry["slug"]
         for b in src["reco"].get(cid, []) or []:
@@ -2503,7 +2635,11 @@ def main() -> None:
                                                              "что в DIR/index.html, за свежими данными не ходить (task preview)")
     ap.add_argument("--dev-data", type=Path, metavar="FILE", help="only the dataset as JSON for task dev: the outerpedia commit "
                                                                    "of docs/index.html, built by this update.py (no app, no images)")
+    ap.add_argument("--seed-ranks", action="store_true", help="rebuild data/ranks.json (tier history) from the git history of "
+                                                               "outerpedia's characters.json up to --ref, then exit")
     args = ap.parse_args()
+    if args.seed_ranks:
+        return seed_ranks(args.ref)
     if args.dev_data:
         return main_dev_data(args)
     if args.same_data and not args.pwa:
@@ -2517,6 +2653,7 @@ def main() -> None:
     warn = Warnings()
     src, prov = load_sources(args.source, args.ref)
     data = build_dataset(src, prov, warn)
+    save_ranks(src, prov)
     data["img"] = collect_images(data, embed=not args.no_embed, warn=warn, refresh=args.refresh_images)
 
     prev = previous_data(out)
@@ -2670,6 +2807,7 @@ def main_pwa(args) -> None:
         log(f"Снимок данных прежний: {pub[:7]}" + (" — тот же коммит outerpedia" if kind == "same-commit" else
             f" — у outerpedia новый коммит {prov['commit'][:7]}, но то, что строит этот код, не изменилось"))
     carry_new_ids(data, prev)
+    save_ranks(src, prov)
     info = build_pwa(site, data, render_document, warn, args.refresh_images)
     if args.dump_json:
         slim = {k: v for k, v in data.items() if k != "img"}

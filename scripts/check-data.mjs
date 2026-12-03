@@ -319,6 +319,20 @@ function problems(D) {
   // boss fights (update.py build_bosses): count, RES by stage, heroes of the guide teams, two known numbers
   // birthdays (update.py, HISTORY.md 0240): every hero has one in outerpedia's profile
   if (D.chars.filter((c) => c.bday).length < D.chars.length * 0.9) out.add('дни рождения (bday) есть меньше чем у 90% героев — формат profile.birthday изменился?');
+  // tier by ★ (update.py rank_by_star, HISTORY.md 0150): rankByTranscend keys are transcend steps (9 → ★6, 6 → ★5) —
+  // Monad Eva A at ★4, S from ★5; Demiurge Astei S only at ★6. A wrong step map shifts every hero's tier by a star
+  const tOf = (n) => D.chars.find((c) => c.name === n)?.rankT?.join('');
+  const tBad = [['Monad Eva', 'AAAASS'], ['Demiurge Astei', 'AAAAAS']].filter(([n, want]) => tOf(n) !== want).map(([n, want]) => `${n} ${tOf(n) ?? '—'} вместо ${want}`);
+  if (D.chars.length && tBad.length) out.add(`тир по звёздам (rankT): ${tBad.join(', ')} — формат rankByTranscend или transcend.json изменился?`);
+  const tWrong = D.chars.filter((c) => c.rankT && !(c.rankT.length === 6 && c.rankT.every((r) => 'SABCDE'.includes(r) && r.length === 1)));
+  if (tWrong.length) out.add(`тир по звёздам (rankT) не 6 букв S…E: ${tWrong.slice(0, 5).map((c) => c.name).join(', ')}`);
+  // tier history (data/ranks.json, update.py rank_fields): Rhona B → A on 2026-11-18 and Aisla first seen on 2026-11-07
+  // are in the seed; a lost or reset file drops every «new» and «tier raised» silently
+  const DAY = /^\d{4}-\d{2}-\d{2}$/;
+  const hBad = D.chars.filter((c) => (c.since && !DAY.test(c.since)) || (c.rankUp && !(c.rankUp.length === 2 && 'SABCDE'.includes(c.rankUp[0]) && DAY.test(c.rankUp[1]))));
+  if (hBad.length) out.add(`история тиров (since, rankUp) не в формате: ${hBad.slice(0, 5).map((c) => c.name).join(', ')}`);
+  const aisla = D.chars.find((c) => c.name === 'Aisla');
+  if (aisla && aisla.since !== '2026-11-07') out.add(`история тиров: Aisla since ${aisla.since ?? '—'}, ждём 2026-11-07 — data/ranks.json потерян или пересобран не с начала (update.py --seed-ranks)?`);
   const B = D.bosses;
   if (!B) out.add('нет боссов outerpedia (bosses): не получен список гайдов?');
   else {

@@ -48,6 +48,13 @@ export interface Char {
   // t.bday.gifts) — the birthday card (features/roster/birthday). Missing in old snapshots: no card
   bday?: string;
   gift?: number;
+  // focus (HISTORY.md 0150): rankT — the PvE tier at the in-game ★1…6 (outerpedia rankByTranscend; missing — `rank` at
+  // every ★); since — "YYYY-MM-DD" the hero first appeared in outerpedia's data, only for heroes that came after the
+  // tier history began (data/ranks.json); rankUp — [was, "YYYY-MM-DD"] when the latest tier change was a rise. The app
+  // decides what counts as recent. Missing in old snapshots
+  rankT?: string[];
+  since?: string;
+  rankUp?: [string, string];
   builds: Build[];
   gameSets?: string[];
   rankPvp: string | null;
