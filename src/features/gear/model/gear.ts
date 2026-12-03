@@ -11,6 +11,7 @@ import { comboSig } from '@/game/build/variants';
 import { DROP_LEVEL, MAX_LIT, MAX_SUBS, withinCap, type Subs } from '@/game/item/subs';
 import { isBt, type Bt, type ItemInput } from '@/game/item/item';
 import type { EffCal } from '@/game/stat/eff';
+import { LEVELS, type Level } from '@/features/focus/levels';
 
 
 export interface Piece {
@@ -57,6 +58,10 @@ export interface GearStore {
   // (lv120). Doesn't depend on the pool; Core Fusion moves it X → CF like the stars (in the game Core Fusion X keeps the
   // hero's level as it keeps the stars)
   lv?: Record<string, 100 | 120>;
+  // hero → the focus level the player chose by hand (HISTORY.md 0150; features/focus/levels): it wins over the automatic
+  // one. No entry — automatic. Doesn't depend on the pool; Core Fusion moves it X → CF like the stars (CF X holds X's
+  // fights). Not in the hero share code
+  focus?: Record<string, Level>;
   // parked pieces (MODEL.md §5, HISTORY.md 0200-boss E2b Q2–Q3): taken off in a trade and given to nobody — they stay in the pool
   // of the hero they came off, not worn, locked in the game, until someone wears them. Ids in the order parked; park ⊂
   // pooled and not worn (syncWorn). The verdict, reserves, material and the batch see a pool without them (activePieces);
@@ -166,21 +171,22 @@ export const isWorn = (st: GearStore, charId: string, p: Pick<Piece, 'id' | 'slo
 // которые есть и у других, остаются у них (gc). Dropped — всё, что ушло, для «Вернуть»
 export interface Dropped {
   charId: string; ids: string[]; pieces: Record<string, Piece>; at: number;
-  worn?: Worn; pin?: string; crit?: number; stars?: number; eff?: EffCal; lv?: 100 | 120; park?: string[];
+  worn?: Worn; pin?: string; crit?: number; stars?: number; eff?: EffCal; lv?: 100 | 120; focus?: Level; park?: string[];
 }
 export function dropChar(st: GearStore, charId: string): { st: GearStore; dropped: Dropped } {
   const ids = st.pools[charId] ?? [];
   const { [charId]: _, ...pools } = st.pools;
-  const { pin: _p, crit: _c, stars: _s, eff: _e, lv: _l, ...rest } = st;
+  const { pin: _p, crit: _c, stars: _s, eff: _e, lv: _l, focus: _f, ...rest } = st;
   const { [charId]: myPin, ...pin } = st.pin ?? {};
   const { [charId]: myCrit, ...crit } = st.crit ?? {};
   const { [charId]: myStars, ...stars } = st.stars ?? {};
   const { [charId]: myEff, ...eff } = st.eff ?? {};
   const { [charId]: myLv, ...lv } = st.lv ?? {};
+  const { [charId]: myFocus, ...focus } = st.focus ?? {};
   const next = gc({
     ...rest, pools, ...(Object.keys(pin).length ? { pin } : {}), ...(Object.keys(crit).length ? { crit } : {}),
     ...(Object.keys(stars).length ? { stars } : {}), ...(Object.keys(eff).length ? { eff } : {}),
-    ...(Object.keys(lv).length ? { lv } : {}),
+    ...(Object.keys(lv).length ? { lv } : {}), ...(Object.keys(focus).length ? { focus } : {}),
   });
   const parked = ids.filter((id) => st.park?.includes(id) && !next.park?.includes(id));
   const dropped: Dropped = {
@@ -194,6 +200,7 @@ export function dropChar(st: GearStore, charId: string): { st: GearStore; droppe
     ...(myStars !== undefined ? { stars: myStars } : {}),
     ...(myEff !== undefined ? { eff: myEff } : {}),
     ...(myLv !== undefined ? { lv: myLv } : {}),
+    ...(myFocus !== undefined ? { focus: myFocus } : {}),
   };
   return { st: next, dropped };
 }
@@ -210,10 +217,11 @@ export function undoDrop(st: GearStore, d: Dropped): GearStore {
   const stars = d.stars !== undefined ? { ...st.stars, [d.charId]: st.stars?.[d.charId] ?? d.stars } : st.stars;
   const eff = d.eff !== undefined ? { ...st.eff, [d.charId]: st.eff?.[d.charId] ?? d.eff } : st.eff;
   const lv = d.lv !== undefined ? { ...st.lv, [d.charId]: st.lv?.[d.charId] ?? d.lv } : st.lv;
+  const focus = d.focus !== undefined ? { ...st.focus, [d.charId]: st.focus?.[d.charId] ?? d.focus } : st.focus;
   const park = d.park ? [...(st.park ?? []), ...d.park.filter((id) => !st.park?.includes(id))] : st.park;
   return syncWorn({
     ...st, pieces, pools: Object.fromEntries(entries), ...(worn ? { worn } : {}), ...(pin ? { pin } : {}), ...(crit ? { crit } : {}),
-    ...(stars ? { stars } : {}), ...(eff ? { eff } : {}), ...(lv ? { lv } : {}), ...(park ? { park } : {}),
+    ...(stars ? { stars } : {}), ...(eff ? { eff } : {}), ...(lv ? { lv } : {}), ...(focus ? { focus } : {}), ...(park ? { park } : {}),
   });
 }
 
@@ -371,6 +379,19 @@ export function setLevel(st: GearStore, charId: string, v: 100 | 120 | null): Ge
   const lv = v === null ? rest : { ...rest, [charId]: v };
   const next: GearStore = { ...st, lv };
   if (!Object.keys(lv).length) delete next.lv;
+  return next;
+}
+
+// the hero's focus level chosen by hand (HISTORY.md 0150); null — automatic
+export const focusOf = (st: Pick<GearStore, 'focus'>, charId: string): Level | null => st.focus?.[charId] ?? null;
+// choose it (null — back to automatic). Anything else or nothing changed — the same store
+export function setFocus(st: GearStore, charId: string, v: Level | null): GearStore {
+  if (v !== null && !LEVELS.includes(v)) return st;
+  if (focusOf(st, charId) === v) return st;
+  const { [charId]: _, ...rest } = st.focus ?? {};
+  const focus = v === null ? rest : { ...rest, [charId]: v };
+  const next: GearStore = { ...st, focus };
+  if (!Object.keys(focus).length) delete next.focus;
   return next;
 }
 

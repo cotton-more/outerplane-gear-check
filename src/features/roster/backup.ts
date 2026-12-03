@@ -1,4 +1,4 @@
-// Резервная копия одним кодом (DEVELOPMENT.md "Storage and URLs"): ростер и экипировка — «OGC-GEAR10-» и base62 с CRC-32
+// Резервная копия одним кодом (DEVELOPMENT.md "Storage and URLs"): ростер и экипировка — «OGC-GEAR12-» и base62 с CRC-32
 // (shared/bits). Номер после OGC-GEAR больше 2: выпущенные версии читают такой код как «новее — обнови страницу».
 // В коде — весь ростер (и герои, которых нет в данных), у каждого героя с вещами — пул в прежнем порядке (вещь —
 // запись SPEC 1 и дата) и надетое, у каждого закрепившего — закреплённый набор (stat-sets PLAN Д11): по имени билда и
@@ -13,6 +13,8 @@
 // wrote T0 for «below T4, exact unknown» — read as «T?» (null).
 // From OGC-GEAR11 — a piece's Transistone lock (0295): after the parked block a flag, then per pool piece a flag and, if set, the row
 // (2 bits) of the one substat still open. Not in the hero code and not in the chat piece code.
+// From OGC-GEAR12 — the hero's focus level chosen by hand (HISTORY.md 0150): a flag and 2 bits (0 core, 1 situational,
+// 2 bench), after the level; a hero with only a focus level is in the list too. Not in the hero code.
 // Не переносится (решение 3): незнакомые поля, номера вещей (выдаются заново), порядок ростера, отдельные «жёлтые».
 // Общая запись (вещь в пулах двух героев) становится двумя копиями.
 // OGC-GEAR8 (no parking), OGC-GEAR7 (no level), OGC-GEAR6 (no EFF), OGC-GEAR5 (no stars), OGC-GEAR4 (no N) and OGC-GEAR3 (before pinning) still read: выбранный билд, «Не отдавать» и «Собираю / Не собираю» в нём пропускаются.
@@ -21,12 +23,14 @@ import { BitReader, BitWriter, seal, unseal, widthOf } from '@/shared/bits';
 import { MAX_SUBS } from '@/game/item/subs';
 import { EFF_MAX, type GearStore, type Piece, type Worn } from '@/features/gear/model/gear';
 import type { EffCal } from '@/game/stat/eff';
+import { LEVELS, type Level } from '@/features/focus/levels';
 import { readBody, readSlot, writeBody, writeSlot } from '@/features/gear/store/pieceCode';
 import { readGearCode } from '@/features/gear/store/gearStore';
 import { heroCodeIn } from '@/features/gear/store/heroCode';
 import { parseRoster } from './rosterCode';
 
-const VERSION = 11;
+const VERSION = 12;
+const FOCUS_BITS = 2; // LEVELS index: core, situ, bench
 const OPEN_BITS = 2; // the open substat's row 0…3
 const CRIT_BITS = 7; // N 0…100
 const STAR_BITS = 3; // ★ 1…6
@@ -76,7 +80,8 @@ export function encodeBackup(st: GearStore, roster: readonly string[]): string {
   };
   const typed = Object.keys(st.eff ?? {}).filter((id) => effOf(id) !== null);
   const levelled = Object.keys(st.lv ?? {}).filter((id) => st.lv![id] === 100 || st.lv![id] === 120);
-  const heroes = [...new Set([...roster, ...pools.map(([id]) => id), ...pinners, ...critters, ...starred, ...typed, ...levelled])];
+  const focused = Object.keys(st.focus ?? {}).filter((id) => LEVELS.includes(st.focus![id]));
+  const heroes = [...new Set([...roster, ...pools.map(([id]) => id), ...pinners, ...critters, ...starred, ...typed, ...levelled, ...focused])];
   if (!heroes.length) return '';
   const nums = heroes.filter((id) => asNum(id) !== null).sort((a, z) => asNum(a)! - asNum(z)!);
   const strs = heroes.filter((id) => asNum(id) === null);
@@ -139,6 +144,9 @@ export function encodeBackup(st: GearStore, roster: readonly string[]): string {
     const lv = levelled.includes(id) ? st.lv![id] : null;
     w.put(lv !== null ? 1 : 0, 1);
     if (lv !== null) w.put(lv === 120 ? 1 : 0, 1);
+    const focus = focused.includes(id) ? LEVELS.indexOf(st.focus![id]) : -1;
+    w.put(focus >= 0 ? 1 : 0, 1);
+    if (focus >= 0) w.put(focus, FOCUS_BITS);
   }
   return `OGC-GEAR${VERSION}-${seal(w.bits)}`;
 }
@@ -161,7 +169,8 @@ export function decodeBackup(text: string): Backup | 'newer' | 'broken' | null {
 }
 
 // v — версия кода: 3 — после пула выбранный билд и «Не отдавать», затем «Собираю»; всё это пропускаем; 4 — закрепление;
-// 5 — plus the hero's N; 6 — plus the hero's stars; 7 — plus the typed EFF; 8 — plus the hero's level; 9 — plus parked pieces
+// 5 — plus the hero's N; 6 — plus the hero's stars; 7 — plus the typed EFF; 8 — plus the hero's level; 9 — plus parked pieces;
+// 10 — exact Breakthrough; 11 — plus the Transistone lock; 12 — plus the focus level
 function read(r: BitReader, v: number): Backup {
   const names: string[] = [], sigs: string[] = [];
   for (let n = r.vlq(3); n > 0; n--) names.push(r.str());
@@ -182,7 +191,7 @@ function read(r: BitReader, v: number): Backup {
   const st: GearStore = { v: 3, seq: 0, pieces: {}, pools: {}, btx: true }; // bt already read by the code's version (readBody exact)
   const roster: string[] = [];
   const worn: Record<string, Worn> = {}, pin: Record<string, string> = {}, crit: Record<string, number> = {}, stars: Record<string, number> = {};
-  const eff: Record<string, EffCal> = {}, lv: Record<string, 100 | 120> = {};
+  const eff: Record<string, EffCal> = {}, lv: Record<string, 100 | 120> = {}, focus: Record<string, Level> = {};
   const park: string[] = [];
   for (const id of heroes) {
     if (r.get(1)) roster.push(id);
@@ -242,6 +251,11 @@ function read(r: BitReader, v: number): Backup {
       eff[id] = { typed, at };
     }
     if (v > 7 && r.get(1)) lv[id] = r.get(1) ? 120 : 100;
+    if (v > 11 && r.get(1)) {
+      const l = LEVELS[r.get(FOCUS_BITS)];
+      if (!l) throw new RangeError('focus');
+      focus[id] = l;
+    }
   }
   if (r.left) throw new RangeError('tail');
   return {
@@ -249,12 +263,13 @@ function read(r: BitReader, v: number): Backup {
     raw: {
       ...st, ...(Object.keys(worn).length ? { worn } : {}), ...(Object.keys(pin).length ? { pin } : {}),
       ...(Object.keys(crit).length ? { crit } : {}), ...(Object.keys(stars).length ? { stars } : {}),
-      ...(Object.keys(eff).length ? { eff } : {}), ...(Object.keys(lv).length ? { lv } : {}), ...(park.length ? { park } : {}),
+      ...(Object.keys(eff).length ? { eff } : {}), ...(Object.keys(lv).length ? { lv } : {}),
+      ...(Object.keys(focus).length ? { focus } : {}), ...(park.length ? { park } : {}),
     },
   };
 }
 
-// Что вставили в поле «Резервная копия» (SPEC 2.4): код копии (OGC-GEAR3 … OGC-GEAR10); старый код экипировки (OGC-GEAR1, OGC-GEAR2 — как
+// Что вставили в поле «Резервная копия» (SPEC 2.4): код копии (OGC-GEAR3 … OGC-GEAR12); старый код экипировки (OGC-GEAR1, OGC-GEAR2 — как
 // есть, проверит loadGear); старый код ростера (slug или id через пробел, запятую, точку с запятой) — узнанные герои;
 // код новее; новый код, но повреждён; код героя или ссылка показа; прочее
 export type Pasted =
