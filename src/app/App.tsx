@@ -49,6 +49,7 @@ import { BatchMarks } from '@/features/batch/ui/BatchMarks';
 import { BatchPanel, batchTitle } from '@/features/batch/ui/BatchPanel';
 import { AskSheet } from '@/shared/ui/AskSheet';
 import { makeCtx, NO_LV, NO_STARS } from '@/game/context';
+import { focusInput, levelsOf, withFocus } from '@/features/focus/levels';
 import { useIndex } from '@/game/data/IndexContext';
 import { heroName } from '@/game/hero/HeroName';
 import { Holders } from '@/features/gear/ui/Holders';
@@ -117,8 +118,14 @@ export function App() {
   const demoTry = demo ? { value: demo.tryOn, set: (v: TryOn | null) => setDemo((d) => d && { ...d, tryOn: v }) } : null;
   // Core Fusion (features/gear/model/fusion): есть CF — X неактивен (X → CF): не кандидат вердикта, не в списке героев и не герой режима «для героя»
   const off = useMemo(() => replacedX(idx, roster, gear.store.pools), [idx, roster, gear.store.pools]);
-  const ctx = useMemo(() => makeCtx(idx, s.settings, roster, t, off, gear.store.stars ?? NO_STARS, gear.store.lv ?? NO_LV),
+  const base = useMemo(() => makeCtx(idx, s.settings, roster, t, off, gear.store.stars ?? NO_STARS, gear.store.lv ?? NO_LV),
     [idx, s.settings, roster, t, off, gear.store.stars, gear.store.lv]);
+  // focus levels (features/focus, HISTORY.md 0150): core / situational / bench decide who receives pieces (ctx.focus). Per
+  // roster, stars, manual moves and the day («new» and «tier raised» count days); off without a roster scope or guide data
+  const day = new Date().toISOString().slice(0, 10);
+  const levels = useMemo(() => (base.scoped ? levelsOf(focusInput(base, gear.store.focus ?? {}, Date.parse(day))) : null),
+    [base, gear.store.focus, day]);
+  const ctx = useMemo(() => withFocus(base, levels), [base, levels]);
   // экипировка по пулу (features/gear/pool): вид — один раз на хранилище
   const view = useMemo(() => poolView(ctx, gear.store), [ctx, gear.store]);
   // у кого есть вещи: персонаж → сколько отмечено надетым (плитки, «Доодеть» в списке и в «Ещё»)

@@ -4,7 +4,7 @@
 import { CFG } from '@/game/config';
 import { isArmor } from '@/game/data';
 import type { Char } from '@/game/data/types';
-import type { Ctx } from '@/game/context';
+import { benched, levelOf, type Ctx } from '@/game/context';
 import { buildsOf, combosWith } from '@/game/build/builds';
 import { partKey, profileFor, type Profile } from '@/game/build/profile';
 import { scoreBuild, tempOk } from '@/game/build/score';
@@ -215,6 +215,7 @@ export interface Result {
   reserve: Char[];            // reserve (items 3b, 3c)
   overEpic?: boolean;         // reserve: reserve[0] holds a good Epic of this set and slot, this Legendary waits for a good Legendary
   maybe: Char[];              // «Спорно»
+  bench?: HeroRes;            // junk / «Спорно»: the bench hero who would wear it (focus levels, HISTORY.md 0150 Q9) — the line and «give»
   same: Same | null;          // похоже, это отложенная раньше вещь или обещанная в «Надеть в игре» (её запись в расчёт не входит)
 }
 
@@ -224,13 +225,16 @@ export const rosterChars = (ctx: Ctx): Char[] =>
 
 // A weak reserve piece feeds whoever gets a good piece of its set, slot and grade first, not only its holder (owner,
 // 2026-10-07): after the hero's own reserves, other roster heroes' reserves of that kind fill the feeds up to T4.
-// Reserves of one kind are interchangeable (owner, 2026-10-08: any locked one in the game)
-function feedFrom(hps: HeroPool[], x: Piece, h: HeroRes): HeroRes {
+// Reserves of one kind are interchangeable (owner, 2026-10-08: any locked one in the game). Focus levels (HISTORY.md 0150
+// Q4): a bench hero's reserves feed anyone (bench = donor); a core hero's reserves wait for the core — a hero outside the
+// core doesn't eat them (T4 feed goes to the core first)
+function feedFrom(ctx: Ctx, hps: HeroPool[], x: Piece, h: HeroRes): HeroRes {
   let left = feedsLeft(x) - h.reserveBt.length;
   if (!h.bar || (!isArmor(x.slot) && h.temp) || left <= 0) return h; // a stopgap weapon or accessory isn't fed
   const fed = [...h.reserveBt];
+  const outside = ctx.focus && levelOf(ctx, h.c.id) !== 'core';
   for (const hp of hps) {
-    if (hp.c === h.c) continue;
+    if (hp.c === h.c || (outside && levelOf(ctx, hp.c.id) === 'core')) continue;
     for (const id of hp.info.reserve.get(reserveKey(x)) ?? []) {
       const p = hp.pieces.find((q) => q.id === id);
       if (!p || !sameForBt(x, p) || left <= 0) continue;
@@ -250,7 +254,7 @@ const reservesOf = (hps: HeroPool[], x: Piece): number => hps.reduce((n, hp) => 
 export function fillerWaits(ctx: Ctx, pools: Pools, input: ItemInput): boolean {
   if (!ctx.scoped || input.unlisted || isArmor(input.slot)) return false;
   return rosterChars(ctx).some((c) => {
-    if (!wearable(ctx, c, input)) return false;
+    if (benched(ctx, c.id) || !wearable(ctx, c, input)) return false;
     const hp = pools(c.id);
     return !!hp && !hp.info.layout[input.slot] && fillerFits(ctx, c, input);
   });
@@ -263,33 +267,60 @@ export function fillerWaits(ctx: Ctx, pools: Pools, input: ItemInput): boolean {
 // Batch plan (features/batch): skip — heroes left out for this piece («Не брать»); full — material targets that already
 // get four pieces in the plan. promised — records with a live promise in «Надеть в игре» over all heroes (screens/eval
 // useVerdictModel): the same-piece guard covers them too; the batch plan doesn't pass it
-export interface VerdictOpts { twin?: boolean; skip?: ReadonlySet<string>; full?: ReadonlySet<string>; promised?: ReadonlySet<string> }
+// give — bench heroes the player gives this piece to anyway (the bench line's action in a batch): receivers for it
+export interface VerdictOpts { twin?: boolean; skip?: ReadonlySet<string>; full?: ReadonlySet<string>; promised?: ReadonlySet<string>; give?: ReadonlySet<string> }
+
+// The gain that decides who gets a piece (focus levels, owner Q5 (b)): a core hero's gain × CFG.focusCore. Only for choosing
+// who — the «+N» shown stays the real gain. A loss is not a gain: a rank-up at a cost isn't doubled
+export const weighed = (ctx: Pick<Ctx, 'focus'>, c: Pick<Char, 'id'>, gain: number): number =>
+  gain > 0 && levelOf(ctx, c.id) === 'core' ? gain * CFG.focusCore : gain;
+const coreFirst = (ctx: Ctx, c: Char): number => (levelOf(ctx, c.id) === 'core' ? 0 : 1);
+
 export function verdictOf(ctx: Ctx, pools: Pools, input: ItemInput, opts: VerdictOpts = {}): Result | null {
   if (!ctx.scoped || input.unlisted || Object.keys(input.subs).length < dropSubs(input.grade)) return null;
   const x = formPiece(input);
   const all = rosterChars(ctx).filter((c) => wearable(ctx, c, x) && !opts.skip?.has(c.id)).map((c) => pools(c.id)).filter((h): h is HeroPool => !!h);
   const same = opts.twin ? null : sameOf(all, x, opts.promised);
-  const hps = same ? all.map((hp) => (hp.c === same.c ? heroPool(ctx, hp.c, hp.pieces.filter((p) => p !== same.piece), hp.wornIds, hp.P.pin?.key, hp.P.need)! : hp)) : all;
-  const heroes = hps.map((hp) => feedFrom(hps, x, heroOutcome(hp, x)));
+  // every candidate, bench included: the same-piece guard and the reserves that feed (bench = donor)
+  const pooled = same ? all.map((hp) => (hp.c === same.c ? heroPool(ctx, hp.c, hp.pieces.filter((p) => p !== same.piece), hp.wornIds, hp.P.pin?.key, hp.P.need)! : hp)) : all;
+  // receivers (focus levels, HISTORY.md 0150 stage C): core and situational; a bench hero only when the player gives it to her
+  const hps = pooled.filter((hp) => !benched(ctx, hp.c.id) || !!opts.give?.has(hp.c.id));
+  const heroes = hps.map((hp) => feedFrom(ctx, pooled, x, heroOutcome(hp, x)));
   const res = (kind: Kind, more: Partial<Result> = {}): Result =>
     ({ kind, heroes, named: [], now: [], reserve: [], maybe: [], same, ...more });
   // a filler comes after every other wear (HISTORY.md 0220): its gain is the whole piece because the slot was empty, but
   // it stays only until a better piece drops — the hero who wants this piece (rank, points) is named first, gets the stamp
-  // and the batch's «Надеть»
-  const wear = heroes.filter((h) => h.kind === 'wear').sort((a, z) => Number(a.filler) - Number(z.filler) || z.dV - a.dV || z.margin - a.margin);
+  // and the batch's «Надеть». A core hero's gain counts double here (weighed)
+  const wear = heroes.filter((h) => h.kind === 'wear').sort((a, z) => Number(a.filler) - Number(z.filler)
+    || weighed(ctx, z.c, z.dV) - weighed(ctx, a.c, a.dV) || weighed(ctx, z.c, z.margin) - weighed(ctx, a.c, a.margin));
   const ptsOf = (t: Target) => piecePoints(hps.find((hp) => hp.c === t.c)!.P, t.piece);
-  const now = hps.flatMap((hp) => materialTargets(hp, x)).filter((n) => !opts.full?.has(n.piece.id)).sort((a, z) => ptsOf(z) - ptsOf(a));
+  // Breakthrough material: the core's pieces first (Q4: T4 feed goes to the core first), then the most points
+  const now = hps.flatMap((hp) => materialTargets(hp, x)).filter((n) => !opts.full?.has(n.piece.id))
+    .sort((a, z) => coreFirst(ctx, a.c) - coreFirst(ctx, z.c) || ptsOf(z) - ptsOf(a));
   // feed beats a filler (owner 2026-10-14, HISTORY.md 0220 D4): a Breakthrough step of a recommended piece is for good, a
   // filler only until a better piece drops
   if (wear.length && !(now.length && wear.every((h) => h.filler))) return res('wear', { named: wear.slice(0, 3) });
-  const keep = heroes.filter((h) => h.kind === 'keep').sort((a, z) => z.margin - a.margin);
+  const keep = heroes.filter((h) => h.kind === 'keep').sort((a, z) => weighed(ctx, z.c, z.margin) - weighed(ctx, a.c, a.margin));
   if (keep.length) return res('keep', { sub: keep[0].sub, named: keep.slice(0, 3) });
   if (now.length) return res('material', { sub: 'now', now });
   // a Legendary reserve no longer waits behind an Epic one (grade-aware reserveKey): В1а «пусть лежит» is gone
-  // the hero who already has it set aside goes first: the title names them
-  const rh = reservesOf(hps, x) >= CFG.reserveMax ? [] : hps.filter((hp, i) => reserveFor(hp, x, heroes[i])).sort((a, z) => Number(z.c === same?.c) - Number(a.c === same?.c));
+  // the hero who already has it set aside goes first: the title names them. Reserves only for the core (Q4); the cap counts
+  // every hero's
+  const rh = reservesOf(pooled, x) >= CFG.reserveMax ? [] : hps.filter((hp, i) => (!ctx.focus || levelOf(ctx, hp.c.id) === 'core') && reserveFor(hp, x, heroes[i]))
+    .sort((a, z) => Number(z.c === same?.c) - Number(a.c === same?.c));
   if (rh.length) return res('material', { sub: 'reserve', reserve: rh.map((hp) => hp.c), overEpic: overEpic(rh[0], x) });
+  const bench = benchOf(ctx, pooled, hps, x);
   const maybe = maybeFor(ctx, x);
-  if (maybe.length) return res('maybe', { maybe });
-  return res('junk');
+  if (maybe.length) return res('maybe', { maybe, ...(bench ? { bench } : {}) });
+  return res('junk', bench ? { bench } : {});
+}
+
+// The bench line (HISTORY.md 0150 Q9): a piece no receiver takes that a bench hero would wear — the best of them (a rank-up
+// first, then the gain), for «Разобрать» with «подошла бы X (скамейка) +N» and the action to give it to her anyway. Not a
+// filler: an empty slot of a bench hero is no reason
+function benchOf(ctx: Ctx, pooled: HeroPool[], hps: HeroPool[], x: Piece): HeroRes | null {
+  if (!ctx.focus) return null;
+  const outs = pooled.filter((hp) => !hps.includes(hp)).map((hp) => heroOutcome(hp, x)).filter((h) => h.kind === 'wear' && !h.filler)
+    .sort((a, z) => Number(z.rankUp) - Number(a.rankUp) || z.dV - a.dV || (a.c.name < z.c.name ? -1 : 1));
+  return outs[0] ?? null;
 }

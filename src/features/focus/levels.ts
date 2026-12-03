@@ -15,12 +15,12 @@
 //   13th: `dropsIfCore` says null and `swapOut` names the hand pick to swap (S5). More manual core heroes than CORE_SIZE
 //   (stored data; the UI doesn't allow it) — the first ones by the automatic order stay; the rest fall back to their
 //   non-core level.
-import type { Ctx } from '@/game/context';
+import type { Ctx, FocusLevel } from '@/game/context';
 import type { Char } from '@/game/data/types';
 import { heroStar } from '@/game/hero/star';
 import { fightsAt, fightsOf, type Fights } from './fights';
 
-export type Level = 'core' | 'situ' | 'bench';
+export type Level = FocusLevel;
 export const LEVELS: readonly Level[] = ['core', 'situ', 'bench'];
 export const CORE_SIZE = 12;
 // «new»: first seen in outerpedia's data within this many days (A4, on the data 2026-12-03: guides still had none of the
@@ -152,3 +152,15 @@ export function focusInput(ctx: Pick<Ctx, 'idx' | 'roster' | 'off' | 'stars'>, m
   const roster = [...ctx.roster].filter((id) => ctx.idx.CHAR[id] && !ctx.off.has(id));
   return { chars: ctx.idx.CHAR, roster, stars: ctx.stars, fights: fightsOf(ctx.idx.D.bosses, roster, ctx.idx.FUSED), manual, now };
 }
+
+// The levels for the verdict, the batch and the reserves (stage C): ctx.focus. Off — null — without a roster scope (every
+// hero is a candidate, none has a level: review 0151 «carry into stage C») and without guide data (`known` false: never
+// dismantle «for focus» then)
+export function focusMap(ctx: Pick<Ctx, 'scoped'>, lv: Levels | null): ReadonlyMap<string, Level> | null {
+  if (!ctx.scoped || !lv?.known) return null;
+  return new Map([...lv.of.values()].map((h) => [h.id, h.level]));
+}
+export const withFocus = (ctx: Ctx, lv: Levels | null): Ctx => {
+  const focus = focusMap(ctx, lv);
+  return focus || ctx.focus ? { ...ctx, focus } : ctx;
+};

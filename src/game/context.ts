@@ -4,6 +4,8 @@ import type { Char } from '@/game/data/types';
 import { ru, type Texts } from '@/i18n/ru';
 
 export type Stage = 'grow' | 'end';
+// a roster hero's focus level (features/focus, HISTORY.md 0150): core («Ядро»), situational («По случаю»), bench («Скамейка»)
+export type FocusLevel = 'core' | 'situ' | 'bench';
 
 export interface Settings {
   rosterOnly: boolean;
@@ -24,6 +26,9 @@ export interface Ctx {
   stars: Readonly<Record<string, number>>;
   // hero → the level marked on the card (100 or 120, `gear.ts lv`, HISTORY.md 0205); no entry — the `lv120` setting (the default)
   lv: Readonly<Record<string, number>>;
+  // hero → focus level (features/focus withFocus, HISTORY.md 0150 stage C): who receives pieces. null — levels off (no roster
+  // scope, no guide data, tests): every candidate receives, as before. A hero missing from the map is situational, never bench
+  focus: ReadonlyMap<string, FocusLevel> | null;
   inScope: (c: Char) => boolean;
   outScope: (c: Char) => boolean; // «не в ростере» при «только мои»: кандидат, но не свой
   t: Texts;                     // фразы вердикта на выбранном языке
@@ -36,8 +41,13 @@ export function makeCtx(idx: Index, settings: Settings, roster: ReadonlySet<stri
   stars: Readonly<Record<string, number>> = NO_STARS, lv: Readonly<Record<string, number>> = NO_LV): Ctx {
   const scoped = settings.rosterOnly && roster.size > 0;
   return {
-    idx, settings, roster, scoped, off, stars, lv, t,
+    idx, settings, roster, scoped, off, stars, lv, t, focus: null,
     inScope: (c) => !off.has(c.id) && (!scoped || roster.has(c.id)),
     outScope: (c) => !off.has(c.id) && scoped && !roster.has(c.id),
   };
 }
+
+// the hero's focus level for the verdict: null — levels off; a hero without a level is situational (review 0151: never bench)
+export const levelOf = (ctx: Pick<Ctx, 'focus'>, id: string): FocusLevel | null => (ctx.focus ? ctx.focus.get(id) ?? 'situ' : null);
+// bench heroes never receive (verdict, batch, reserves, fillers); they stay donors
+export const benched = (ctx: Pick<Ctx, 'focus'>, id: string): boolean => levelOf(ctx, id) === 'bench';

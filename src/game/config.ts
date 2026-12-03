@@ -19,6 +19,9 @@ export const CFG = {
   // grade (a full T0 → T4), at most 8 of one kind over all heroes; the rest is dismantled
   reservePerHero: 4,
   reserveMax: 8,
+  // focus levels (HISTORY.md 0150, owner Q5 (b)): when heroes compare over one piece, a core hero's gain counts this many
+  // times — only for choosing who gets it; the «+N» shown stays the real gain
+  focusCore: 2,
   // Epic-броня: Transistone на неё не тратят (гайд outerpedia), в Breakthrough для Legendary она не годится —
   // 3 полезных засчитываем, только если среди них SPD или стат с верхних ступеней приоритета, либо ролл хороший
   epicTopTiers: 2,   // «верхние ступени» — первые два места в цепочке приоритета (связка делит место)

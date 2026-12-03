@@ -7,7 +7,7 @@ import type { Ctx } from '@/game/context';
 import { FEEDS, feedsLeft, type Bt, type ItemInput } from '@/game/item/item';
 import { activePieces, pieceInput, type GearStore, type Piece } from '@/features/gear/model/gear';
 import { putOn, removeFrom, removeUndo, stashOn, undoPut, type PutResult } from '@/features/gear/pool';
-import { heroPool, verdictOf, type HeroPool, type Pools, type Result, type Same } from '@/features/gear/verdict';
+import { heroPool, verdictOf, weighed, type HeroPool, type Pools, type Result, type Same } from '@/features/gear/verdict';
 
 // a piece as entered; n — its position in the game list (E and 🔒 entries count too, batch.ts entriesOf), default
 // index + 1. twin — «Это другой»: it only looks like a set-aside record
@@ -23,7 +23,8 @@ export type Fate =
   | { kind: 'reserve'; c: Char }
   | { kind: 'feed'; to: Target }
   | { kind: 'same'; same: Same }
-  | { kind: 'junk' }
+  // bench — the bench hero who would wear it (focus levels, HISTORY.md 0150 Q9): the line names her and the gain
+  | { kind: 'junk'; bench?: { c: Char; dV: number; rankUp: boolean } }
   // a taken-off Epic (owner 2026-11-22): «в инвентарь» — no advice where it goes, the hero forgets it; the player may rate it
   // later. Only a taken-off Legendary is planned on (worn by another, set aside, fed)
   | { kind: 'inventory' }
@@ -71,12 +72,13 @@ function poolsOf(ctx: Ctx): (st: GearStore) => Pools {
 // processing order: stronger outcome first (against the real store), then the bigger gain; ties — by content, so the
 // entered order never decides a fate
 const RANK: Record<Result['kind'], number> = { wear: 4, keep: 3, material: 2, maybe: 1, junk: 0 };
-const scoreOf = (r: Result | null): [number, number] =>
-  !r ? [-1, 0] : [RANK[r.kind], r.kind === 'wear' ? r.named[0].dV : r.kind === 'keep' ? r.named[0].margin : 0];
+// the gain as the verdict weighs it: a core hero's counts double (focus levels, Q5)
+const scoreOf = (ctx: Ctx, r: Result | null): [number, number] =>
+  !r ? [-1, 0] : [RANK[r.kind], r.kind === 'wear' ? weighed(ctx, r.named[0].c, r.named[0].dV) : r.kind === 'keep' ? weighed(ctx, r.named[0].c, r.named[0].margin) : 0];
 const contentKey = (x: ItemInput): string =>
   JSON.stringify([x.slot, x.grade, x.setId, x.itemKey, x.main, Object.entries(x.subs), x.bt ?? null, !!x.unlisted]);
 // «Вернуть» for another hero's reserve the plan removed: back into that pool at its old place
-function dropBack(before: GearStore, c: string, p: Piece): (x: GearStore) => GearStore {
+export function dropBack(before: GearStore, c: string, p: Piece): (x: GearStore) => GearStore {
   const undo = removeUndo(before, c, p), was = before.pools[c] ?? [];
   return (x) => {
     const y = undo(x);
@@ -114,7 +116,7 @@ function pass(ctx: Ctx, pools: (st: GearStore) => Pools, base: GearStore, entrie
     new Set([...keys].filter((k) => k.startsWith(line + '>')).map((k) => k.slice(line.length + 1)));
   const skipOf = (line: string) => keysOf(skip, line);
   const order = entries
-    .map((e, i) => ({ n: e.n ?? i + 1, e, s: scoreOf(verdictOf(ctx, pools(base), e.input, { twin: e.twin, skip: skipOf(String(e.n ?? i + 1)) })), k: contentKey(e.input) }))
+    .map((e, i) => ({ n: e.n ?? i + 1, e, s: scoreOf(ctx, verdictOf(ctx, pools(base), e.input, { twin: e.twin, skip: skipOf(String(e.n ?? i + 1)) })), k: contentKey(e.input) }))
     // a T4 piece first among equals: as feed it fills its target at once, the others go to the next target
     .sort((a, z) => z.s[0] - a.s[0] || z.s[1] - a.s[1] || Number(z.e.input.bt === 4) - Number(a.e.input.bt === 4)
       || (a.k < z.k ? -1 : a.k > z.k ? 1 : 0) || a.n - z.n);
@@ -231,8 +233,8 @@ function pass(ctx: Ctx, pools: (st: GearStore) => Pools, base: GearStore, entrie
     }
     if (r.kind === 'material' && r.sub === 'now') return feedTo(r, input, (f) => verdictOf(ctx, pools(st), input, { twin, skip: skipOf(line), full: f }));
     // «Спорно» — good only for heroes outside the roster: dismantled (owner 2026-10-10: nothing is kept for a hero you
-    // don't have; material for your own was checked before it)
-    return { kind: 'junk' };
+    // don't have; material for your own was checked before it). A bench hero who would wear it is named (Q9)
+    return r.bench ? { kind: 'junk', bench: { c: r.bench.c, dV: r.bench.dV, rankUp: r.bench.rankUp } } : { kind: 'junk' };
   };
 
   for (const { n, e } of order) fates.set(String(n), decide(String(n), n, e.input, !!e.twin, true));
