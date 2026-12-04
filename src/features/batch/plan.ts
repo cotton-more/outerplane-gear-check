@@ -13,6 +13,9 @@ import { heroPool, verdictOf, weighed, type HeroPool, type Pools, type Result, t
 // index + 1. twin — «Это другой»: it only looks like a set-aside record
 export interface Entry { input: ItemInput; twin?: boolean; n?: number }
 
+// «Разобрать», naming the bench hero who would wear it when there is one (Q9)
+const junkOf = (r: Result | null): Fate => (r?.bench ? { kind: 'junk', bench: { c: r.bench.c, dV: r.bench.dV, rankUp: r.bench.rankUp } } : { kind: 'junk' });
+
 // what a feed line points at: a piece of this batch (#n) or a recorded piece of a hero
 export type Target = { entry: number } | { c: Char; piece: Piece };
 export type Fate =
@@ -151,7 +154,7 @@ function pass(ctx: Ctx, pools: (st: GearStore) => Pools, base: GearStore, entrie
     let r: Result | null = first;
     const skipFull = new Set(full);
     for (let i = 0; i < 64; i++) {
-      if (!r || r.kind !== 'material' || r.sub !== 'now') return { kind: 'junk' };
+      if (!r || r.kind !== 'material' || r.sub !== 'now') return junkOf(r);
       const tg = r.now[0];
       const cap = feedsLeft(tg.piece), had = feeds.get(tg.piece.id) ?? 0;
       if (had >= cap) { full.add(tg.piece.id); skipFull.add(tg.piece.id); r = ask(skipFull); continue; }
@@ -161,7 +164,7 @@ function pass(ctx: Ctx, pools: (st: GearStore) => Pools, base: GearStore, entrie
       const of = made.get(tg.piece.id);
       return { kind: 'feed', to: of !== undefined ? { entry: of } : { c: tg.c, piece: tg.piece } };
     }
-    return { kind: 'junk' };
+    return junkOf(r);
   };
 
   // one piece: its verdict on the current copy, the decision applied to it. n — the entry (for a taken-off piece — the
@@ -236,7 +239,7 @@ function pass(ctx: Ctx, pools: (st: GearStore) => Pools, base: GearStore, entrie
     if (r.kind === 'material' && r.sub === 'now') return feedTo(r, input, (f) => verdictOf(ctx, pools(st), input, { twin, ...optsOf(line), full: f }));
     // «Спорно» — good only for heroes outside the roster: dismantled (owner 2026-10-10: nothing is kept for a hero you
     // don't have; material for your own was checked before it). A bench hero who would wear it is named (Q9)
-    return r.bench ? { kind: 'junk', bench: { c: r.bench.c, dV: r.bench.dV, rankUp: r.bench.rankUp } } : { kind: 'junk' };
+    return junkOf(r);
   };
 
   for (const { n, e } of order) fates.set(String(n), decide(String(n), n, e.input, !!e.twin, true));
@@ -265,7 +268,7 @@ function pass(ctx: Ctx, pools: (st: GearStore) => Pools, base: GearStore, entrie
     const r = x && verdictOf(ctx, pools(st), x.input, { twin: x.twin, ...optsOf(id, own), full });
     if (stranded && x) { feeds.delete(stranded); full.delete(stranded); }
     if (x && r?.kind === 'material' && r.sub === 'now') fates.set(id, feedTo(r, x.input, (f) => verdictOf(ctx, pools(st), x.input, { twin: x.twin, ...optsOf(id, own), full: f })));
-    else if (stranded && x) fates.set(id, { kind: 'junk' });
+    else if (stranded && x) fates.set(id, junkOf(r));
   }
 
   // records the plan made that a later «Надень» took off (held: «Отложи» instead of «Надень») or dropped (gone)

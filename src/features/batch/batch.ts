@@ -106,6 +106,10 @@ export const addSkip = (b: Batch, key: string): Batch => (b.skip.includes(key) ?
 export const addGive = (b: Batch, key: string): Batch => (givesOf(b).includes(key) ? b : { ...b, give: [...givesOf(b), key], done: [] });
 export const dropGive = (b: Batch, key: string): Batch => ({ ...b, give: givesOf(b).filter((k) => k !== key), done: [] });
 export const gives = (b: Batch, key: string): boolean => givesOf(b).includes(key);
+// «Не брать» on a line: a give is taken back, and the skip is added unless the hero is still bench (the give was her only
+// reason for the line); not a give — just the skip
+export const notTake = (b: Batch, key: string, stillBench: boolean): Batch =>
+  !gives(b, key) ? addSkip(b, key) : stillBench ? dropGive(b, key) : addSkip(dropGive(b, key), key);
 export const toggleDone = (b: Batch, step: string): Batch =>
   ({ ...b, done: b.done.includes(step) ? b.done.filter((x) => x !== step) : [...b.done, step] });
 

@@ -315,12 +315,12 @@ export function verdictOf(ctx: Ctx, pools: Pools, input: ItemInput, opts: Verdic
   return res('junk', bench ? { bench } : {});
 }
 
-// The bench line (HISTORY.md 0150 Q9): a piece no receiver takes that a bench hero would wear — the best of them (a rank-up
-// first, then the gain), for «Разобрать» with «подошла бы X (скамейка) +N» and the action to give it to her anyway. Not a
+// The bench line (HISTORY.md 0150 Q9): a piece no receiver takes that a bench hero would wear — the best of them (the gain,
+// then the name — the receivers' wear order, no rank-up key), for «Разобрать» with «подошла бы X (скамейка) +N» and the action to give it to her anyway. Not a
 // filler: an empty slot of a bench hero is no reason
 function benchOf(ctx: Ctx, pooled: HeroPool[], hps: HeroPool[], x: Piece): HeroRes | null {
   if (!ctx.focus) return null;
   const outs = pooled.filter((hp) => !hps.includes(hp)).map((hp) => heroOutcome(hp, x)).filter((h) => h.kind === 'wear' && !h.filler)
-    .sort((a, z) => Number(z.rankUp) - Number(a.rankUp) || z.dV - a.dV || (a.c.name < z.c.name ? -1 : 1));
+    .sort((a, z) => z.dV - a.dV || (a.c.name < z.c.name ? -1 : 1));
   return outs[0] ?? null;
 }

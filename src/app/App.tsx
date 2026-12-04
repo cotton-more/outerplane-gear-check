@@ -121,10 +121,11 @@ export function App() {
   const base = useMemo(() => makeCtx(idx, s.settings, roster, t, off, gear.store.stars ?? NO_STARS, gear.store.lv ?? NO_LV),
     [idx, s.settings, roster, t, off, gear.store.stars, gear.store.lv]);
   // focus levels (features/focus, HISTORY.md 0150): core / situational / bench decide who receives pieces (ctx.focus). Per
-  // roster, stars, manual moves and the day («new» and «tier raised» count days); off without a roster scope or guide data
+  // roster, stars, manual moves and the day («new» and «tier raised» count days); off without a roster scope or guide data,
+  // and while touring (the demo must not see the player's real levels, review 0152 N8)
   const day = new Date().toISOString().slice(0, 10);
-  const levels = useMemo(() => (base.scoped ? levelsOf(focusInput(base, gear.store.focus ?? {}, Date.parse(day))) : null),
-    [base, gear.store.focus, day]);
+  const levels = useMemo(() => (base.scoped && !touring ? levelsOf(focusInput(base, gear.store.focus ?? {}, Date.parse(day))) : null),
+    [base, gear.store.focus, day, touring]);
   const ctx = useMemo(() => withFocus(base, levels), [base, levels]);
   // экипировка по пулу (features/gear/pool): вид — один раз на хранилище
   const view = useMemo(() => poolView(ctx, gear.store), [ctx, gear.store]);

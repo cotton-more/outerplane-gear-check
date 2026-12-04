@@ -4,7 +4,7 @@
 import { useMemo, useRef, useState, type Dispatch } from 'react';
 import { isArmor, type Index } from '@/game/data';
 import type { Char, Grade, SlotId } from '@/game/data/types';
-import type { Ctx } from '@/game/context';
+import { benched, type Ctx } from '@/game/context';
 import type { ItemInput } from '@/game/item/item';
 import type { Piece } from '@/features/gear/model/gear';
 import type { Texts } from '@/i18n';
@@ -14,7 +14,7 @@ import type { GearMsg } from '@/features/gear/ui/gearMsg';
 import { storage } from '@/shared/storage';
 import { useTimed } from '@/shared/useTimed';
 import { land, takeOff, type Leg } from '@/shared/fly';
-import { addGive, addSkip, dropGive, entriesOf, gives, inputOfEntry, fitsKind, kindOf, kindOfInput, NEW_BATCH, putItem, removeItem, removedOf, restoreBatch, restoreItem, setTwin, toggleDone, type Batch, type BatchEntry, type BatchKind } from './batch';
+import { addGive, entriesOf, inputOfEntry, fitsKind, kindOf, kindOfInput, NEW_BATCH, notTake, putItem, removeItem, removedOf, restoreBatch, restoreItem, setTwin, toggleDone, type Batch, type BatchEntry, type BatchKind } from './batch';
 import { planBatch, skipKey, undoPlan, type Plan } from './plan';
 import { walkOf, type Walk } from './walk';
 import { compareChars } from '@/features/roster/charFilter';
@@ -179,8 +179,9 @@ export function useBatchMode({ idx, t, ctx, gear, dispatch, persist, narrow, say
       if (gone) say({ text: t.batch.removed(n), note: '', tab: 'eval', after: () => { if (current.current) set(restoreItem(current.current, gone)); } });
     },
     show: (v) => { setView(v); setFresh(null); },
-    // «Не брать» on a line given to a bench hero takes the «Отдать» back: «Разобрать» with her name again
-    skip: (line, hero) => { if (value) { const k = skipKey(line, hero); set(gives(value, k) ? dropGive(value, k) : addSkip(value, k)); } },
+    // «Не брать» on a line given to a bench hero takes the «Отдать» back: «Разобрать» with her name again (a hero who left
+    // the bench meanwhile gets the skip too)
+    skip: (line, hero) => { if (value) set(notTake(value, skipKey(line, hero), benched(ctx, hero))); },
     give: (line, hero) => { if (value) set(addGive(value, skipKey(line, hero))); },
     twin: (n) => { if (value) set(setTwin(value, n)); },
     // «Записать план»: the plan on the current store — never a stale one; «Вернуть» undoes its operations and brings the batch back

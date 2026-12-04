@@ -8,11 +8,14 @@ import { makeCtx, type Ctx, type FocusLevel } from '@/game/context';
 import type { ItemInput } from '@/game/item/item';
 import { EMPTY_GEAR, pieceInput, type GearStore, type Piece, type Worn } from '@/features/gear/model/gear';
 import { poolView } from '@/features/gear/pool';
-import { verdictOf, weighed, type Result, type VerdictOpts } from '@/features/gear/verdict';
+import { fillerWaits, verdictOf, weighed, type Result, type VerdictOpts } from '@/features/gear/verdict';
 import { planBatch, skipKey, undoPlan } from '@/features/batch/plan';
-import { addGive, addSkip, dropGive, gives, NEW_BATCH, restoreBatch } from '@/features/batch/batch';
+import { addGive, addSkip, dropGive, gives, NEW_BATCH, notTake, restoreBatch } from '@/features/batch/batch';
 import { benchPieces, benchPlan } from '@/features/batch/bench';
 import { focusMap, withFocus, type Levels } from '@/features/focus/levels';
+import { heroList } from '@/features/gear/model/heroList';
+import { fateText } from '@/features/batch/ui/BatchPlan';
+import { TEXTS } from '@/i18n';
 import { char, idx, mk } from '../gear/statSets';
 
 const input = (p: Piece): ItemInput => ({ ...pieceInput(p), bt: p.bt });
@@ -189,7 +192,7 @@ describe('«Разобрать скамейку» (stage D)', () => {
   it('the bench pieces leave the bench: worn by a receiver or dismantled; «Вернуть» brings them back', () => {
     // Rin (bench) wears a good Attack helmet and a weak Defense shoe; Ame (situational) has an empty helmet slot
     const helm = good();
-    const shoe = mk('s', 'shoes', 'Defense', { RES: 1, EFF: 1, HP: 1, DEF: 1 });
+    const shoe = mk('s', 'shoes', 'Defense', { RES: 1, EFF: 1, HP: 1, DEF: 1 }, 4, { grade: 'rare' }); // an Epic: a Legendary stays
     const w = world(['Rin', 'Ame'], { Rin: [helm, shoe] }, { Rin: 'bench', Ame: 'situ' });
     expect(benchPieces(w.ctx, w.st).map((b) => [b.piece.id, b.worn])).toEqual([['x', true], ['s', true]]);
     const { plan, from } = benchPlan(w.ctx, w.st);
@@ -209,5 +212,104 @@ describe('«Разобрать скамейку» (stage D)', () => {
     expect(benchPieces(w.ctx, w.st)).toEqual([]);
     expect(benchPlan(w.ctx, w.st).plan.lines).toEqual([]);
     expect(benchPieces(world(['Rin'], { Rin: [good()] }, { Rin: 'situ' }).ctx, w.st)).toEqual([]);
+  });
+});
+
+describe('the bench plan: records and Legendary (review 0152 S1, N4, Q1 (б))', () => {
+  const subs = { CHC: 2, CHD: 2, SPD: 2, 'ATK%': 2 };
+  it('S1: a bench piece identical to another hero\'s set-aside record is its own piece, never «same»; no record is lost', () => {
+    const rinH = mk('r1', 'helmet', 'Attack', subs, 4, { grade: 'rare' });
+    const ameH = mk('a1', 'helmet', 'Attack', subs, 4, { grade: 'rare' });
+    const w = world(['Rin', 'Ame'], { Rin: [rinH], Ame: [ameTop(), ameH] }, { Rin: 'bench', Ame: 'situ' }, { Rin: ['r1'], Ame: ['aTop'] });
+    const { plan } = benchPlan(w.ctx, w.st);
+    expect(plan.lines[0].fate.kind).toBe('junk');
+    expect(plan.lines[0].fate.kind === 'junk' && plan.lines[0].fate.bench).toBeFalsy();
+    expect(plan.st.pools[char('Rin').id] ?? []).toEqual([]);   // dismantled with a line of its own
+    expect(undoPlan(plan.st, plan).pieces.r1).toEqual(rinH);
+  });
+
+  it('N4: a record in two bench pools is one bench piece; one a non-bench hero also holds is none', () => {
+    const x = good();
+    const w = world(['Rin', 'Ame'], { Rin: [x] }, { Rin: 'bench', Ame: 'bench' });
+    w.st.pools[char('Ame').id] = ['x'];
+    expect(benchPieces(w.ctx, w.st).map((b) => [b.piece.id, b.c])).toEqual([['x', char('Rin').id]]);
+    const w2 = world(['Rin', 'Ame'], { Rin: [x] }, { Rin: 'bench', Ame: 'situ' });
+    w2.st.pools[char('Ame').id] = ['x'];
+    expect(benchPieces(w2.ctx, w2.st)).toEqual([]);
+  });
+
+  it('Q1 (б): a bench Legendary nobody takes stays with her hero — no line, pool and worn untouched', () => {
+    const shoe = mk('s', 'shoes', 'Defense', { RES: 1, EFF: 1, HP: 1, DEF: 1 });   // Legendary, junk
+    const weak = mk('s2', 'helmet', 'Defense', { RES: 1, EFF: 1, HP: 1, SPD: 1 }, 4, { grade: 'rare' });
+    const w = world(['Rin', 'Ame'], { Rin: [shoe, weak] }, { Rin: 'bench', Ame: 'situ' });
+    const { plan, from } = benchPlan(w.ctx, w.st);
+    expect(plan.lines.map((l) => l.n)).toEqual([1]);
+    expect(from.get(1)?.piece.id).toBe('s2');
+    expect(plan.st.pools[char('Rin').id]).toEqual(['s']);
+    expect(plan.st.worn?.[char('Rin').id]).toEqual({ shoes: 's' });
+    expect(plan.counts.junk).toBe(1);
+  });
+
+  it('Q1 (б): a Legendary a receiver takes off, that would be junk, reads «in the inventory»', () => {
+    const old = mk('old', 'helmet', 'Defense', { RES: 1, EFF: 1, HP: 1, DEF: 1 });
+    const w = world(['Rin', 'Ame'], { Rin: [mk('x', 'helmet', 'Attack', subs)], Ame: [old] }, { Rin: 'bench', Ame: 'situ' });
+    const { plan } = benchPlan(w.ctx, w.st);
+    expect(plan.lines.map((l) => [l.id, l.fate.kind])).toEqual([['1', 'wear'], ['1~1', 'inventory']]);
+    expect(plan.counts.junk).toBe(0);
+  });
+});
+
+describe('«Не брать» on a given line (review 0152 N1)', () => {
+  const k = skipKey('1', char('Rin').id);
+  const b = { ...NEW_BATCH, items: [{ kind: 'piece' as const, input: input(good()) }] };
+  it('not a give: the skip', () => { expect(notTake(b, k, true).skip).toEqual([k]); });
+  it('a give, she is still bench: the give goes, no skip', () => {
+    const r = notTake(addGive(b, k), k, true);
+    expect(gives(r, k)).toBe(false);
+    expect(r.skip).toEqual([]);
+  });
+  it('a give, she left the bench: the give goes and the skip is added', () => {
+    const r = notTake(addGive(b, k), k, false);
+    expect(gives(r, k)).toBe(false);
+    expect(r.skip).toEqual([k]);
+  });
+});
+
+describe('the bench line (review 0152 N3, N11)', () => {
+  const ameOld = () => mk('aOld', 'helmet', 'Attack', { CHC: 1, CHD: 1, SPD: 1, RES: 1 });
+  it('N3: two bench heroes — the bigger gain is named', () => {
+    const w = world(['Rin', 'Ame'], { Ame: [ameOld()] }, { Rin: 'bench', Ame: 'bench' });
+    const r = w.v(good());
+    const gain = (n: string) => verdictOf({ ...w.ctx, focus: new Map([[char(n).id, 'situ' as const]]) }, poolView(w.ctx, w.st).hero, input(good()))?.heroes.find((h) => h.c.name === n)?.dV ?? 0;
+    expect(gain('Rin')).toBeGreaterThan(gain('Ame'));
+    expect(r.bench?.c.name).toBe('Rin');
+  });
+
+  it('fillerWaits: false when the only hero with the empty slot is bench; true without levels', () => {
+    const part: ItemInput = { slot: 'accessory', grade: 'rare', setId: null, itemKey: null, main: 'SPD', subs: { DEF: 2, HP: 1 } };
+    const off = world(['Fran']);
+    const on = world(['Fran'], {}, { Fran: 'bench' });
+    expect(fillerWaits(off.ctx, (id) => poolView(off.ctx, off.st).hero(id), part)).toBe(true);
+    expect(fillerWaits(on.ctx, (id) => poolView(on.ctx, on.st).hero(id), part)).toBe(false);
+  });
+
+  it('heroList: for a junk result with a bench hero, her row is the star row with an action', () => {
+    const w = world(['Rin', 'Ame'], { Ame: [ameTop()] }, { Rin: 'bench', Ame: 'core' });
+    const view = poolView(w.ctx, w.st);
+    const res = w.v(good());
+    expect(res.kind === 'junk' || res.kind === 'maybe').toBe(true);
+    expect(res.bench?.c.name).toBe('Rin');
+    const rows = heroList(w.ctx, () => view, input(good()), res).flatMap((g) => g.rows);
+    const row = rows.find((r) => r.vs.c.name === 'Rin');
+    expect(row?.star).toBe(true);
+    expect(['wear', 'replace']).toContain(row?.action);
+  });
+
+  it('fateText: a junk fate with a bench hero names her and the bench (ru)', () => {
+    const w = world(['Rin', 'Ame'], { Ame: [ameTop()] }, { Rin: 'bench', Ame: 'core' });
+    const p = planBatch(w.ctx, w.st, [{ input: input(good()) }]);
+    const txt = fateText(TEXTS.ru, p.lines[0].fate, p, w.ctx, p.lines[0].input);
+    expect(txt).toContain('Rin');
+    expect(txt).toContain('скамейка');
   });
 });
