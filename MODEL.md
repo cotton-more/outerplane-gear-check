@@ -880,3 +880,20 @@ A roster hero missing from the map (no level) counts as situational, never bench
    «В инвентарь» like an Epic. GEAR11: 73 bench pieces, 5 Legendary stay → 68 planned: wear 38 (core 10, situational 28),
    reserve for the core 9, keep 1 (situational), feed 10, dismantle 10 (all Epic); the 15 pieces they take off: 11 to the
    inventory (8 Epic, 3 Legendary), 2 worn by others, 1 reserve, 1 feed. ~1.3 s on a laptop (the extra round).
+   **On screen** (stage E, `screens/focus/BenchSheet`): the button «Разобрать скамейку · N» in the bench group's heading
+   (N — the bench pieces, `benchPieces`; the plan is made only on a tap). The plan is computed once per action (opening,
+   «Не брать», a gear change) behind «Считаю план…» — GEAR11: ~1.1 s on a laptop, ~4.7 s with the CPU slowed 4×. The
+   walk names every bench piece by its hero (`walkOf(plan, bench)`, review 0152 S2): `Where.was` 'on' — she still wears
+   it in the game: the equip step says «сейчас на X», a lock «сначала сними с X», a feed and the dismantle «сначала сними
+   N вещей с персонажей» (`Feed.takeOff`, the dismantle step's `takeOff`); a set-aside one — 'stash', «сначала сними замок»
+   as before. A Legendary a receiver takes off reads «просто в инвентарь» (`OffFate` 'inventory', not «Epic: …»). A bench
+   piece with a Transistone lock keeps it on its new record (`open`, review 0152 N5). Plan lines name the bench hero («на
+   Fran» / «отложена у Fran»). «Записать план» writes the plan made on the current store; «Вернуть» undoes it (`undoPlan`,
+   `dropBack`).
+7. **The verdict's titles with the levels** (stage E, owner 2026-12-04): only a bench hero would wear the piece and no
+   receiver passes the bar — «Разбирай — пригодится только скамейке» (review 0152 Q3); hero mode on a bench hero —
+   «Разбирай — X на скамейке, но ей это лучше надетого» / «…, но у неё этот слот пуст», without the bench line (N7).
+   The hero list under the stamp leaves bench heroes out (owner 2026-12-04, review 0152 decision 9; name search finds them).
+8. **The levels on screen** (stage E): «Мои» in three groups, the advice above them (first 3 + «Ещё N», owner Q5), the
+   card's level row and sheet (`screens/focus`). The weak line's «её вещи нужнее X» is `batch/bench` `wantsOf`: her pieces
+   planned as if she were bench, the receiver with the biggest real gain.

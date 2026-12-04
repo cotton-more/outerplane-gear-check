@@ -22,6 +22,45 @@ how many are left to dress. While the roster is empty there is no mode, only a h
 are under the filter button (the number on it is how many are chosen); the chosen ones show as chips above the grid, ✕
 clears one, "Reset" in the filter clears both. "Mine" and "nothing pressed" are remembered, "To dress" isn't. **Trade** opens [the trade](Trading-gear) at "Who to re-dress?"; the team trade is on the «Team» tab.
 
+### Levels: core, situational, bench
+
+In "Mine" the characters are split into three groups — who gets pieces:
+
+- **Core · 12** — always twelve (three teams of four): the ones outerpedia's guides field most from your roster (the
+  "Fill from guide" teams over the 45 fights of "Team"; ties by tier at your stars). They get pieces first: when heroes
+  compete for a piece, their gain counts double; only they get Breakthrough reserves; T4 feed goes to them first.
+- **Situational** — fielded in some fights, or new (no guides yet): they get pieces after the core, no reserves.
+- **Bench** — fielded in no fight and not new: no new pieces, their pieces are donors for others. The bench starts only
+  once at least 12 of your characters fight in guides; until then everyone outside the core is situational.
+
+Levels work only when the evaluation goes by your roster ("only my characters") and the page has guide data.
+
+**On the hero card**, under the tiers: the level pill ("Core ▾") and why — "9 guide fights · tier S at ★5", "new, no
+guides yet", "set by hand". Tap the pill: "As the guides say" (back to the automatic level), "Core", "Situational",
+"Bench". The core is always 12: "Core" says who drops out; if all twelve are hand picks — "the core is full — instead of
+X" (the weakest pick). The choice applies at once, the message has "Undo".
+
+**Advice** — above the groups, a line per hero (the first three, "N more" for the rest): a strong hero outside the core
+("tier S, but only 1 guide fight", "new, tier S, no guides yet", "tier raised B → A on 18 Nov") with "Into the core" (in
+small print — who drops out); a hero you put in the core whom the guides don't field — "Her pieces would serve X better
+(+5.1 pts)" and "Out of the core". "Leave as is" silences a line until its numbers change. Advice lives only here and on
+the card, never in a verdict.
+
+**In the verdict.** A piece only a bench hero would wear is "Dismantle" with the title "Dismantle — only the bench could
+use it" and the line "It would suit X (+N pts), but X is on the bench". The "Equip on X" button is not green: you decide —
+dismantle it or give it to her. Bench heroes are not in the list under the stamp (name search finds them). In a batch the
+line reads "Dismantle · X (bench) +N" with "Give". In "for hero" mode on a bench hero the title is "Dismantle — X is on
+the bench, but it beats what she wears".
+
+**Clear the bench** — the button in the "Bench" heading (the number is how many pieces the bench holds, worn and set
+aside). It opens a plan like a [batch](Fast-cleanup): the bench's pieces go to those who fight (worn, or set aside as a
+core reserve), the rest to feed and dismantle. No Legendary is dismantled here: a bench Legendary nobody needs stays with
+its hero; a Legendary taken off in a swap goes "just to the inventory". It takes a second on a computer, several on a
+phone ("Working out the plan…"). Then "Walk ▸" by game screen: "Equip" — "Charlotte → Fran's armor · Fran wears it now";
+in "Lock", Breakthrough and the dismantle — "first take it off Fran" / "first take N pieces off their characters" and
+"first unlock" for set-aside ones. "Don't take" and the ticks are kept until "All done — Record the plan"; "Undo" in the message
+gives the pieces back to their heroes as they were.
+
 In the character card the element and class are icons on the portrait; the subclass and role are text. Next to the name
 there's a grey star ☆, as in the list: tap it and the character is in the roster. For a roster hero the hero's **stars** take its place, six like the game's transcend: tap, pick ★N in the window, and the window closes; the same window has a "Remove from roster" button.
 The window "Stars and level" also holds the hero's **level**: a switch "default | Lv 100 | Lv 120". "default" — the level
