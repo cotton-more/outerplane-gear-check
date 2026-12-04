@@ -2,7 +2,7 @@
 // набор из его билдов или, у закреплённого, его закрепление (жёстко, MODEL.md §6); очки, ранг, порог «годная» и ценность сетов — теми же функциями, что лучшая раскладка
 // (features/gear/layout, pool/info). Блокировки сеанса (MODEL.md §7 item 4) — из шторки обмена, не из хранилища; parked
 // pieces — from the store (park).
-import type { Ctx } from '@/game/context';
+import { benched, type Ctx } from '@/game/context';
 import type { Char, Combo } from '@/game/data/types';
 import { combosOf, comboProfile, pinnedProfile, pinOf, profileOf, withNeed } from '@/game/build/profile';
 import { comboSig } from '@/game/build/variants';
@@ -110,5 +110,7 @@ export function worldOf(ctx: Ctx, st: GearStore, roster: readonly string[], o: W
   };
   // parked pieces wait for anyone (MODEL.md §7 item 2): not the spare held for a hero
   const parked = new Set((st.park ?? []).filter((id) => items[id]));
-  return { heroes, items, gauge, held: heldOf({ heroes, parked }), parked };
+  // bench heroes are donors (MODEL.md §7 item 10); levels off — no set, the trade as before
+  const bench = ids.filter((id) => benched(ctx, id));
+  return { heroes, items, gauge, held: heldOf({ heroes, parked }), parked, ...(bench.length ? { bench: new Set(bench) } : {}) };
 }

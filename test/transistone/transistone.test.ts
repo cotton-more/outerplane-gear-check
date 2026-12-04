@@ -181,4 +181,17 @@ describe('the list', () => {
     expect(r2.advice.kind).toBe('individual');
     expect(r2.others).toEqual([]);
   });
+  it('the bench (focus levels, HISTORY.md 0150 stage F): her pieces are not listed, nobody names her', () => {
+    const caren = legend('c', { RES: 1, EFF: 1, HP: 1, 'DMG RED%': 1 });
+    const total = legend('r', { RES: 3, EFF: 3, HP: 3, DEF: 2 });
+    const on = (bench: string) => ({ ...ctx, focus: new Map([[CAREN, 'situ' as const], [RIN, 'situ' as const], [bench, 'bench' as const]]) });
+    const rowsOf = (c: typeof ctx) => transistoneRows(c, poolView(c, world(total, caren)), ROSTER);
+    expect(rowsOf(on(RIN)).some((x) => x.hero === RIN)).toBe(false);
+    expect(rowsOf(on(CAREN)).find((x) => x.hero === RIN)!.others).toEqual([]);
+    // the result on the game's screen of a bench wearer's piece is still judged; the hint names no bench hero
+    const junk = legend('r', { RES: 3, EFF: 3, HP: 3, 'DMG RED%': 2 }), st = world(junk, caren), next = { RES: 3, EFF: 3, HP: 3, DEF: 2 };
+    const out = (c: typeof ctx) => outcomeOf(c, poolView(c, st), ROSTER, RIN, junk, next, { mode: 'total' })!;
+    expect(out(on(RIN)).give.map((g) => g.hero)).toEqual([CAREN]); // Rin on the bench: her piece is judged as before
+    expect(out(on(CAREN)).give).toEqual([]);
+  });
 });

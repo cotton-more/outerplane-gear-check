@@ -21,6 +21,7 @@ interface Props {
   // focus levels (HISTORY.md 0150 stage E): «Мои» in three groups — core, situational, bench; null — hidden (no roster scope);
   // top — the advice block above the groups; benchAct — «Разобрать скамейку» in the bench heading
   levels?: Levels | null; top?: ReactNode; benchAct?: ReactNode;
+  bench?: Pick<ReadonlySet<string>, 'has'>; // bench heroes (Ctx.focus): «Доодеть» leaves them out (HISTORY.md 0150 stage F)
 }
 
 // Пара X и Core Fusion X — рядом и всегда в одном порядке: Core Fusion X сразу за X, кто бы из них ни был активен
@@ -38,7 +39,7 @@ function fusionOrder(list: Char[], partner: (id: string) => string | undefined, 
   return out;
 }
 
-export function CharList({ s, dispatch, rosterApi, geared, off, todressN, bday, onTrade, levels, top, benchAct }: Props) {
+export function CharList({ s, dispatch, rosterApi, geared, off, todressN, bday, onTrade, levels, top, benchAct, bench }: Props) {
   const idx = useIndex();
   const t = useT();
   const { D } = idx;
@@ -47,9 +48,9 @@ export function CharList({ s, dispatch, rosterApi, geared, off, todressN, bday, 
   // пока ростер пуст, режим «Все» (SPEC 6)
   const mode = effectiveMode(s.cMode, roster.size);
   const shown = useMemo(() => {
-    const matched = D.chars.filter((c) => charMatches(c, { ...s, cMode: mode }, roster, geared, off)).sort(compareChars);
+    const matched = D.chars.filter((c) => charMatches(c, { ...s, cMode: mode }, roster, geared, off, bench)).sort(compareChars);
     return fusionOrder(matched, partner, (id) => idx.CHAR[id]);
-  }, [D, s, mode, roster, geared, off, idx, partner]);
+  }, [D, s, mode, roster, geared, off, bench, idx, partner]);
   const nGeared = D.chars.filter((c) => geared.has(c.id) && c.builds.length).length; // у скольких есть вещи
   // «Доодеть» пусто, и сузить больше нечем: все одеты
   const allDressed = mode === 'todress' && !s.cq && !s.cel && !s.ccl;

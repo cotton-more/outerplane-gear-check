@@ -18,27 +18,25 @@ export interface CharFilter {
 export const effectiveMode = (mode: CharMode, rosterSize: number): CharMode => (rosterSize === 0 ? 'all' : mode);
 
 // «Доодеть»: героя есть кому доодеть — у него есть билды, надето меньше 6 из 6 (geared — сколько отмечено надетым,
-// нет записи — ничего), и его не заменил Core Fusion (off)
-export function isBare(c: Char, geared?: ReadonlyMap<string, number>, off?: Pick<ReadonlyMap<string, string>, 'has'>): boolean {
-  return c.builds.length > 0 && !off?.has(c.id) && (geared?.get(c.id) ?? 0) < SLOTS.length;
+// нет записи — ничего), и его не заменил Core Fusion (off). Not a bench hero (bench — the focus level, HISTORY.md 0150
+// stage F): she gets nothing new, so she isn't counted or listed
+type Has = Pick<ReadonlySet<string>, 'has'>;
+export function isBare(c: Char, geared?: ReadonlyMap<string, number>, off?: Has, bench?: Has): boolean {
+  return c.builds.length > 0 && !off?.has(c.id) && !bench?.has(c.id) && (geared?.get(c.id) ?? 0) < SLOTS.length;
 }
 
 // сколько своих доодеть: число у «Доодеть» в списке и в «Ещё»
-export function countToDress(
-  chars: readonly Char[], roster: ReadonlySet<string>, geared?: ReadonlyMap<string, number>, off?: Pick<ReadonlyMap<string, string>, 'has'>,
-): number {
-  return chars.filter((c) => roster.has(c.id) && isBare(c, geared, off)).length;
+export function countToDress(chars: readonly Char[], roster: ReadonlySet<string>, geared?: ReadonlyMap<string, number>, off?: Has, bench?: Has): number {
+  return chars.filter((c) => roster.has(c.id) && isBare(c, geared, off, bench)).length;
 }
 
-export function charMatches(
-  c: Char, f: CharFilter, roster: ReadonlySet<string>, geared?: ReadonlyMap<string, number>, off?: Pick<ReadonlyMap<string, string>, 'has'>,
-): boolean {
+export function charMatches(c: Char, f: CharFilter, roster: ReadonlySet<string>, geared?: ReadonlyMap<string, number>, off?: Has, bench?: Has): boolean {
   const q = f.cq.trim().toLowerCase();
   if (q && !(c.name.toLowerCase().includes(q) || c.slug.includes(q) || (c.nick || '').toLowerCase().includes(q))) return false;
   if (f.cel && c.element !== f.cel) return false;
   if (f.ccl && c.class !== f.ccl) return false;
   if (f.cMode === 'mine') return roster.has(c.id);
-  if (f.cMode === 'todress') return roster.has(c.id) && isBare(c, geared, off);
+  if (f.cMode === 'todress') return roster.has(c.id) && isBare(c, geared, off, bench);
   return c.builds.length > 0 || !!q; // «Все»: герой без билдов — только поиском
 }
 

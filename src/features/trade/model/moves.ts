@@ -27,7 +27,7 @@ export function advance(w: World, step: Step): World {
   for (const [id, pool] of Object.entries(p.pools)) {
     if (!old.has(id) && pool.length) heroes.push({ id, rank: w.heroes.length + heroes.length, locked: false, worn: p.worn[id] ?? {}, pool });
   }
-  return { heroes, items: w.items, gauge: w.gauge, held: w.held ?? heldOf(w), ...(w.parked ? { parked: w.parked } : {}) };
+  return { heroes, items: w.items, gauge: w.gauge, held: w.held ?? heldOf(w), ...(w.parked ? { parked: w.parked } : {}), ...(w.bench ? { bench: w.bench } : {}) };
 }
 
 // first — получатели в порядке плана; дальше остальные (герои дыр) в порядке ростера

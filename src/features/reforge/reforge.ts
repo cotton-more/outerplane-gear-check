@@ -13,7 +13,7 @@ import { MAX_SUBS } from '@/game/item/subs';
 import { subAllowed } from '@/game/item/mains';
 import { pointsBreakdown } from '@/game/build/points';
 import type { Profile } from '@/game/build/profile';
-import type { Ctx } from '@/game/context';
+import { benched, type Ctx } from '@/game/context';
 import { better, epicToLegend, layoutValue, piecePoints, type Layout, type LayoutValue } from '@/features/gear/layout';
 import { pieceInput, type GearStore, type Piece } from '@/features/gear/model/gear';
 import { wearable } from '@/features/gear/model/vs';
@@ -27,9 +27,11 @@ export interface Others { stat: string; heroes: string[] } // heroes — biggest
 export interface Lucky { mine: string[]; others: Others[] } // stats in the wearer's chain order, then the rest
 export interface Row { hero: string; piece: Piece; pts: number; lucky: Lucky }
 
-// a roster hero the list and the answer may name: has a profile (builds), not replaced by their Core Fusion
+// a roster hero the list and the answer may name: has a profile (builds), not replaced by their Core Fusion, not on the
+// bench (focus levels, HISTORY.md 0150 stage F: a bench hero gets nothing new — her pieces aren't in the lists, nobody
+// suggests a piece to her; a piece the player opens from her card is still answered — answerOf takes any wearer)
 export const heroesOf = (ctx: Ctx, view: PoolView, roster: readonly string[]) =>
-  roster.filter((id) => !ctx.off.has(id) && !!ctx.idx.CHAR[id]?.builds.length && !!view.hero(id));
+  roster.filter((id) => !ctx.off.has(id) && !benched(ctx, id) && !!ctx.idx.CHAR[id]?.builds.length && !!view.hero(id));
 
 export const wornLayout = (st: Pick<GearStore, 'worn' | 'pieces'>, id: string): Layout => {
   const out: Layout = {};

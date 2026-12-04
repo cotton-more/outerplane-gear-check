@@ -130,7 +130,8 @@ function scoreOf(w: World, team: readonly string[], before: ReadonlyMap<string, 
     g.push(k.key.total - before.get(id)!.key.total);
   }
   let others = 0;
-  for (const h of w.heroes) if (!team.includes(h.id) && w.gauge(h.id)) others += kitIn(w, h.id).key.total;
+  // a bench hero outside the team is a donor (MODEL.md §7 item 10): her points don't hold the team back
+  for (const h of w.heroes) if (!team.includes(h.id) && !w.bench?.has(h.id) && w.gauge(h.id)) others += kitIn(w, h.id).key.total;
   return { use, others, gains: g.sort((a, z) => a - z) };
 }
 const cmpScore = (a: Score, z: Score) => lex(a.use, z.use) || a.others - z.others || lex(a.gains, z.gains);

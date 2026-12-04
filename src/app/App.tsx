@@ -136,8 +136,10 @@ export function App() {
   const view = useMemo(() => poolView(ctx, gear.store), [ctx, gear.store]);
   // у кого есть вещи: персонаж → сколько отмечено надетым (плитки, «Доодеть» в списке и в «Ещё»)
   const geared = useMemo(() => gearBadges(view), [view]);
+  // bench heroes (focus levels): «Доодеть» neither counts nor lists them — they get nothing new (HISTORY.md 0150 stage F)
+  const bench = useMemo(() => new Set([...(ctx.focus ?? [])].filter(([, l]) => l === 'bench').map(([id]) => id)), [ctx.focus]);
   // сколько своих доодеть: число у «Доодеть» в списке и в «Ещё»
-  const todressN = useMemo(() => countToDress(idx.D.chars, roster, geared, off), [idx, roster, geared, off]);
+  const todressN = useMemo(() => countToDress(idx.D.chars, roster, geared, off, bench), [idx, roster, geared, off, bench]);
 
   // открытые шторки и окна
   const [verdictOpen, setVerdictOpen] = useState(false);
@@ -189,7 +191,7 @@ export function App() {
   const install: InstallInfo = { canInstall: pwa.canInstall, onInstall: pwa.install, ios: pwa.iosInstall };
   const charName = (id: string) => heroName(idx, id);
   const onTab = (tab: Tab) => dispatch({ type: 'tab', tab });
-  const openChar = useCallback((id: string) => dispatch(openCharAction(idx, s, roster, id, geared, off)), [idx, s, roster, geared, off, dispatch]);
+  const openChar = useCallback((id: string) => dispatch(openCharAction(idx, s, roster, id, geared, off, bench)), [idx, s, roster, geared, off, bench, dispatch]);
   useHashRoute(idx, s.tab, s.charId, openChar, setShown);
 
   const ros = useRosterUi({
@@ -402,7 +404,7 @@ export function App() {
               : <Verdict r={shown} s={s} dispatch={dispatch} onOpenChar={openChar} {...listProps} offNote={offNote} nextNote={nextNote} onTwin={onTwin} holders={vm.holders} />)}
           </section>
           <section id="view-chars" className="view chars" role="tabpanel" aria-labelledby="tab-chars" hidden={s.tab !== 'chars'}>
-            <CharList s={s} dispatch={dispatch} rosterApi={ros.rosterUi} geared={geared} off={off} todressN={todressN} bday={bday.today}
+            <CharList s={s} dispatch={dispatch} rosterApi={ros.rosterUi} geared={geared} off={off} bench={bench} todressN={todressN} bday={bday.today}
               onTrade={canEquip ? () => setTrade({ hero: null }) : undefined}
               levels={levels} top={<FocusAdvice ctx={ctx} f={focus} onHero={openChar} />}
               benchAct={canEquip ? <BenchButton ctx={ctx} store={gear.store} onOpen={() => setBenchOpen(true)} /> : undefined} />

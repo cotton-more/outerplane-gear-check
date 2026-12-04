@@ -20,9 +20,10 @@ export function passesThreshold(g: Gauge, rest: Partial<Record<SlotId, Cand>>, s
   return gains(keyOf(g, { ...rest, [slot]: from }), keyOf(g, { ...rest, [slot]: to }), legendOverEpic(from, to));
 }
 
-// меньшая цена источника, потом больше очков, дальше R6.1
+// меньшая цена источника, потом больше очков, дальше R6.1; at the same cost a bench hero's worn piece first (a donor, MODEL.md
+// §7 item 10) — inside the window it beats a fighting hero's piece with a few more points
 const cheaper = (a: Cand, z: Cand) =>
-  a.cost - z.cost || z.v - a.v || a.loss - z.loss || a.rank - z.rank || a.item.ord - z.item.ord;
+  a.cost - z.cost || Number(!!z.donor) - Number(!!a.donor) || z.v - a.v || a.loss - z.loss || a.rank - z.rank || a.item.ord - z.item.ord;
 
 export function planFor(g: Gauge, cands: Cands): Plan {
   const wornOf = (slot: SlotId) => (cands[slot] ?? []).find((c) => c.cost === 0) ?? null;

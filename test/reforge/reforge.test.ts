@@ -79,6 +79,25 @@ describe('the list', () => {
   });
 });
 
+describe('the bench (focus levels, HISTORY.md 0150 stage F)', () => {
+  const benched = (id: string) => ({ ...ctx, focus: new Map([[CAREN, 'core' as const], [RIN, 'core' as const], [id, 'bench' as const]]) });
+  it('a bench wearer\'s pieces are not listed; a bench hero is never named for a lucky 4th', () => {
+    const st = world(MINE, RINS);
+    expect(reforgeRows(benched(CAREN), poolView(benched(CAREN), st), ROSTER).some((r) => r.hero === CAREN)).toBe(false);
+    const c = benched(RIN);
+    expect(luckyOf(c, poolView(c, st), ROSTER, CAREN, MINE).others).toEqual([]);
+    expect(reforgeRows(c, poolView(c, st), ROSTER).every((r) => r.hero === CAREN)).toBe(true);
+  });
+  it('after a Reforge: her own piece is still answered (opened from her card), nobody suggests a piece to her', () => {
+    const done = { ...MINE, lit: { ...MINE.lit, 'ATK%': 1, CHC: 3 } };
+    const st = { ...world(MINE, RINS), pieces: { c: done, r: RINS } };
+    const mine = benched(CAREN);
+    expect(answerOf(mine, poolView(mine, st), ROSTER, CAREN, done, MINE)!.give.map((g) => g.hero)).toEqual([RIN]);
+    const rin = benched(RIN);
+    expect(answerOf(rin, poolView(rin, st), ROSTER, CAREN, done, MINE)!.give).toEqual([]);
+  });
+});
+
 describe('after a Reforge', () => {
   it('the wearer now and before; every hero it beats, biggest gain first, an empty slot with no «before»', () => {
     const done = { ...MINE, lit: { ...MINE.lit, 'ATK%': 1, CHC: 3 } };

@@ -26,6 +26,17 @@ describe('«Доодеть»: кого есть кому доодеть', () => 
     expect(isBare(noBuilds, new Map())).toBe(false);
     expect(isBare(withBuilds, new Map(), new Map([[withBuilds.id, 'cf']]))).toBe(false);
   });
+
+  it('a bench hero (focus levels, HISTORY.md 0150 stage F) is neither listed nor counted: she gets nothing new', () => {
+    const bench = new Set([withBuilds.id]);
+    expect(isBare(withBuilds, new Map(), undefined, bench)).toBe(false);
+    expect(isBare(other, new Map(), undefined, bench)).toBe(true);
+    const roster = new Set([withBuilds.id, other.id]);
+    expect(countToDress(D.chars, roster, new Map(), undefined, bench)).toBe(1);
+    expect(D.chars.filter((c) => charMatches(c, f('todress'), roster, new Map(), undefined, bench)).map((c) => c.id)).toEqual([other.id]);
+    // «Мои» still shows her
+    expect(D.chars.filter((c) => charMatches(c, f('mine'), roster, new Map(), undefined, bench)).length).toBe(2);
+  });
 });
 
 describe('режимы списка', () => {

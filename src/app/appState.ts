@@ -25,9 +25,10 @@ export type Action =
 // открыть персонажа; если фильтры списка его прячут — сбросить их, чтобы плитка была видна
 export function openCharAction(
   idx: Index, s: AppState, roster: ReadonlySet<string>, id: string, geared?: ReadonlyMap<string, number>, off?: Pick<ReadonlyMap<string, string>, 'has'>,
+  bench?: Pick<ReadonlySet<string>, 'has'>,
 ): Action {
   const c = idx.CHAR[id];
-  if (!c || charMatches(c, { ...s, cMode: effectiveMode(s.cMode, roster.size) }, roster, geared, off)) return { type: 'openChar', id, reveal: 'keep' };
+  if (!c || charMatches(c, { ...s, cMode: effectiveMode(s.cMode, roster.size) }, roster, geared, off, bench)) return { type: 'openChar', id, reveal: 'keep' };
   return c.builds.length ? { type: 'openChar', id, reveal: 'filters' } : { type: 'openChar', id, reveal: 'filters+name', name: c.name };
 }
 

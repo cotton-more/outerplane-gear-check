@@ -27,6 +27,7 @@ const btOf = (bt: number | null) => bt ?? 0;
 // CHC main can lower V (MODEL.md §12 item 2), so emptying the slot may raise the holder's V, but a taken piece is never a
 // gain for its holder — the slot stays a hole (MODEL.md §7 item 7)
 export function holderLoss(w: World, k: Hero, gk: Gauge, slot: SlotId): Milli {
+  if (w.bench?.has(k.id)) return 0; // a bench hero is a donor: her loss doesn't count (MODEL.md §7 item 10)
   const slots: Partial<Record<SlotId, Cand>> = {};
   for (const s of SLOT_ORDER) {
     const id = k.worn[s];
@@ -80,7 +81,9 @@ export function candidates(w: World, inp: CandInput): Cands {
     // below the bar — only armor of the order's set, as a piece its set needs (model setNeeds; HISTORY.md 0250)
     if (below && !forSet(item.set)) return;
     if (!own && mine.has(item.code) && btOf(item.bt) <= mine.get(item.code)!) return;
-    (out[item.slot] ??= []).push({ item, v: val.v, fit: val.fit, cost, loss, holder: holder ? holder.id : null, rank: holder ? holder.rank : -1, ...(below ? { below: true as const } : {}) });
+    const donor = cost === 3 && !!holder && !!w.bench?.has(holder.id);
+    (out[item.slot] ??= []).push({ item, v: val.v, fit: val.fit, cost, loss, holder: holder ? holder.id : null, rank: holder ? holder.rank : -1,
+      ...(below ? { below: true as const } : {}), ...(donor ? { donor: true as const } : {}) });
   };
   const wornIds = (k: Hero) => new Set(Object.values(k.worn).filter((x): x is string => !!x));
   // свои: надетое — 0, запас — 1

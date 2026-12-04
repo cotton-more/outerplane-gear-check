@@ -80,6 +80,10 @@ export interface World {
   held?: ReadonlySet<string>;
   // parked pieces (MODEL.md §5, §7 item 2): a candidate for anyone, first for an empty slot (no bar there). No set — none
   parked?: ReadonlySet<string>;
+  // bench heroes (focus levels, MODEL.md §7 item 10, HISTORY.md 0150 stage F): donors — what they lose doesn't count (holder
+  // loss 0, the team trade's «others» leave them out) and their worn piece comes first among equally cheap sources
+  // (`Cand.donor`). No set — none (levels off: the trade as before)
+  bench?: ReadonlySet<string>;
 }
 
 // pieces in a pool that nobody wears, but parked ones: those wait for anyone (MODEL.md §7 item 2)
@@ -103,6 +107,7 @@ export interface Cand {
   holder: string | null;    // null — свободная вещь
   rank: number;             // место держателя в ростере; свободная — −1
   below?: true;             // armor of the order's set below the receiver's bar: only as a piece its set needs (setNeeds)
+  donor?: true;             // worn by a bench hero (World.bench): first among sources of the same cost (gate cheaper)
 }
 
 export type Cands = Partial<Record<SlotId, readonly Cand[]>>;

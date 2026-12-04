@@ -18,7 +18,7 @@ import { heroPlan } from '@/features/trade/model/plan';
 import { targetOf } from '@/features/trade/model/stored';
 import { STATS, worldOf } from '@/features/trade/model/world';
 import { runChunks } from '@/features/trade/model/chunks';
-import { turnGains, turnOrder, type Gains } from '@/features/trade/model/turn';
+import { pickableOf, turnGains, turnOrder, type Gains } from '@/features/trade/model/turn';
 import type { World } from '@/features/trade/model/model';
 import type { GearApi } from '@/features/gear/store/useGear';
 import { Sheet } from '@/shared/ui/Sheet';
@@ -49,8 +49,7 @@ export function TradeSheet({ ctx, gear, roster, off, start, onApplied, onClose }
   const [locked, setLocked] = useState<ReadonlySet<string>>(new Set()); // переодетые в этом окне (сеанс)
   const [stale, setStale] = useState(false);
   const [orderFor, setOrderFor] = useState<string | null>(null);
-  // кого можно выбрать: герои ростера с билдами (R2.7, R10.3), X при Core Fusion X — нет
-  const pickable = useMemo(() => roster.filter((id) => idx.CHAR[id]?.builds.length && !off.has(id)), [roster, idx, off]);
+  const pickable = useMemo(() => pickableOf(ctx, roster, off, start), [ctx, roster, off, start]);
   const world = useMemo(() => worldOf(ctx, st, roster, { locked, orders }), [ctx, st, roster, locked, orders]);
   const stamp = useMemo(() => stampOf(st), [st]);
   const walk = useWalk(hero ? targetOf([hero], false) : null, idx);
