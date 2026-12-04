@@ -219,6 +219,8 @@ Heroes replaced by their Core Fusion (`ctx.off`) and heroes that cannot wear the
    roster heroes), so no record can lower it — the stamp comes from the piece and the builds alone.
 5. **junk** («Разобрать») — nobody needs it. The text says who already has as good. A Legendary can be junk (the
    Wiki's "Fast cleanup" says so; the older note "Legendary is never dismantled" does not hold in code).
+   **Focus levels** (§17): bench heroes are not candidates; a piece only a bench hero would wear is junk/«Спорно» with
+   the bench line (`Result.bench`); a core hero's gain counts double when heroes compete; reserves only for the core.
 6. **Quiet line**: for material/maybe/junk, the hero who would gain V ≥ 1 from the piece if it stood anyway (it is weak,
    so it is never offered to wear) — "look for ATK and CHC" (`quietOf`, `lookFor`). CHC is not named once the hero's crit
    in the current layout is ≥ N − 15 (§12).
@@ -509,7 +511,13 @@ It reuses the model: `world:worldOf` builds each hero's **gauge** from `piecePoi
     (probe on the owner's roster, 2026-11-30: «Разбор» alone → feed 70 of 70 in a Penetration batch; «Надень» and
     «Под замок» alone aren't final either — 64 of 161 Epic weapons kept «Надень», 3 of 114 locks stayed locks). Why
     drop instead of a marked entry (owner, option a): the walk finds pieces only by substats, and dismantling the piece
-    while it is in front of the player saves re-finding it in the last step.
+    while it is in front of the player saves re-finding it in the last step. A piece with a bench line (§17) is never
+    sure: the plan's «Отдать» may give it to that hero.
+14. **Focus levels** (§17): the plan sees the same receivers as the verdict (`ctx.focus`); its order weighs a core hero's
+    gain double (`scoreOf` → `weighed`). A junk line a bench hero would wear reads «Разобрать · X (скамейка) +N» with
+    «Отдать» (`Batch.give`, keys `line>hero` like «Не брать», moved with ✕ / «Вернуть»): that hero becomes a receiver
+    for the line (`VerdictOpts.give`). «Не брать» on a given line removes the give. «Разобрать скамейку» (`bench.ts`) is
+    a batch of its own, §17 item 6.
 
 **Known limitations** (reviewed, left as they are):
 - The re-plan (item 3) can turn the verdict's «Надень» into another fate (dismantle, feed, reserve): bounded (one round
@@ -540,6 +548,7 @@ All in `game/config:CFG` unless noted.
 | `epicTopTiers` / `epicYellow` | 2 / 5 | Epic armor strictness |
 | `epicTempRoll` / `tempGood` / `tempGood2` / `tempYellow` | 2 / 3 / 2 / 5 | stopgap rules (armor Epic, gear) |
 | `reservePerHero` / `reserveMax` | 4 / 8 | reserves per hero per kind / per kind over all heroes; also the feeds to T4 |
+| `focusCore` | 2 | a core hero's gain weight when heroes compete for one piece (§17) |
 | `flatFallback` | ATK .88, DEF 1.05, HP .57 | flat factor without hero data |
 | `THRESHOLD` (`model/vs`) | 1 point | "better by at least 1" |
 | `MAX_LIT` / `levelCap` (`game/item/subs`) | 6 / 22 Legendary, 17 Epic | segments per substat / sum of a piece |
@@ -830,3 +839,36 @@ HISTORY.md 0295 (in progress), owner 2026-12-01. `features/transistone/transisto
    clears it); a record shared by several heroes is copied for this one (as `updateIn`). «Отказался» — no call. A Reforge
    edit of levels keeps the lock. The lock is in the backup code (OGC-GEAR11), not in the hero or the chat piece code,
    and not read by `samePiece`.
+
+## §17 Focus levels in the engine (core / situational / bench)
+
+The levels (`features/focus/levels:levelsOf`, HISTORY.md 0150): **core** — always `CORE_SIZE` 12 heroes, by guide fights,
+then the tier at the hero's ★; **situational** — fielded in a fight but not in the core, or new (`NEW_DAYS`); **bench** —
+no fights and not new, and only once at least 12 roster heroes fight (`Levels.bench`; owner 2026-12-04: a core padded by
+tier would make the bench a tier lottery — early game everyone outside the core is situational). Manual moves
+(`GearStore.focus`) win. The app passes them to the engine as `Ctx.focus` (`withFocus`, `App`): **null — levels off**
+without a roster scope (`!ctx.scoped`) or without guide data (`known` false); with null nothing below applies.
+A roster hero missing from the map (no level) counts as situational, never bench (`levelOf`).
+
+1. **Receivers** (`verdictOf`): core and situational heroes. A bench hero never receives — no wear, keep, reserve,
+   filler, Breakthrough target — unless the player gives the piece to her (`opts.give`). Bench heroes' pools still count
+   for the same-piece guard and as feed donors (their reserves feed other heroes' new pieces, `feedFrom`).
+2. **Core × 2** (owner Q5 (b)): where heroes compare for one piece (wear: filler, then dV, then margin; keep: margin;
+   the batch order), a core hero's positive gain is multiplied by `CFG.focusCore` (`weighed`). Only to choose who; the
+   shown «+N» is the real gain.
+3. **Reserves only for the core** (owner Q4): a situational hero gets no reserve. Material «now» goes to the core's
+   pieces first (`coreFirst`, then points). A non-core hero's new piece does not eat the core's reserves (`feedFrom`).
+4. **The bench line** (owner Q9, option 1, 2026-12-04; `Result.bench`, `benchOf`): when no receiver wears the piece and a
+   bench hero would (outcome wear, not a filler; best by rank-up, then dV, then name), the verdict stays junk/«Спорно»
+   and says «Подошло бы X (+N очк.), но X на скамейке.» (the phone card's third line); the head's button «Надеть на X» /
+   «Заменить … X» is neutral (not green) and puts it on her with the usual «Надеть». In a batch — §8 item 14.
+5. **Unchanged with levels off**: golden 0 of 800 moved (it runs the threshold verdict); the full suite is the same
+   with `focus` null. On the owner's gear (GEAR11, 2026-12-03) with levels on, 181 of 404 recorded pieces rated as new
+   change verdict — mostly the hero (situ → core 49, bench → core 39, bench → situ 30); 19 material → junk (situational
+   heroes' own reserves), 15 material → junk for the bench.
+6. **«Разобрать скамейку»** (`features/batch/bench:benchPlan`, stage D; entry point with the levels' UI): a batch of the
+   bench heroes' pieces, worn and spare (parked ones stay, §5). Each leaves its pool first (an op of its own, so
+   «Вернуть» brings it back in place, `dropBack`), then the usual plan with the rules above; no bench lines in it (it
+   clears the bench). GEAR11: 73 pieces → wear 38 (core 10, situational 28), reserve for the core 9, keep 1
+   (situational), feed 10, dismantle 15 (10 Epic, 5 Legendary); the 15 pieces they take off: 8 to the inventory (Epic),
+   3 Legendary dismantled, 2 worn by others, 1 reserve, 1 feed. ~1 s on a laptop.
