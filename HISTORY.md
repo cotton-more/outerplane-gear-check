@@ -897,3 +897,38 @@ Precise Craft wording and whether orange segments stay on the slot (unverified �
 Total (the owner may come back).
 **Checks.** `task test` green (2744); shots at the four sizes × both themes × ru/en (`.x/0295-transistone/shots`).
 Not checked by eye: the card button (tested in DOM only).
+
+## 0150 Focus — core, situational, bench: dress the heroes you play
+
+**Draft** (stage F, 2026-12-04) — finished after review 0153 (checkpoint E+F), before `focus` is merged.
+Folders: `.x/0150-focus` (`IDEA.md`, `RESEARCH.md`, `PLAN.md` with the journal, probes `probe-f/`, mock tooling `mock/`),
+reviews `.x/0151-focus-review-ab`, `.x/0152-focus-review-cd`, `.x/0153-focus-review-ef`. Branch `focus`, not merged.
+**Why.** Owner, 2026-12-03: «неужели все герои стоят того, чтобы их одевать? … одевать нужно тех, кем играешь» — goal
+«получать максимум шмота для ядра». With 89 heroes and 404 pieces the app shared every piece among everyone; a yes/no
+filter would dismantle pieces a hero needs for one fight (Iota's stun through immunity).
+**What we built** (MODEL.md §17, §7 item 10). A: tier by ★ (`Char.rankT`), tier history `data/ranks.json` replayed from
+outerpedia's commits (`Char.since`, `Char.rankUp`). B: `features/focus` — fights (guide teams «Собрать из гайда» fills
+over the 45 fights of «Команда»), levels (core 12 / situational / bench, manual moves in `GearStore.focus`, backup
+OGC-GEAR12), advice lines and their silence (`ogc.focus.quiet`). C: the engine — bench never receives, core gain ×2,
+reserves only for the core, the bench line and «Отдать». D: «Разобрать скамейку» (`batch/bench`). E: «Мои» in three
+groups, the card's level row and sheet, advice with «В ядро», the bench button + sheet with the walk («сейчас на X»,
+«сначала сними с X»), titles for bench-only pieces and hero mode; four tour tips, Help, Wiki. F: «Доодеть», Reforge and
+Transistone lists, the trade (bench = donor, «Кого переодеть?» without the bench) follow the levels.
+**Owner decisions.** RESEARCH Q1 three levels; the core automatic, the app advises both ways; Q2 only the 45 fights of
+sr/ds/jc/gr (wb, ie later); Q3 (a) fixed 12, top by fights, ties by tier at ★; Q4 (a) situational second in line, no
+reserves; Q5 (b) core gain ×2; Q6 (b) a new hero without guides is situational with an advice line; Q7 (a) the core is
+always 12 (a hand pick pushes out the last automatic one); Q8 (b) bench = donors + a one-off plan; Q9 option 1 the bench
+line + neutral «Надеть на X». Review 0151: Q1 always 12, Q2 no 13th hand pick (suggest a swap), Q3 exact tier dates, Q4 a
+new S hero with guides is «strong». Early game option 1: no automatic bench under 12 fighters. Review 0152: Q1 (б) the
+bench plan never dismantles a Legendary; Q2 (а) situational heroes' old reserves stay «запас» (stage F); Q3 the title
+«Разбирай — пригодится только скамейке». Stage E: E1 (а) «Мои» in three groups; Q5 (б) 3 advice lines + «Ещё N»; N7 hero
+mode titles; decision 9 bench heroes out of the hero list; only the `levels` tip in «Что нового». Stage F: the defaults of
+PLAN §0 kept (no veto); Help + Wiki texts approved.
+**Hard parts.** Keeping «levels off» byte-identical through four stages (dumps against the commit before each stage); the
+bench plan's walk — pieces still worn by bench heroes in the game (`Where.was` 'on', «сними с X»); the plan's time on a
+phone (~4.7 s with CPU ×4, computed once per action behind «Считаю план…»).
+**Not built and why.** Arena defense (16 = three teams + four defenders) — owner, later maybe; wb / ie fights — the owner
+doesn't play them; a level chip on tiles — the owner chose groups; a replacement at the end of a trade isn't kept from a
+bench giver (her own slot refilled). *(Finish after review 0153.)*
+**Checks.** `task test` green (2827 at stage F); golden 0 of 800 moved; levels off byte-identical on GEAR11 to the commit
+before each stage (C+D, E, F — `offdump`); real probes `focus-bench` / `focus-levels` unchanged since review 0152.
