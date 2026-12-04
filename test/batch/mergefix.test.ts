@@ -46,7 +46,7 @@ function screens(lang: Lang, ctx: Ctx, b: Batch, p: Plan, walk: Walk): { plan: s
   };
   const noop = () => {};
   const pl = wrap(createElement(BatchPlan, { ctx, plan: p, onSkip: noop, onGive: noop, onTwin: noop, onWalk: noop }));
-  const wk = wrap(createElement(BatchWalk, { ctx, batch: b, plan: p, walk, what: '', onTick: noop, onDone: noop }));
+  const wk = wrap(createElement(BatchWalk, { ctx, done: b.done, plan: p, walk, note: '', onTick: noop, onDone: noop }));
   // the no-break spaces inside substat tokens («DMG RED% 1») read as plain spaces here
   const flat = (x: string | null) => (x ?? '').replace(/\u00A0/g, ' ');
   // the Breakthrough card (BtCard) as lines: the target's item, its tiers «T0 → T2», its substats; each feed piece as
@@ -158,7 +158,7 @@ describe('weapons: the item is named once, by stats', () => {
     const p = plan(ctx, st, b);
     expect(screens('ru', ctx, b, p, walkOf(p)).walk.find((s) => s[0].includes('→ Breakthrough'))![2]).toBe(label);
     const doc = new JSDOM(`<body>${renderToStaticMarkup(createElement(IndexContext.Provider, { value: idx }, createElement(LangContext.Provider, { value: TEXTS.ru },
-      createElement(BatchWalk, { ctx, batch: b, plan: p, walk: walkOf(p), what: '', onTick: () => {}, onDone: () => {} }))))}</body>`).window.document;
+      createElement(BatchWalk, { ctx, done: b.done, plan: p, walk: walkOf(p), note: '', onTick: () => {}, onDone: () => {} }))))}</body>`).window.document;
     expect([doc.querySelectorAll('.bt-pips i.have').length, doc.querySelectorAll('.bt-pips i.gain').length]).toEqual([have, gain]);
   });
 });
@@ -238,7 +238,7 @@ describe('a taken-off armor piece names its set (owner 2026-11-29)', () => {
     const walk = walkOf(p);
     for (const [lang, title, cap] of [['en', "Luna → Caren's removed helmet", 'Life Set · T4'], ['ru', 'Luna → снятый шлем Caren', 'Life Set · T4']] as const) {
       const body = new JSDOM(`<body>${renderToStaticMarkup(createElement(IndexContext.Provider, { value: idx }, createElement(LangContext.Provider, { value: TEXTS[lang] },
-        createElement(BatchWalk, { ctx, batch: batchOf([]), plan: p, walk, what: '', onTick: () => {}, onDone: () => {} }))))}</body>`).window.document.body;
+        createElement(BatchWalk, { ctx, done: batchOf([]).done, plan: p, walk, note: '', onTick: () => {}, onDone: () => {} }))))}</body>`).window.document.body;
       const step = [...body.querySelectorAll('.bstep')].find((s) => s.querySelector('.bstep-h')?.textContent === title);
       expect(step?.querySelector('.bstep-m.gname')?.textContent?.replace(/\u00A0/g, ' ')).toBe(cap);
     }
@@ -259,7 +259,7 @@ describe('a taken-off armor piece names its set (owner 2026-11-29)', () => {
       } as unknown as Plan;
       return (['ru', 'en'] as const).map((lang) => {
         const body = new JSDOM(`<body>${renderToStaticMarkup(createElement(IndexContext.Provider, { value: idx }, createElement(LangContext.Provider, { value: TEXTS[lang] },
-          createElement(BatchWalk, { ctx, batch: batchOf([]), plan: p, walk: walkOf(p), what: '', onTick: () => {}, onDone: () => {} }))))}</body>`).window.document.body;
+          createElement(BatchWalk, { ctx, done: batchOf([]).done, plan: p, walk: walkOf(p), note: '', onTick: () => {}, onDone: () => {} }))))}</body>`).window.document.body;
         return [...body.querySelectorAll('.bstep-off')].map((e) => e.textContent);
       });
     };

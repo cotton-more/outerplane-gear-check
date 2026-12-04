@@ -103,12 +103,18 @@ function heroOf(plan: Plan, l: Line): Char | null {
   return g && (g.kind === 'wear' || g.kind === 'keep') ? g.c : null;
 }
 
-export function BatchPlan({ ctx, plan, onSkip, onTwin, onWalk, onGive }: {
+// whose — «Разобрать скамейку» (HISTORY.md 0150): the bench hero an entry comes from, and whether she still wears it
+export function BatchPlan({ ctx, plan, onSkip, onTwin, onWalk, onGive, whose }: {
   ctx: Ctx; plan: Plan;
   onSkip: (line: string, hero: string) => void; onGive: (line: string, hero: string) => void; onTwin: (n: number) => void; onWalk: () => void;
+  whose?: (n: number) => { c: Char; worn: boolean } | null;
 }) {
   const t = useT();
   const c = plan.counts;
+  const from = (n: number) => {
+    const w = whose?.(n);
+    return w ? <span className="bwhose">{withHero(t.batch.benchFrom(w.c.name, w.worn), w.c)}</span> : null;
+  };
   return (
     <div className="batch">
       <p className="batch-sum">{t.batch.summary(c.wear, c.keep, c.feed, c.junk)}</p>
@@ -120,7 +126,7 @@ export function BatchPlan({ ctx, plan, onSkip, onTwin, onWalk, onGive }: {
             <li key={l.id} className={`bgear-row brow b-${l.fate.kind}${l.off ? ' boff' : ''}`}>
               {l.off
                 ? <span className="boff-n"><OffText ctx={ctx} t={t} off={l.off} /></span>
-                : <BatchPiece ctx={ctx} n={l.n} x={l.input} />}
+                : <BatchPiece ctx={ctx} n={l.n} x={l.input}>{from(l.n)}</BatchPiece>}
               <span className="bfate">{l.fate.kind === 'reserve'
                 ? withWait(fateText(t, l.fate, plan, ctx, l.input), l.fate.c, t, ctx, l.input)
                 : withHero(fateText(t, l.fate, plan, ctx, l.input), heroIn(plan, l.fate))}</span>

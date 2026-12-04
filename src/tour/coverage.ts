@@ -15,6 +15,7 @@ export const COVERAGE: Record<string, Coverage> = {
   'app/shell/Switches.tsx': 'helper',                  // язык и значки в «Ещё»: подписи говорят сами за себя
   'app/shell/OnboardingStrips.tsx': 'helper',          // полосы «Появилось обучение» и «Что нового»: говорят сами за себя
   'screens/chars/BuildView.tsx': 'helper',             // билд из outerpedia в карточке: его объясняет подсказка карточки персонажа
+  'screens/focus/BenchSheet.tsx': 'helper',           // «Разобрать скамейку»: opened from its button, whose tip explains it; plan and walk as in a batch
   'screens/chars/CharHead.tsx': 'helper',              // шапка героя: портрет, имя, тиры — только показ
   'screens/share/ShareCard.tsx': 'helper',            // карточка показа по ссылке: только просмотр, полоса сверху говорит сама; кнопку объясняет подсказка share
   'screens/eval/EvalPanel.tsx': 'core',                // форма: слот, грейд, сет или main, сетка

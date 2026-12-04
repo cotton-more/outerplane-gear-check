@@ -20,19 +20,22 @@ import type { Piece } from '@/features/gear/model/gear';
 import type { Bt, ItemInput } from '@/game/item/item';
 import { inputOfPiece, wornAtEnd, type Fate, type Line, type Plan, type Target } from './plan';
 
-// where a piece is: an entry of the batch (n — its number), or only a description (piece + its hero — taken off or set aside)
-export type Where = { n: number } | { off: Piece; c: Char; was: 'worn' | 'stash' };
+// where a piece is: an entry of the batch (n — its number), or only a description (piece + its hero — taken off or set aside;
+// 'on' — a bench hero still wears it in the game: «Разобрать скамейку» (HISTORY.md 0150, review 0152 S2) — the player takes
+// it off her before a lock, a feed or the dismantle)
+export type Where = { n: number } | { off: Piece; c: Char; was: 'worn' | 'stash' | 'on' };
 // a kept piece of the batch — why it stays (owner 2026-10-08: «Замок: ряд 3, 1-й» alone didn't say what or for whom):
 // keep — set aside to wear later, reserve — Breakthrough material, same — a look-alike of a piece already set aside
 export interface Kept { n: number; input: ItemInput; c: Char; why: 'keep' | 'reserve' | 'same' }
-// the feed of one target: how many, how many of them are set-aside records (unlock first), each piece; the target's T
-// before and after (btRange)
-export interface Feed { n: number; unlock: number; mats: { where: Where; input: ItemInput }[]; from: Bt | null; to: Bt | null }
+// the feed of one target: how many, how many of them are set-aside records (unlock first), how many a bench hero still
+// wears (take off first), each piece; the target's T before and after (btRange)
+export interface Feed { n: number; unlock: number; takeOff: number; mats: { where: Where; input: ItemInput }[]; from: Bt | null; to: Bt | null }
 // what becomes of the piece an equip takes off the hero in the game — the equip step says it, not only a later stage
 // (owner 2026-11-29): an Epic just goes to the inventory; a Legendary is locked (kept for a hero, or a reserve), worn by
 // another hero (a step below), fed (to this step's own Breakthrough, or to another target) or dismantled
 export type OffFate =
   | { kind: 'epic' }
+  | { kind: 'inventory' }                                     // a Legendary into the inventory (the bench plan: never dismantled)
   | { kind: 'lock'; c: Char; reserve: boolean }
   | { kind: 'wear'; c: Char }
   | { kind: 'feed'; here: true }
@@ -46,7 +49,7 @@ export type Step =
   // one step: the game's dismantle is one multi-select; inputs — each piece, to check (owner 2026-10-09); unlock — how
   // many of them are set-aside records (locked in the game: unlock them first); left — a Breakthrough step comes before,
   // so the feed it didn't take is dismantled here too
-  | { key: string; stage: 4; where: Where[]; inputs: ItemInput[]; unlock: number; left: boolean }
+  | { key: string; stage: 4; where: Where[]; inputs: ItemInput[]; unlock: number; takeOff: number; left: boolean }
   // target — the worn piece of a hero, or a piece named by its description (set aside — a piece the plan keeps for a hero,
   // of this batch or recorded); piece — the target's own record (its name in the step), mats — the planned feed, each to
   // check (owner 2026-10-09: a Legendary item takes only copies of itself). from — the target's T before the feed, null —
@@ -63,13 +66,17 @@ export function btRange(from: Bt | null, mats: readonly { input: ItemInput }[]):
   return { from, to: Math.min(4, from + gain) as Bt };
 }
 
-export function walkOf(plan: Plan): Walk {
+// bench — «Разобрать скамейку»: an entry's own description (the bench hero's piece, worn — 'on' — or set aside), instead of
+// its number
+export function walkOf(plan: Plan, bench?: (n: number) => Exclude<Where, { n: number }> | null): Walk {
   // an entry line → its entry; a taken-off piece → its description (whose, which slot, substats), «E» entry or not
-  const whereOf = (l: Line): Where => (l.off ? { off: l.off.piece, c: l.off.c, was: l.off.was } : { n: l.n });
+  const whereOf = (l: Line): Where => (l.off ? { off: l.off.piece, c: l.off.c, was: l.off.was } : bench?.(l.n) ?? { n: l.n });
+  const was = (w: Where) => ('n' in w ? null : w.was);
   const equip: Extract<Step, { stage: 1 }>[] = [];
   const lock: Extract<Step, { stage: 2 }>[] = [];
   const junk: { where: Where; input: ItemInput }[] = [];
   let unlockJunk = 0;                              // set-aside records among them: locked in the game, the dismantle skips them
+  let offJunk = 0;                                 // pieces a bench hero still wears: take them off first
   const feeds = new Map<string, Omit<Extract<Step, { stage: 3 }>, 'key' | 'stage' | 'from' | 'to'>>();
   const takenFrom = new Map<string, Set<string>>(); // a target's feed taken off heroes by other equips: «hero:slot»
   const lineOf = (n: number) => plan.lines.find((l) => l.n === n && !l.off);
@@ -116,7 +123,8 @@ export function walkOf(plan: Plan): Walk {
         break;
       case 'junk':
         junk.push({ where, input: l.input }); // a taken-off piece's line carries its record as input too
-        if (l.off?.was === 'stash') unlockJunk++;
+        if (was(where) === 'stash') unlockJunk++;
+        if (was(where) === 'on') offJunk++;
         break;
       case 'feed': {
         const to = f.to;
@@ -126,11 +134,12 @@ export function walkOf(plan: Plan): Walk {
           const target = targetOf(to);
           if (!target) break; // not reachable (see targetOf): nothing to tell the player, so no step
           const piece = 'entry' in to ? lineOf(to.entry)?.input ?? null : inputOfPiece(to.piece);
-          feeds.set(tk, (x = { target, piece, n: 0, unlock: 0, mats: [] }));
+          feeds.set(tk, (x = { target, piece, n: 0, unlock: 0, takeOff: 0, mats: [] }));
         }
         x.n++;
         x.mats.push({ where, input: l.input });
-        if (l.off?.was === 'stash') x.unlock++;
+        if (was(where) === 'stash') x.unlock++;
+        if (was(where) === 'on') x.takeOff++;
         if (l.off?.was === 'worn') takenFrom.set(tk, (takenFrom.get(tk) ?? new Set()).add(`${l.off.c.id}:${l.off.piece.slot}`));
         break;
       }
@@ -150,7 +159,7 @@ export function walkOf(plan: Plan): Walk {
     const to = /^e(\d+)$/.exec(k);
     const line = to ? lineOf(Number(to[1])) : undefined;
     const eq = line?.fate.kind === 'wear' ? order.find((s) => s.key === `eq:${line.id}`) : undefined;
-    const feed: Feed = { n: x.n, unlock: x.unlock, mats: x.mats, ...btRange(x.piece?.bt ?? null, x.mats) };
+    const feed: Feed = { n: x.n, unlock: x.unlock, takeOff: x.takeOff, mats: x.mats, ...btRange(x.piece?.bt ?? null, x.mats) };
     if (!eq) { bt.push({ key: `bt:${k}`, stage: 3, target: x.target, piece: x.piece, ...feed }); continue; }
     eq.bt = feed;
     const deps = [...(takenFrom.get(k) ?? [])].filter((d) => d !== `${eq.c.id}:${eq.slot}`);
@@ -175,7 +184,7 @@ export function walkOf(plan: Plan): Walk {
     if (!l?.off) return undefined;
     const f = l.fate, id = l.off.piece.id;
     switch (f.kind) {
-      case 'inventory': return { kind: 'epic' };
+      case 'inventory': return l.off.piece.grade === 'unique' ? { kind: 'inventory' } : { kind: 'epic' };
       case 'keep': return { kind: 'lock', c: f.c, reserve: !!f.held };
       case 'reserve': return { kind: 'lock', c: f.c, reserve: true };
       case 'same': return { kind: 'lock', c: f.same.c, reserve: false };
@@ -194,6 +203,6 @@ export function walkOf(plan: Plan): Walk {
   // dismantle: in the order of the batch; pieces with no number after them
   junk.sort((a, z) => ('n' in a.where ? a.where.n : Infinity) - ('n' in z.where ? z.where.n : Infinity));
   const dz: Extract<Step, { stage: 4 }>[] = junk.length
-    ? [{ key: 'dz', stage: 4, where: junk.map((x) => x.where), inputs: junk.map((x) => x.input), unlock: unlockJunk, left: bt.length > 0 || order.some((s) => s.bt) }] : [];
+    ? [{ key: 'dz', stage: 4, where: junk.map((x) => x.where), inputs: junk.map((x) => x.input), unlock: unlockJunk, takeOff: offJunk, left: bt.length > 0 || order.some((s) => s.bt) }] : [];
   return { steps: [...order, ...lock, ...bt, ...dz] };
 }

@@ -59,7 +59,9 @@ export function tryOnPreset(slot: SlotId, from?: Piece | null): { slot: SlotId; 
 // Заголовок в режиме героя (В7, В10): штамп общий, после « — » — его причина и исход героя (h — charVs героя):
 // «Оставляй — надень на Rin; лучше, чем на Caren». Вердикт уже про него (lead — первый названный герой) — как есть.
 // Исхода нет или вещь ему не по классу — про героя ничего: строку под карточкой даёт heroNote
-export function heroTitle(t: Texts, res: Verdict, c: Char, vs: CharVs | null, lead: string | null): string {
+// bench — she is on the bench (focus levels, review 0152 N7): the piece isn't weak, the stamp is about the levels —
+// «Разбирай — Fran на скамейке, но ей это лучше надетого», no «пока нет лучше»
+export function heroTitle(t: Texts, res: Verdict, c: Char, vs: CharVs | null, lead: string | null, bench = false): string {
   if (res.v === 'idle' || !vs || lead === c.id) return res.title;
   const T = t.tryon;
   const h = vs.h;
@@ -68,7 +70,7 @@ export function heroTitle(t: Texts, res: Verdict, c: Char, vs: CharVs | null, le
   const tail = i >= 0 ? res.title.slice(i + 3) : '';
   const kind = h.kind === 'wear' ? (h.slotEmpty ? 'wearEmpty' : 'wear') : h.kind === 'keep' ? 'keep' : h.bar ? 'none' : 'weak';
   // штамп «Разобрать» или «Фоддер», а ей вещь «Надень» — «но …: надень, пока нет лучше»
-  if ((res.v === 'junk' || res.v === 'fodder') && h.kind === 'wear') return `${head} — ${T.butWear(h.slotEmpty ? 'fill' : 'up', c.name)}`;
+  if ((res.v === 'junk' || res.v === 'fodder') && h.kind === 'wear') return `${head} — ${(bench ? T.butBench : T.butWear)(h.slotEmpty ? 'fill' : 'up', c.name)}`;
   const mine = T.clause(kind, c.name, h.temp);
   if (!mine) return res.title;
   // в заголовке не было « — » — второе тире не ставим

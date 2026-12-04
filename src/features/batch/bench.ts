@@ -15,15 +15,16 @@ export interface BenchFrom { c: string; piece: Piece; worn: boolean }
 export interface BenchPlan { plan: Plan; from: ReadonlyMap<number, BenchFrom> }
 
 // the bench heroes with their pieces, in the levels' order (ctx.focus keeps the roster's); none — levels off or no bench.
-// A record held by two bench heroes is listed once (the first); one a non-bench hero also holds is not a bench piece
-export function benchPieces(ctx: Ctx, st: GearStore): BenchFrom[] {
+// A record held by two bench heroes is listed once (the first); one a non-bench hero also holds is not a bench piece.
+// only — just these bench heroes' pieces (the advice's «её вещи нужнее X»)
+export function benchPieces(ctx: Ctx, st: GearStore, only?: ReadonlySet<string>): BenchFrom[] {
   if (!ctx.focus) return [];
   const held = new Set<string>();
   for (const [id, level] of ctx.focus) if (level !== 'bench') for (const pid of st.pools[id] ?? []) held.add(pid);
   const seen = new Set<string>();
   const out: BenchFrom[] = [];
   for (const [id, level] of ctx.focus) {
-    if (level !== 'bench') continue;
+    if (level !== 'bench' || (only && !only.has(id))) continue;
     for (const piece of activePieces(st, id)) {
       if (held.has(piece.id) || seen.has(piece.id)) continue;
       seen.add(piece.id);
@@ -36,8 +37,8 @@ export function benchPieces(ctx: Ctx, st: GearStore): BenchFrom[] {
 // The plan: the pieces leave the bench pools first (ops of their own, so «Вернуть» brings them back), then the batch plan
 // over the rest. Entry n = the n-th bench piece planned. Each is a recorded, distinct piece (twin: never a look-alike of
 // another hero's set-aside record). Rounds: a bench Legendary that would be junk stays in her pool — plan again without it
-export function benchPlan(ctx: Ctx, st: GearStore, skip: ReadonlySet<string> = new Set()): BenchPlan {
-  const all = benchPieces(ctx, st);
+export function benchPlan(ctx: Ctx, st: GearStore, skip: ReadonlySet<string> = new Set(), only?: ReadonlySet<string>): BenchPlan {
+  const all = benchPieces(ctx, st, only);
   const stay = new Set<string>();
   for (let round = 0; ; round++) {
     const pieces = all.filter((b) => !stay.has(b.piece.id));
@@ -61,6 +62,42 @@ export function benchPlan(ctx: Ctx, st: GearStore, skip: ReadonlySet<string> = n
       return l.fate.bench ? { ...l, fate: { kind: 'junk' } } : l;
     });
     const counts = { ...plan.counts, junk: lines.filter((l) => l.fate.kind === 'junk').length };
-    return { plan: { ...plan, lines, counts, ops: [...off, ...plan.ops] }, from: new Map(pieces.map((b, i) => [i + 1, b])) };
+    return { plan: { ...plan, st: withOpen(plan, pieces), lines, counts, ops: [...off, ...plan.ops] }, from: new Map(pieces.map((b, i) => [i + 1, b])) };
   }
+}
+
+// A bench piece with a Transistone lock (`open`, HISTORY.md 0295) keeps it on the record the plan makes for her (review
+// 0152 N5): the plan enters it as a new piece (inputOfPiece has no lock), so its new record — the one made from the same
+// substats, slot and item — gets it back. «Вернуть» removes that record anyway
+function withOpen(plan: Plan, pieces: readonly BenchFrom[]): GearStore {
+  const locked = pieces.filter((b) => b.piece.open);
+  if (!locked.length) return plan.st;
+  const same = (a: Piece, z: Piece) => a.slot === z.slot && a.grade === z.grade && a.setId === z.setId && a.itemKey === z.itemKey && a.main === z.main
+    && JSON.stringify(a.lit) === JSON.stringify(z.lit);
+  const used = new Set<string>();
+  let pieces2 = plan.st.pieces;
+  for (const b of locked) {
+    const op = plan.ops.find((o) => 'r' in o && !used.has(o.r.piece.id) && plan.st.pieces[o.r.piece.id] && same(o.r.piece, b.piece));
+    if (!op || !('r' in op)) continue;
+    used.add(op.r.piece.id);
+    pieces2 = { ...pieces2, [op.r.piece.id]: { ...pieces2[op.r.piece.id], open: b.piece.open } };
+  }
+  return pieces2 === plan.st.pieces ? plan.st : { ...plan.st, pieces: pieces2 };
+}
+
+// The advice «Её вещи нужнее X» (features/focus/advice `wants`, HISTORY.md 0150 stage E): a core hero the data don't back —
+// her pieces planned as if she were on the bench; the receiver who gains most from one of them (the real gain, not ×2).
+// null — nobody would wear any of them, or levels off
+export function wantsOf(ctx: Ctx, st: GearStore, id: string): { id: string; gain: number } | null {
+  if (!ctx.focus) return null;
+  const focus = new Map(ctx.focus);
+  focus.set(id, 'bench');
+  const { plan } = benchPlan({ ...ctx, focus }, st, new Set(), new Set([id]));
+  let best: { id: string; gain: number } | null = null;
+  for (const l of plan.lines) {
+    const f = l.fate;
+    if (l.off || f.kind !== 'wear' || f.dV < 0.05) continue;
+    if (!best || f.dV > best.gain) best = { id: f.c.id, gain: f.dV };
+  }
+  return best;
 }

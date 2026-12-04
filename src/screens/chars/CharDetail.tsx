@@ -32,6 +32,8 @@ import { tour } from '@/tour/anchors';
 import { setName } from '@/game/set/setName';
 import { BuildView } from './BuildView';
 import { CharHead } from './CharHead';
+import { LevelRow } from '@/screens/focus/LevelRow';
+import type { FocusUi } from '@/screens/focus/useFocus';
 
 // active — вкладка «Персонажи» на экране: карточка вещи (шторка в <body>) закрывается, когда её нет;
 // view — пул (features/gear/pool); onTryOn — режим «для героя» (features/tryon): «Ввести» у пустого слота — только слот
@@ -52,13 +54,14 @@ interface Props {
   onRateFor?: (c: Char) => void;
   onTrade?: (c: Char) => void; // «К обмену ▸» — шторка обмена сразу с планом героя
   onGive?: (from: string, to: string, id: string) => void; // «Отдать» after «Сделал Reforge» in the piece card (HISTORY.md 0290)
+  focus?: FocusUi; // the hero's focus level and her advice line (HISTORY.md 0150 stage E); none — hidden
   canShare?: boolean; // «Поделиться» во «Надето» (DEVELOPMENT.md "features/worn"): не в обучении и не при экипировке новой версии
 }
 
 type Tab = 'worn' | 'pool' | 'builds';
 
 // Родитель задаёт key={charId}: смена персонажа сбрасывает вкладку и прокрутку.
-export function CharDetail({ charId, ctx, view, rosterApi, gear, active, sheetOpen, onClose, canWear, onTryOn, onPieceOpen, onOpenChar, onGearToast, onPieceEdit, onRateFor, onTrade, onGive, canShare = false }: Props) {
+export function CharDetail({ charId, ctx, view, rosterApi, gear, active, sheetOpen, onClose, canWear, onTryOn, onPieceOpen, onOpenChar, onGearToast, onPieceEdit, onRateFor, onTrade, onGive, focus, canShare = false }: Props) {
   const { CHAR } = ctx.idx;
   const t = useT();
   const c = charId ? CHAR[charId] : undefined;
@@ -199,6 +202,7 @@ export function CharDetail({ charId, ctx, view, rosterApi, gear, active, sheetOp
       <CharHead c={c} ctx={ctx} star={own
         ? <button type="button" className="cd-stars hit" aria-label={t.card.starsAria(c.name, stars, lv120)} onClick={() => setSheet('stars')} {...tour('hstars')}><MiniStars n={stars} />{lv120 && <span className="cd-lv" aria-hidden="true">{t.card.lv120Mark}</span>}</button>
         : <button type="button" className="cd-star" aria-pressed={false} aria-label={t.ui.rosterToggle(c.name, false)} onClick={() => rosterApi.toggle(c.id)}>☆</button>} />
+      {own && !fusedBy && focus && <LevelRow c={c} ctx={ctx} f={focus} star={starOf(gear.store, c.id)} />}
       {fusedBy && (
         <div className="own-row">
           <button type="button" className="linkbtn small" onClick={() => onOpenChar?.(fusedBy.id)}>{t.ui.fusionOffCard(c.name, fusedBy.name)}</button>

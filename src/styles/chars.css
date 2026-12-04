@@ -462,3 +462,36 @@ html.narrow .bday-t b { font-size: 14px; }
 html.narrow .bday-g { font-size: 12.5px; }
 .star.cake { color: var(--star-on); pointer-events: none; }
 .star.cake .ico { width: 18px; height: 18px; }
+
+/* focus levels (HISTORY.md 0150 stage E): «Мои» in three groups — a heading like the card's «НАДЕТО» line, then the grid */
+.cgroup + .cgroup { border-top: 1px solid var(--line); }
+.cg-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin: 0; padding: 12px 16px 0;
+  font: 700 12px/1.3 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+html.narrow .cg-h { padding: 10px 12px 0; }
+.cgroup .cgrid { padding-top: 8px; }
+.cg-note { margin: 6px 16px 0; font-size: 12.5px; color: var(--ink-3); }
+html.narrow .cg-note { margin: 6px 12px 0; }
+.cg-h .btn { text-transform: none; letter-spacing: 0; font-size: 12.5px; min-height: 32px; padding: 4px 12px; }
+/* the card's level row: a pill (core — accent, situational — plain, bench — muted dashed) and why */
+.flevel { display: grid; gap: 6px; padding: 0 16px 10px; }
+.flevel-row { display: flex; align-items: center; gap: 6px 10px; min-width: 0; flex-wrap: wrap; }
+.flevel-pill { flex: none; min-height: 30px; padding: 3px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2);
+  font: 700 12.5px/1 var(--font-body); color: var(--ink); white-space: nowrap; }
+.flevel-pill.fl-core { color: var(--accent); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.flevel-pill.fl-bench { color: var(--ink-3); background: none; border-style: dashed; }
+.flevel-why { min-width: 0; font-size: 12.5px; color: var(--ink-2); }
+/* advice lines: the hero (portrait + name, opens her card), why, «В ядро» and «Оставить как есть» */
+.fadvice { padding-bottom: 4px; }
+.fadv-list { list-style: none; margin: 0; padding: 8px 16px 0; display: grid; gap: 6px; }
+html.narrow .fadv-list { padding: 8px 12px 0; }
+.fadv { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 7px 9px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface-2); font-size: 13px; }
+.fadv-hero { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; }
+.fadv-t { flex: 1 1 180px; min-width: 0; color: var(--ink-2); }
+.fadv-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-left: auto; }
+.fadv-acts .btn { min-height: 30px; padding: 3px 12px; font-size: 12.5px; border-radius: 999px; display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; line-height: 1.15; }
+.fadv-k { font-size: 10.5px; font-weight: 500; color: var(--ink-3); }
+.fadv-more { margin: 4px 16px 0; }
+html.narrow .fadv-more { margin: 4px 12px 0; }
+.fadv-own, html.narrow .fadv-own { padding: 0; }
+.fadv-own .fadv { padding: 0; border: 0; background: none; }
+.fadv-own .fadv-acts { margin-left: 0; }

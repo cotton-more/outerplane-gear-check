@@ -93,6 +93,13 @@ describe('режим «для героя»: заголовок', () => {
     expect(heroTitle(ru, V('junk', 'Разбирай — сабстаты мимо'), caren, vs, null)).toBe('Разбирай — но у Caren слот пуст: надень, пока нет лучше');
   });
 
+  it('N7 (focus levels): she is on the bench — «Разбирай — Caren на скамейке, но у неё этот слот пуст», no «пока нет лучше»', () => {
+    const vs = vsOf(EMPTY_GEAR, armor('helmet', 'Speed', { 'DEF%': 4, CHC: 3, CHD: 3, SPD: 2 }))!;
+    expect(heroTitle(ru, V('junk', 'Разбирай — пригодится только скамейке'), caren, vs, null, true)).toBe('Разбирай — Caren на скамейке, но у неё этот слот пуст');
+    const up = vsOf(worn(OLD), armor('helmet', 'Speed', { 'DEF%': 4, CHC: 3, CHD: 3, SPD: 2 }))!;
+    expect(heroTitle(ru, V('junk', 'Разбирай — пригодится только скамейке'), caren, up, null, true)).toBe('Разбирай — Caren на скамейке, но ей это лучше надетого');
+  });
+
   it('герою не лучше — «на Caren уже не хуже»; слабая — «для Caren слабая»; без « — » — через «;»', () => {
     const st = worn(armor('helmet', 'Speed', { 'DEF%': 4, CHC: 3, CHD: 3, SPD: 2 }));
     const same = vsOf(st, armor('helmet', 'Speed', { 'DEF%': 4, CHC: 3, CHD: 3, SPD: 2 }));

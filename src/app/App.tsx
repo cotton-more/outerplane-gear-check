@@ -10,6 +10,10 @@ import { VBar } from '@/screens/eval/VBar';
 import { useFormFlow } from '@/screens/eval/useFormFlow';
 import { useVerdictModel } from '@/screens/eval/useVerdictModel';
 import { CharList } from '@/features/roster/CharList';
+import { useFocus } from '@/screens/focus/useFocus';
+import { FocusAdvice } from '@/screens/focus/FocusAdvice';
+import { BenchButton } from '@/screens/focus/BenchButton';
+import { BenchSheet } from '@/screens/focus/BenchSheet';
 import { FusionAsk } from '@/features/roster/FusionAsk';
 import { RosterRemoveAsk } from '@/features/roster/RosterRemoveAsk';
 import { useRoster } from '@/features/roster/useRoster';
@@ -124,8 +128,9 @@ export function App() {
   // roster, stars, manual moves and the day («new» and «tier raised» count days); off without a roster scope or guide data,
   // and while touring (the demo must not see the player's real levels, review 0152 N8)
   const day = new Date().toISOString().slice(0, 10);
-  const levels = useMemo(() => (base.scoped && !touring ? levelsOf(focusInput(base, gear.store.focus ?? {}, Date.parse(day))) : null),
+  const levelInp = useMemo(() => (base.scoped && !touring ? focusInput(base, gear.store.focus ?? {}, Date.parse(day)) : null),
     [base, gear.store.focus, day, touring]);
+  const levels = useMemo(() => (levelInp ? levelsOf(levelInp) : null), [levelInp]);
   const ctx = useMemo(() => withFocus(base, levels), [base, levels]);
   // экипировка по пулу (features/gear/pool): вид — один раз на хранилище
   const view = useMemo(() => poolView(ctx, gear.store), [ctx, gear.store]);
@@ -148,6 +153,8 @@ export function App() {
   const [trOpen, setTrOpen] = useState(false);
   const [trPiece, setTrPiece] = useState<{ hero: string; id: string } | null>(null);
   const [ingameOpen, setIngameOpen] = useState(false);
+  // «Разобрать скамейку» (screens/focus/BenchSheet, HISTORY.md 0150 stage E)
+  const [benchOpen, setBenchOpen] = useState(false);
   // «Обмен вещами» (features/trade): шторка; hero — открыта с карточки «К обмену ▸» (сразу план героя), иначе — из списка
   // или «Ещё» → «Обмен для команды», сразу в режиме «Команда»
   const [trade, setTrade] = useState<{ hero: string | null } | null>(null);
@@ -162,6 +169,8 @@ export function App() {
   // «Партия» (features/batch, MODEL.md §8): a filter of pieces in a row, no verdict on the way, one plan; not during a tour
   // and not without a roster scope (the plan is about the player's heroes) — the saved batch waits for it
   const batch = useBatchMode({ idx, t, ctx, gear, dispatch, persist: !touring, narrow: layout.narrow, say });
+  // the levels on screen (screens/focus): «Мои» in groups, the card's level row, the advice, «Разобрать скамейку»
+  const focus = useFocus({ ctx, inp: levelInp, levels, gear, t, say, persist: !touring });
 
   // обновление: новые данные — плашка сверху; только приложение — «Готова новая версия» в «Ещё» (app/usePwa), and it
   // switches on by itself when a reload loses nothing (owner, 2026-10-15): never in a tour; in the background — any time
@@ -394,13 +403,15 @@ export function App() {
           </section>
           <section id="view-chars" className="view chars" role="tabpanel" aria-labelledby="tab-chars" hidden={s.tab !== 'chars'}>
             <CharList s={s} dispatch={dispatch} rosterApi={ros.rosterUi} geared={geared} off={off} todressN={todressN} bday={bday.today}
-              onTrade={canEquip ? () => setTrade({ hero: null }) : undefined} />
+              onTrade={canEquip ? () => setTrade({ hero: null }) : undefined}
+              levels={levels} top={<FocusAdvice ctx={ctx} f={focus} onHero={openChar} />}
+              benchAct={canEquip ? <BenchButton ctx={ctx} store={gear.store} onOpen={() => setBenchOpen(true)} /> : undefined} />
             <CharDetail key={(s.charId ?? '') + (demo ? ':demo' : '')} charId={s.charId} ctx={ctx} view={view} rosterApi={ros.rosterUi} gear={gear} active={s.tab === 'chars'} onOpenChar={openChar}
               onGearToast={onGearToast} onPieceEdit={onPieceEdit}
               sheetOpen={!!s.charId && layout.sheet && s.tab === 'chars'} onClose={() => dispatch({ type: 'selectChar', id: null })} canWear={canEquip} onTryOn={canEquip ? heroFromCard : undefined}
               onRateFor={canEquip && !batchOn ? (c) => heroMode.start(c) : undefined}
               onPieceOpen={setPieceOpen} onTrade={canEquip ? (c) => setTrade({ hero: c.id }) : undefined} onGive={reforgeOn ? giveReforged : undefined}
-              canShare={!tour.run && !gear.newer} />
+              focus={canEquip ? focus : undefined} canShare={!tour.run && !gear.newer} />
           </section>
           <section id="view-team" className="view team-view" role="tabpanel" aria-labelledby="tab-team" hidden={s.tab !== 'team'}>
             <TeamScreen roster={rosterList} off={off} stars={gear.store.stars ?? NO_STARS} ctx={ctx} gear={gear} onChars={() => onTab('chars')}
@@ -477,6 +488,9 @@ export function App() {
           <Sheet title={t.ingame.title(igN)} onClose={() => setIngameOpen(false)} className="vdrawer batch-sheet batch-full ig-sheet">
             <IngameBody ctx={ctx} sections={igSections} onTick={onTick} />
           </Sheet>
+        )}
+        {benchOpen && canEquip && ctx.focus && (
+          <BenchSheet ctx={ctx} gear={gear} view={view} persist={!touring} say={say} onHero={(id) => { setBenchOpen(false); openChar(id); }} onClose={() => setBenchOpen(false)} />
         )}
         {parkedShown && (
           <Sheet title={t.ui.parkedTitle} onClose={() => setParkedOpen(false)}>

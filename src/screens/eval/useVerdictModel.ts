@@ -4,7 +4,7 @@
 // (features/tryon) — его строка, «Надеть» и заголовок про него.
 import { useMemo, useState } from 'react';
 import { FLAT, isArmor, type Index } from '@/game/data';
-import { NO_LV, NO_STARS, type Ctx } from '@/game/context';
+import { benched, NO_LV, NO_STARS, type Ctx } from '@/game/context';
 import { dropSubs } from '@/game/item/subs';
 import type { ItemInput } from '@/game/item/item';
 import { namesLine } from '@/game/text';
@@ -28,7 +28,7 @@ import { heroNote, heroTitle, type Hero } from '@/features/tryon/tryon';
 
 // Вердикт по исходу ростера. Прежний (raw) даёт то, чего исход не знает: строки «Проверь HP: flat», кому из не ростера
 // она «Оставить» («Спорно»), причину «Разобрать», когда она никому не годная
-function fromResult(ctx: Ctx, raw: Verdict, r: Result, input: ItemInput): Verdict {
+export function fromResult(ctx: Ctx, raw: Verdict, r: Result, input: ItemInput): Verdict {
   const { idx, t } = ctx;
   const flat = new Set([...FLAT].map((k) => t.verdict.flatHint(k)));
   const hints = raw.lines.filter((l) => flat.has(l));
@@ -47,6 +47,8 @@ function fromResult(ctx: Ctx, raw: Verdict, r: Result, input: ItemInput): Verdic
     // «Разобрать»: кому она годная, у тех уже не хуже (TEXTS 18, как прежде); никому — причина прежнего вердикта
     const by = r.heroes.filter((h) => h.bar).map((h) => h.c.name);
     out = by.length ? { ...raw, v: 'junk', title: t.fit.junkBy(by), lines: [t.worn.line, t.worn.stale, ...hints], sections: [] }
+      // only a bench hero would wear it (review 0152 Q3): not «не нужен твоим персонажам» above «Подошло бы X»
+      : r.bench ? { ...raw, v: 'junk', title: t.fit.benchOnly, lines: hints, sections: [] }
       : raw.v === 'junk' ? { ...raw, sections: [] }
       : { ...raw, v: 'junk', title: armor ? t.armor.junkTitle : t.gear.junkRosterTitle, lines: hints, sections: [] };
   }
@@ -55,9 +57,12 @@ function fromResult(ctx: Ctx, raw: Verdict, r: Result, input: ItemInput): Verdic
   // easy to miss under a stamp saying the opposite)
   if (r.same) return { v: 'same', title: t.fit.sameTitle(input.slot), lines: [sameText(t, idx, r.same)], sections: [], foot: '', plan: [] };
   // focus levels (HISTORY.md 0150 Q9): a bench hero would wear it — the line names her; the head's button gives it to her
-  if (r.bench) out = { ...out, lines: [...out.lines, t.fit.bench(input.slot, r.bench.c.name, namedGain(r.bench.dV) ? t.fit.pts(r.bench.dV) : '')] };
+  if (r.bench) out = { ...out, lines: [...out.lines, benchLine(t, r.bench, input)] };
   return { ...out, plan: upgradePlan(ctx, input, out) };
 }
+
+// «Подошло бы X (+N очк.), но X на скамейке.» — not in hero mode: its head names the hero (review 0152 N7)
+const benchLine = (t: Texts, b: NonNullable<Result['bench']>, input: ItemInput) => t.fit.bench(input.slot, b.c.name, namedGain(b.dV) ? t.fit.pts(b.dV) : '');
 
 // «Похоже, это Speed-шлем, отложенный для Aer 07.10.»; promised in «Надеть в игре» — «…, обещанный Aer в «Надеть в игре».»
 // (TEXTS S1). The piece and the hero are bold
@@ -138,8 +143,11 @@ export function useVerdictModel({ idx, t, ctx, s, store, roster, view, hero, rep
   // строка под карточкой: в режиме героя — про героя (features/tryon/tryon heroNote)
   const offNote = verdict.v === 'idle' || !hero ? null : heroNote(t, ctx, hero.c, input, heroVs);
   // штамп общий, а заголовок после « — » в режиме героя — и про него
-  const shown = useMemo(() => (hero ? { ...verdict, title: heroTitle(t, verdict, hero.c, heroVs, res?.named[0]?.c.id ?? null) } : verdict),
-    [t, verdict, hero, heroVs, res]);
+  const shown = useMemo(() => {
+    if (!hero) return verdict;
+    const bl = res?.bench ? benchLine(t, res.bench, input) : null;
+    return { ...verdict, title: heroTitle(t, verdict, hero.c, heroVs, res?.named[0]?.c.id ?? null, benched(ctx, hero.c.id)), lines: verdict.lines.filter((l) => l !== bl) };
+  }, [t, ctx, verdict, hero, heroVs, res]); // eslint-disable-line react-hooks/exhaustive-deps
   // телефон: готовый вердикт встаёт карточкой на место сетки, когда введены все сабстаты. A junk verdict waits for them too
   // (it used to replace the grid at once): the hero list under the stamp (HISTORY.md 0230) is counted from the substats,
   // so a «Разобрать» piece may still replace someone's worn one
@@ -159,7 +167,7 @@ export function useVerdictModel({ idx, t, ctx, s, store, roster, view, hero, rep
   // the guard's line on the phone card and «Это другой» on the card and in the details
   // the phone card's third line: the look-alike, or the bench line (focus levels, Q9) instead of the hero's gain chip
   const sameLine = same ? sameText(t, idx, same)
-    : res?.bench && !hero ? t.fit.bench(input.slot, res.bench.c.name, namedGain(res.bench.dV) ? t.fit.pts(res.bench.dV) : '') : null;
+    : res?.bench && !hero ? benchLine(t, res.bench, input) : null;
   const onTwin = same ? () => setTwinAt(key) : undefined;
   return { input, raw, res, sure, viewOf, tview, heroVs, verdict, list, offNote, shown, nSubs, cardShown, hint, same, sameLine, onTwin, holders };
 }

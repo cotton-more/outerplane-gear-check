@@ -28,6 +28,10 @@ export const ANCHORS = [
   'stash', // «Отложить для X» под карточкой вердикта и в строке героя
   'reforge', // «Reforge»: the list in «Ещё» (HISTORY.md 0290)
   'transistone', // «Transistone»: the list in «Ещё» (HISTORY.md 0295)
+  'levels', // the «ЯДРО · 12» heading of «Мои» (focus levels, HISTORY.md 0150)
+  'level', // the level pill in the hero card
+  'advice', // the advice block above «Мои»'s groups
+  'bench', // «Разобрать скамейку» in the bench group's heading
 ] as const;
 export type Anchor = (typeof ANCHORS)[number];
 

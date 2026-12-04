@@ -42,14 +42,14 @@ const plan = (ctx: Ctx, st: GearStore, b: Batch): Plan => planBatch(ctx, st, ent
 // the walk steps as the player reads them: title, then the lines under it (caption, for whom, substat column…)
 function steps(lang: Lang, ctx: Ctx, b: Batch, p: Plan, walk: Walk = walkOf(p)): string[][] {
   const html = renderToStaticMarkup(createElement(IndexContext.Provider, { value: idx }, createElement(LangContext.Provider, { value: TEXTS[lang] },
-    createElement(BatchWalk, { ctx, batch: b, plan: p, walk, what: '', onTick: () => {}, onDone: () => {} }))));
+    createElement(BatchWalk, { ctx, done: b.done, plan: p, walk, note: '', onTick: () => {}, onDone: () => {} }))));
   const body = new JSDOM(`<body>${html}</body>`).window.document.body;
   return [...body.querySelectorAll('.bstep-t')].map((s) => [...s.children].map((c) => (c.classList.contains('bstep-h') ? c.querySelector('b') : c)?.textContent ?? ''));
 }
 // the quiet position hint of each step (null: none), and the coloured tail of the title (the caption's class)
 function head(lang: Lang, walk: Walk, ctx: Ctx, b: Batch, p: Plan): { hint: string | null; tail: string | null; cls: string | null; line: string }[] {
   const html = renderToStaticMarkup(createElement(IndexContext.Provider, { value: idx }, createElement(LangContext.Provider, { value: TEXTS[lang] },
-    createElement(BatchWalk, { ctx, batch: b, plan: p, walk, what: '', onTick: () => {}, onDone: () => {} }))));
+    createElement(BatchWalk, { ctx, done: b.done, plan: p, walk, note: '', onTick: () => {}, onDone: () => {} }))));
   const body = new JSDOM(`<body>${html}</body>`).window.document.body;
   return [...body.querySelectorAll('.bstep-h')].map((h) => ({
     hint: h.querySelector('.bstep-no')?.textContent ?? null, tail: h.querySelector('b .gname')?.textContent ?? null,
@@ -145,11 +145,11 @@ describe('a piece taken off another hero', () => {
     const cap = new JSDOM(`<body>${html}</body>`).window.document.querySelector('.boff-n .gname');
     expect([cap?.className, cap?.textContent]).toEqual(['gname legend', nb('Thumping Odyssey · DEF%')]);
   });
-  it('offAt: removed and set aside, by gender in RU', () => {
+  it('offAt: removed, set aside, still worn by a bench hero; by gender in RU', () => {
     const [ru, en] = [TEXTS.ru.batch, TEXTS.en.batch];
-    expect([ru.offAt('weapon', 'Tamara', false), ru.offAt('helmet', 'Caren', true), ru.offAt('gloves', 'Caren', false), ru.offAt('armor', 'Caren', true)]).toEqual([
-      'снятое оружие Tamara', 'отложенный шлем Caren', 'снятые перчатки Caren', 'отложенная броня Caren']);
-    expect([en.offAt('weapon', 'Tamara', false), en.offAt('helmet', 'Caren', true)]).toEqual(["Tamara's removed weapon", "Caren's set-aside helmet"]);
+    expect([ru.offAt('weapon', 'Tamara', 'worn'), ru.offAt('helmet', 'Caren', 'stash'), ru.offAt('gloves', 'Caren', 'worn'), ru.offAt('armor', 'Caren', 'stash'), ru.offAt('gloves', 'Fran', 'on')]).toEqual([
+      'снятое оружие Tamara', 'отложенный шлем Caren', 'снятые перчатки Caren', 'отложенная броня Caren', 'перчатки Fran']);
+    expect([en.offAt('weapon', 'Tamara', 'worn'), en.offAt('helmet', 'Caren', 'stash'), en.offAt('shoes', 'Fran', 'on')]).toEqual(["Tamara's removed weapon", "Caren's set-aside helmet", "Fran's boots"]);
   });
   it('a set-aside weapon target: the hero stays a hero, the item follows the word «weapon» (EN and RU)', () => {
     // Roxie wears w1; w2 (better) is set aside; the batch feeds it
