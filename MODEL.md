@@ -526,7 +526,8 @@ It reuses the model: `world:worldOf` builds each hero's **gauge** from `piecePoi
 - `gear.newer` (the gear was saved by a newer page): `gear.set` does nothing, yet «Record the plan» says "recorded".
   No real path today — the tour hides the batch and nothing writes a newer store.
 - Look-alike entries (same piece entered twice) can get a double line or none; line keys of taken-off pieces («n~k») move
-  when a piece is added; walk ticks go stale when the store changes.
+  when a piece is added — their «Не брать» and «Отдать» keys with them (a give may land on another taken-off piece);
+  walk ticks go stale when the store changes.
 - A T4 piece and other feed going to one target waste feed (T4 piece first among equals helps; 836 of 6,000 synthetic
   batches, 46 of 450 real).
 - Plan time on a laptop: ~60–180 ms for 25–60 pieces, worst 0.36 s (60 Legendary); about 0.5–1.4 s per tap on a phone
@@ -863,12 +864,19 @@ A roster hero missing from the map (no level) counts as situational, never bench
    and says «Подошло бы X (+N очк.), но X на скамейке.» (the phone card's third line); the head's button «Надеть на X» /
    «Заменить … X» is neutral (not green) and puts it on her with the usual «Надеть». In a batch — §8 item 14.
 5. **Unchanged with levels off**: golden 0 of 800 moved (it runs the threshold verdict); the full suite is the same
-   with `focus` null. On the owner's gear (GEAR11, 2026-12-03) with levels on, 181 of 404 recorded pieces rated as new
+   with `focus` null; on GEAR11 the verdicts of all 404 recorded pieces (with and without «Это другой»), the hero lists,
+   «Разобрать · точно» and 22 kind batches with their walks are byte-identical to the code before stage C (review 0152).
+   On the owner's gear (GEAR11, 2026-12-03) with levels on, 181 of 404 recorded pieces rated as new
    change verdict — mostly the hero (situ → core 49, bench → core 39, bench → situ 30); 19 material → junk (situational
    heroes' own reserves), 15 material → junk for the bench.
 6. **«Разобрать скамейку»** (`features/batch/bench:benchPlan`, stage D; entry point with the levels' UI): a batch of the
-   bench heroes' pieces, worn and spare (parked ones stay, §5). Each leaves its pool first (an op of its own, so
-   «Вернуть» brings it back in place, `dropBack`), then the usual plan with the rules above; no bench lines in it (it
-   clears the bench). GEAR11: 73 pieces → wear 38 (core 10, situational 28), reserve for the core 9, keep 1
-   (situational), feed 10, dismantle 15 (10 Epic, 5 Legendary); the 15 pieces they take off: 8 to the inventory (Epic),
-   3 Legendary dismantled, 2 worn by others, 1 reserve, 1 feed. ~1 s on a laptop.
+   bench heroes' pieces, worn and spare (parked ones stay, §5; a record held twice is one piece, and one a non-bench hero
+   also holds is not a bench piece). Each leaves its pool first (an op of its own, so «Вернуть» brings it back in place,
+   `dropBack`), then the usual plan with the rules above, entered as distinct pieces (`twin`: a recorded piece is never a
+   look-alike of another hero's set-aside record — review 0152 S1); no bench lines in it (it clears the bench).
+   **No Legendary is dismantled here** (owner 2026-12-04, review 0152 Q1 (б); the single verdict and the usual batch keep
+   item 5 of §4): a bench Legendary that would be junk stays with its hero — not planned, pool and worn untouched (the
+   plan runs again without it, rounds bounded by the count); a Legendary a receiver takes off that would be junk reads
+   «В инвентарь» like an Epic. GEAR11: 73 bench pieces, 5 Legendary stay → 68 planned: wear 38 (core 10, situational 28),
+   reserve for the core 9, keep 1 (situational), feed 10, dismantle 10 (all Epic); the 15 pieces they take off: 11 to the
+   inventory (8 Epic, 3 Legendary), 2 worn by others, 1 reserve, 1 feed. ~1.3 s on a laptop (the extra round).

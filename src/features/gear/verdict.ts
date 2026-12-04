@@ -316,8 +316,8 @@ export function verdictOf(ctx: Ctx, pools: Pools, input: ItemInput, opts: Verdic
 }
 
 // The bench line (HISTORY.md 0150 Q9): a piece no receiver takes that a bench hero would wear — the best of them (the gain,
-// then the name — the receivers' wear order, no rank-up key), for «Разобрать» with «подошла бы X (скамейка) +N» and the action to give it to her anyway. Not a
-// filler: an empty slot of a bench hero is no reason
+// then the name: the receivers' wear order, no rank-up key — review 0152 N3), for «Разобрать» with «подошла бы X
+// (скамейка) +N» and the action to give it to her anyway. Not a filler: an empty slot of a bench hero is no reason
 function benchOf(ctx: Ctx, pooled: HeroPool[], hps: HeroPool[], x: Piece): HeroRes | null {
   if (!ctx.focus) return null;
   const outs = pooled.filter((hp) => !hps.includes(hp)).map((hp) => heroOutcome(hp, x)).filter((h) => h.kind === 'wear' && !h.filler)
