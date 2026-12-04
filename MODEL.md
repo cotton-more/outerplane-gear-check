@@ -424,6 +424,15 @@ It reuses the model: `world:worldOf` builds each hero's **gauge** from `piecePoi
    left count): **one record** (`apply:applyWalk` — moves, replacements, parking, entered pieces) and **one «Вернуть»**
    (the store before, if untouched since). The ticks and decisions live on the device until «Сделал» / «Отмена»
    (`ogc.trade`, not in the backup; ✕ keeps them — the same hero's or team's trade picks them up; one walk at a time).
+10. **The bench is a donor** (focus levels §17, HISTORY.md 0150 stage F; `World.bench` from `Ctx.focus`, none with levels
+   off): a bench hero's holder loss is 0 (`cands:holderLoss`), her worn piece is `Cand.donor` and comes first among sources
+   of the same cost inside the window of item 5 (`gate` `cheaper`: cost, donor, then points) — so a fighting hero keeps his
+   piece when a bench one is less than 1 point behind; the team objective's (b) leaves bench heroes out (`team:scoreOf`).
+   «Кого переодеть?» lists no bench hero except the one the card opened the trade for (`turn:pickableOf`); a team the player
+   puts together on «Команда» receives as it is, bench members too. Not changed: a replacement at the end (item 7) still
+   goes back to a bench giver — her own slot refilled, not a new piece. GEAR11 (2026-12-04): one-hero plans 18 of 67
+   change, pieces taken from bench heroes 34 → 52 and from fighting heroes 317 → 299, the receiver gives up 0.1–0.9 point
+   (Maxwell takes Lambda's helmet instead of Demiurge Astei's, +25.6 → +25.4); 40 guide teams: from the bench 133 → 173.
 
 ## §8 Batch plan ("Партия")
 
@@ -786,7 +795,8 @@ HISTORY.md 0290, owner 2026-11-30. `features/reforge/reforge.ts`; the list and t
 outsmart the game»: direct comparisons only — a piece against what a hero wears in its slot (`better`, §3 item 3, on
 the hero's worn layout), never a trade plan (§7).
 
-1. **The list** — worn Epic pieces with 3 substats of roster heroes with a profile (not replaced by their Core Fusion):
+1. **The list** — worn Epic pieces with 3 substats of roster heroes with a profile (not replaced by their Core Fusion, not
+   on the bench — §17 item 9):
    the only pieces the app knows were never reforged (the store keeps total segments, `Piece.lit`). A piece «Переодеть»
    already takes off is left out. Order: the piece's points for its wearer (the card's badge), then slot, then name —
    a strong piece gains most from the 5 Reforges after the 4th (¾ of them land on its three).
@@ -824,7 +834,8 @@ HISTORY.md 0295 (in progress), owner 2026-12-01. `features/transistone/transisto
    - **«Ищи»** (`lookFor`): for an Individual on a stat — the stats the piece can roll, not among the three it keeps, that
      add ≥ `LOOK` = 0.5 point at 1 segment for the wearer; chain order (place, % before flat). Shown in the list (four, the
      rest «+N») and in the sheet. Not shown for Total (a lottery on all four).
-4. **The list** (`transistoneRows`): worn Legendary (`unique`) with four substats of roster heroes with a profile, advice
+4. **The list** (`transistoneRows`): worn Legendary (`unique`) with four substats of roster heroes with a profile (not on
+   the bench, nor named in «кому лучше» or a result's `give` — §17 item 9), advice
    not stop, not a piece «Переодеть» takes off. Individual rows first, then Total; points for the wearer, slot, name.
    For Total: roster heroes the piece as it is would make `better` (§3 item 3) — a hint line, no action.
 4a. **The card button** «Сделал Transistone»: any piece with four substats in the hero's pool.
@@ -897,3 +908,11 @@ A roster hero missing from the map (no level) counts as situational, never bench
 8. **The levels on screen** (stage E): «Мои» in three groups, the advice above them (first 3 + «Ещё N», owner Q5), the
    card's level row and sheet (`screens/focus`). The weak line's «её вещи нужнее X» is `batch/bench` `wantsOf`: her pieces
    planned as if she were bench, the receiver with the biggest real gain.
+9. **Other consumers** (stage F, owner 2026-12-04 — the defaults of PLAN §0 kept): a bench hero gets nothing new anywhere.
+   «Доодеть» neither lists nor counts her (`charFilter:isBare` `bench`); Reforge and Transistone (`reforge:heroesOf`) list
+   no piece she wears and never name her for a lucky 4th, «кому ещё», «кому лучше» or a give — a piece opened from her
+   card is still answered for her; the trade takes her as a donor (§7 item 10). Situational heroes' old reserves stay
+   «запас» in the pool (owner Q2 (а), review 0152: they feed anyone, the core first). GEAR11: «Доодеть» 51 → 39, Reforge
+   164 → 130 rows (names in «кому ещё» 250 → 165), Transistone 149 → 128 (names 890 → 606), «Кого переодеть?» 84 → 67.
+   Levels off: the dump of these consumers (rows, answers, one-hero plans and gains, 40 team trades) is byte-identical to
+   `bd608d7` (`.x/0150-focus/probe-f/offdump.test.ts`).

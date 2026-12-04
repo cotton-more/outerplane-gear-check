@@ -52,6 +52,11 @@ dismantle it or give it to her. Bench heroes are not in the list under the stamp
 line reads "Dismantle · X (bench) +N" with "Give". In "for hero" mode on a bench hero the title is "Dismantle — X is on
 the bench, but it beats what she wears".
 
+**Elsewhere.** The bench is not in "To dress" (nor its count) or the Reforge and Transistone lists, and nobody suggests a
+piece to her there. "Who to re-dress?" leaves bench heroes out, but a trade opened from her card works. In a trade the
+bench is a donor: when her piece is almost as good (less than 1 point behind), it is taken rather than a fighting hero's.
+Situational heroes' old reserves stay reserves: they feed anyone.
+
 **Clear the bench** — the button in the "Bench" heading (the number is how many pieces the bench holds, worn and set
 aside). It opens a plan like a [batch](Fast-cleanup): the bench's pieces go to those who fight (worn, or set aside as a
 core reserve), the rest to feed and dismantle. No Legendary is dismantled here: a bench Legendary nobody needs stays with
