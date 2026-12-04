@@ -97,12 +97,13 @@ export const inputOfPiece = (p: Piece): ItemInput => ({ ...pieceInput(p), bt: p.
 // record never gets a taken-off line; L is fixed instead — eaten as a reserve → «Корм» for the piece that ate it (in
 // the pass); after the pass: still in the pool, no longer worn → «Отложи» (held); gone → the plan is made again without
 // that hero for L (an internal «Не брать», not saved, not shown). Each round adds exclusions only, so it ends; at most
-// one round per entry
-export function planBatch(ctx: Ctx, base: GearStore, entries: readonly Entry[], skip: ReadonlySet<string> = new Set()): Plan {
+// one round per entry. give — «Отдать» keys (skipKey's form): a bench hero who receives that line's piece (focus levels, Q9)
+export function planBatch(ctx: Ctx, base: GearStore, entries: readonly Entry[], skip: ReadonlySet<string> = new Set(),
+  give: ReadonlySet<string> = new Set()): Plan {
   const pools = poolsOf(ctx);
   const out = new Set(skip);
   for (let round = 0; ; round++) {
-    const { plan, gone } = pass(ctx, pools, base, entries, out, skip);
+    const { plan, gone } = pass(ctx, pools, base, entries, out, skip, give);
     if (!gone.length || round >= entries.length) return plan;
     for (const k of gone) out.add(k);
   }
@@ -111,12 +112,13 @@ export function planBatch(ctx: Ctx, base: GearStore, entries: readonly Entry[], 
 // skip — «Не брать» plus the heroes whose record of a line a later «Надень» dropped (planBatch's rounds); own — «Не брать»
 // alone: feeding makes no record, so only the player's own «Не брать» keeps a «Разобрать» piece from a hero's feed
 function pass(ctx: Ctx, pools: (st: GearStore) => Pools, base: GearStore, entries: readonly Entry[], skip: ReadonlySet<string>,
-  own: ReadonlySet<string>): { plan: Plan; gone: string[] } {
+  own: ReadonlySet<string>, give: ReadonlySet<string>): { plan: Plan; gone: string[] } {
   const keysOf = (keys: ReadonlySet<string>, line: string): Set<string> =>
     new Set([...keys].filter((k) => k.startsWith(line + '>')).map((k) => k.slice(line.length + 1)));
-  const skipOf = (line: string) => keysOf(skip, line);
+  // the verdict options of a line: its «Не брать» (keys — skip, or the player's own alone) and its «Отдать»
+  const optsOf = (line: string, keys: ReadonlySet<string> = skip) => ({ skip: keysOf(keys, line), give: keysOf(give, line) });
   const order = entries
-    .map((e, i) => ({ n: e.n ?? i + 1, e, s: scoreOf(ctx, verdictOf(ctx, pools(base), e.input, { twin: e.twin, skip: skipOf(String(e.n ?? i + 1)) })), k: contentKey(e.input) }))
+    .map((e, i) => ({ n: e.n ?? i + 1, e, s: scoreOf(ctx, verdictOf(ctx, pools(base), e.input, { twin: e.twin, ...optsOf(String(e.n ?? i + 1)) })), k: contentKey(e.input) }))
     // a T4 piece first among equals: as feed it fills its target at once, the others go to the next target
     .sort((a, z) => z.s[0] - a.s[0] || z.s[1] - a.s[1] || Number(z.e.input.bt === 4) - Number(a.e.input.bt === 4)
       || (a.k < z.k ? -1 : a.k > z.k ? 1 : 0) || a.n - z.n);
@@ -165,9 +167,9 @@ function pass(ctx: Ctx, pools: (st: GearStore) => Pools, base: GearStore, entrie
   // one piece: its verdict on the current copy, the decision applied to it. n — the entry (for a taken-off piece — the
   // entry that took it off); entry — false for a taken-off piece (its records aren't «#n»)
   const decide = (line: string, n: number, input: ItemInput, twin: boolean, entry: boolean): Fate => {
-    let r = verdictOf(ctx, pools(st), input, { twin, skip: skipOf(line), full });
+    let r = verdictOf(ctx, pools(st), input, { twin, ...optsOf(line), full });
     // a look-alike made by this very plan is another piece of the batch, not a set-aside one
-    if (r?.same && madeBy.has(r.same.piece.id)) r = verdictOf(ctx, pools(st), input, { twin: true, skip: skipOf(line), full });
+    if (r?.same && madeBy.has(r.same.piece.id)) r = verdictOf(ctx, pools(st), input, { twin: true, ...optsOf(line), full });
     if (!r) return { kind: 'none' };
     if (r.same) return { kind: 'same', same: r.same };
     if (r.kind === 'wear') {
@@ -231,7 +233,7 @@ function pass(ctx: Ctx, pools: (st: GearStore) => Pools, base: GearStore, entrie
       madeBy.set(res.id, line);
       return r.kind === 'keep' ? { kind: 'keep', c, t4: false } : { kind: 'reserve', c };
     }
-    if (r.kind === 'material' && r.sub === 'now') return feedTo(r, input, (f) => verdictOf(ctx, pools(st), input, { twin, skip: skipOf(line), full: f }));
+    if (r.kind === 'material' && r.sub === 'now') return feedTo(r, input, (f) => verdictOf(ctx, pools(st), input, { twin, ...optsOf(line), full: f }));
     // «Спорно» — good only for heroes outside the roster: dismantled (owner 2026-10-10: nothing is kept for a hero you
     // don't have; material for your own was checked before it). A bench hero who would wear it is named (Q9)
     return r.bench ? { kind: 'junk', bench: { c: r.bench.c, dV: r.bench.dV, rankUp: r.bench.rankUp } } : { kind: 'junk' };
@@ -260,9 +262,9 @@ function pass(ctx: Ctx, pools: (st: GearStore) => Pools, base: GearStore, entrie
     const stranded = strandedTo(f);
     if (f.kind !== 'junk' && !stranded) continue;
     const x = inputOfLine(id);
-    const r = x && verdictOf(ctx, pools(st), x.input, { twin: x.twin, skip: keysOf(own, id), full });
+    const r = x && verdictOf(ctx, pools(st), x.input, { twin: x.twin, ...optsOf(id, own), full });
     if (stranded && x) { feeds.delete(stranded); full.delete(stranded); }
-    if (x && r?.kind === 'material' && r.sub === 'now') fates.set(id, feedTo(r, x.input, (f) => verdictOf(ctx, pools(st), x.input, { twin: x.twin, skip: keysOf(own, id), full: f })));
+    if (x && r?.kind === 'material' && r.sub === 'now') fates.set(id, feedTo(r, x.input, (f) => verdictOf(ctx, pools(st), x.input, { twin: x.twin, ...optsOf(id, own), full: f })));
     else if (stranded && x) fates.set(id, { kind: 'junk' });
   }
 

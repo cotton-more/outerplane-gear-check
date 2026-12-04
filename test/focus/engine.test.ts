@@ -9,7 +9,8 @@ import type { ItemInput } from '@/game/item/item';
 import { EMPTY_GEAR, pieceInput, type GearStore, type Piece, type Worn } from '@/features/gear/model/gear';
 import { poolView } from '@/features/gear/pool';
 import { verdictOf, weighed, type Result, type VerdictOpts } from '@/features/gear/verdict';
-import { planBatch, undoPlan } from '@/features/batch/plan';
+import { planBatch, skipKey, undoPlan } from '@/features/batch/plan';
+import { addGive, addSkip, dropGive, gives, NEW_BATCH, restoreBatch } from '@/features/batch/batch';
 import { benchPieces, benchPlan } from '@/features/batch/bench';
 import { focusMap, withFocus, type Levels } from '@/features/focus/levels';
 import { char, idx, mk } from '../gear/statSets';
@@ -159,6 +160,28 @@ describe('the batch follows the levels', () => {
     expect(f.kind === 'junk' && f.bench?.c.name).toBe('Rin');
     const off = world(['Rin', 'Ame'], { Ame: [ameTop()] });
     expect(planBatch(off.ctx, off.st, [{ input: input(good()) }]).lines[0].fate.kind).toBe('wear');
+  });
+  it('«Отдать»: the line goes to the bench hero; only that line', () => {
+    const w = world(['Rin', 'Ame'], { Ame: [ameTop()] }, { Rin: 'bench', Ame: 'core' });
+    const rin = char('Rin').id;
+    const two = [{ n: 1, input: input(good()) }, { n: 2, input: input(mk('y', 'helmet', 'Attack', { CHC: 2, CHD: 2, SPD: 1, 'ATK%': 1 })) }];
+    const p = planBatch(w.ctx, w.st, two, new Set(), new Set([skipKey('1', rin)]));
+    const f = p.lines.find((l) => l.n === 1)!.fate;
+    expect(f.kind === 'wear' && f.c.name).toBe('Rin');
+    expect(p.lines.find((l) => l.n === 2)!.fate.kind).not.toBe('wear'); // her helmet slot is taken now, and #2 isn't given
+    expect(p.st.worn?.[rin]?.helmet).toBeTruthy();
+  });
+
+  it('«Отдать» is kept with the batch; «Не брать» on that line takes it back', () => {
+    const k = skipKey('1', char('Rin').id);
+    const b = addGive({ ...NEW_BATCH, items: [{ kind: 'piece', input: input(good()) }] }, k);
+    expect(gives(b, k)).toBe(true);
+    expect(restoreBatch(JSON.parse(JSON.stringify(b)), idx)?.give).toEqual([k]);
+    expect(restoreBatch({ ...JSON.parse(JSON.stringify(b)), give: ['junk', 7] }, idx)?.give).toEqual([]);
+    const back = dropGive(b, k);
+    expect(gives(back, k)).toBe(false);
+    expect(back.skip).toEqual([]);   // not «Не брать» for her: the line is «Разобрать» with her name again
+    expect(addSkip(b, k).skip).toEqual([k]);
   });
 });
 

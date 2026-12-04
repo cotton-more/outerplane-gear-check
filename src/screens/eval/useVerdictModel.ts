@@ -20,6 +20,7 @@ import { poolView, type PoolView } from '@/features/gear/pool';
 import { charVs, type CharVs } from '@/features/gear/model/poolVs';
 import { fillerWaits, verdictOf, type Result, type Same } from '@/features/gear/verdict';
 import { heroList } from '@/features/gear/model/heroList';
+import { namedGain } from '@/features/gear/model/vs';
 import { sureJunk } from '@/features/batch/sure';
 import { resultHead } from '@/features/gear/ui/outcomeText';
 import { pieceLabel } from '@/features/gear/ui/pieceText';
@@ -53,6 +54,8 @@ function fromResult(ctx: Ctx, raw: Verdict, r: Result, input: ItemInput): Verdic
   // looks like; the real verdict comes back with «Это другой» (owner 2026-11-22; was: the first line of the reasons, 2026-10-06,
   // easy to miss under a stamp saying the opposite)
   if (r.same) return { v: 'same', title: t.fit.sameTitle(input.slot), lines: [sameText(t, idx, r.same)], sections: [], foot: '', plan: [] };
+  // focus levels (HISTORY.md 0150 Q9): a bench hero would wear it — the line names her; the head's button gives it to her
+  if (r.bench) out = { ...out, lines: [...out.lines, t.fit.bench(input.slot, r.bench.c.name, namedGain(r.bench.dV) ? t.fit.pts(r.bench.dV) : '')] };
   return { ...out, plan: upgradePlan(ctx, input, out) };
 }
 
@@ -154,7 +157,9 @@ export function useVerdictModel({ idx, t, ctx, s, store, roster, view, hero, rep
     return h.worn.length || h.stash.length ? h : null;
   }, [store, key, batch, touring, nSubs]); // eslint-disable-line react-hooks/exhaustive-deps
   // the guard's line on the phone card and «Это другой» on the card and in the details
-  const sameLine = same ? sameText(t, idx, same) : null;
+  // the phone card's third line: the look-alike, or the bench line (focus levels, Q9) instead of the hero's gain chip
+  const sameLine = same ? sameText(t, idx, same)
+    : res?.bench && !hero ? t.fit.bench(input.slot, res.bench.c.name, namedGain(res.bench.dV) ? t.fit.pts(res.bench.dV) : '') : null;
   const onTwin = same ? () => setTwinAt(key) : undefined;
   return { input, raw, res, sure, viewOf, tview, heroVs, verdict, list, offNote, shown, nSubs, cardShown, hint, same, sameLine, onTwin, holders };
 }

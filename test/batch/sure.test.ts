@@ -38,6 +38,17 @@ describe('sure junk', () => {
     expect(sureOn(w, epicSword('b', 'DEF%'))).toBe(false);
   });
 
+  it('a piece a bench hero would wear is not sure: the plan names her and may give it to her (focus levels, 0150 Q9)', () => {
+    const weak = mk('w', 'weapon', null, { RES: 1, EFF: 1, HP: 1 }, 4, { grade: 'rare', main: 'ATK%' });
+    const strong = mk('s', 'weapon', null, { CHC: 3, CHD: 3, SPD: 3 }, 0, { grade: 'rare', main: 'ATK%' });
+    const w = world(['Rin'], { Rin: [weak] });
+    expect(sureOn(w, strong)).toBe(false);
+    const bench = { ...w, ctx: { ...w.ctx, focus: new Map([[char('Rin').id, 'bench' as const]]) } };
+    const v = poolView(bench.ctx, bench.st);
+    expect(verdictOf(bench.ctx, (id) => v.hero(id), inputOfPiece(strong))?.bench?.c.name).toBe('Rin');
+    expect(sureOn(bench, strong)).toBe(false);
+  });
+
   it('armor is never sure: a keeper of its set and slot later in the batch makes junk feed', () => {
     const w = world(['Caren'], { Caren: [mk('h', 'helmet', 'Speed', { 'DEF%': 3, CHC: 3, CHD: 2, SPD: 3 })] });
     const junk = mk('j', 'helmet', 'Attack', { RES: 1, EFF: 1, HP: 1, DEF: 1 }, 0);

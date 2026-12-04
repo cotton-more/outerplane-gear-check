@@ -57,7 +57,7 @@ function head(lang: Lang, walk: Walk, ctx: Ctx, b: Batch, p: Plan): { hint: stri
 }
 function planRows(lang: Lang, ctx: Ctx, p: Plan): string[] {
   const html = renderToStaticMarkup(createElement(IndexContext.Provider, { value: idx }, createElement(LangContext.Provider, { value: TEXTS[lang] },
-    createElement(BatchPlan, { ctx, plan: p, onSkip: () => {}, onTwin: () => {}, onWalk: () => {} }))));
+    createElement(BatchPlan, { ctx, plan: p, onSkip: () => {}, onGive: () => {}, onTwin: () => {}, onWalk: () => {} }))));
   return [...new JSDOM(`<body>${html}</body>`).window.document.body.querySelectorAll('.bfate, .boff-n')].map((x) => x.textContent ?? '');
 }
 const NB = ' ';
@@ -141,7 +141,7 @@ describe('a piece taken off another hero', () => {
     expect(planRows('ru', ctx, p).filter((x) => x.includes('Снятое'))).toEqual([nb('Снятое оружие Roxie — Thumping Odyssey · DEF%')]);
     // the caption in the grade's colour, like the batch rows (owner 2026-10-10)
     const html = renderToStaticMarkup(createElement(IndexContext.Provider, { value: idx }, createElement(LangContext.Provider, { value: TEXTS.ru },
-      createElement(BatchPlan, { ctx, plan: p, onSkip: () => {}, onTwin: () => {}, onWalk: () => {} }))));
+      createElement(BatchPlan, { ctx, plan: p, onSkip: () => {}, onGive: () => {}, onTwin: () => {}, onWalk: () => {} }))));
     const cap = new JSDOM(`<body>${html}</body>`).window.document.querySelector('.boff-n .gname');
     expect([cap?.className, cap?.textContent]).toEqual(['gname legend', nb('Thumping Odyssey · DEF%')]);
   });

@@ -67,7 +67,7 @@ export function fateText(t: Texts, f: Fate, plan: Plan, ctx: Ctx, x: ItemInput):
       return wornAtEnd(plan.st, f.to) ? t.batch.feedWorn(f.to.piece.slot, f.to.c.name) : t.batch.feedStash(f.to.piece.slot, f.to.c.name);
     }
     case 'same': return t.batch.same(f.same.piece.slot, f.same.c.name, t.fit.date(f.same.piece.at));
-    case 'junk': return t.batch.junk;
+    case 'junk': return f.bench ? t.batch.junkBench(f.bench.c.name, f.bench.dV) : t.batch.junk;
     case 'inventory': return t.batch.inventory;
     default: return t.batch.none;
   }
@@ -86,6 +86,7 @@ function heroIn(plan: Plan, f: Fate): Char | null {
     case 'wear': case 'keep': case 'reserve': return f.c;
     case 'feed': return 'entry' in f.to ? targetOf(plan, f.to.entry)?.c ?? null : f.to.c;
     case 'same': return f.same.c;
+    case 'junk': return f.bench?.c ?? null;
     default: return null;
   }
 }
@@ -102,9 +103,9 @@ function heroOf(plan: Plan, l: Line): Char | null {
   return g && (g.kind === 'wear' || g.kind === 'keep') ? g.c : null;
 }
 
-export function BatchPlan({ ctx, plan, onSkip, onTwin, onWalk }: {
+export function BatchPlan({ ctx, plan, onSkip, onTwin, onWalk, onGive }: {
   ctx: Ctx; plan: Plan;
-  onSkip: (line: string, hero: string) => void; onTwin: (n: number) => void; onWalk: () => void;
+  onSkip: (line: string, hero: string) => void; onGive: (line: string, hero: string) => void; onTwin: (n: number) => void; onWalk: () => void;
 }) {
   const t = useT();
   const c = plan.counts;
@@ -114,6 +115,7 @@ export function BatchPlan({ ctx, plan, onSkip, onTwin, onWalk }: {
       <ol className="bgear-list batch-plan">
         {plan.lines.map((l) => {
           const hero = heroOf(plan, l);
+          const bench = l.fate.kind === 'junk' ? l.fate.bench?.c : undefined;
           return (
             <li key={l.id} className={`bgear-row brow b-${l.fate.kind}${l.off ? ' boff' : ''}`}>
               {l.off
@@ -123,6 +125,7 @@ export function BatchPlan({ ctx, plan, onSkip, onTwin, onWalk }: {
                 ? withWait(fateText(t, l.fate, plan, ctx, l.input), l.fate.c, t, ctx, l.input)
                 : withHero(fateText(t, l.fate, plan, ctx, l.input), heroIn(plan, l.fate))}</span>
               {hero && <button type="button" className="linkbtn small tskip hit" onClick={() => onSkip(l.id, hero.id)}>{t.batch.skip}</button>}
+              {bench && <button type="button" className="linkbtn small tskip hit" onClick={() => onGive(l.id, bench.id)}>{t.batch.give}</button>}
               {l.fate.kind === 'same' && !l.off && <button type="button" className="linkbtn small btwin hit" onClick={() => onTwin(l.n)}>{t.fit.twin(l.input.slot)}</button>}
             </li>
           );

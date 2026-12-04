@@ -14,10 +14,11 @@ export type BatchEntry =
   | { kind: 'piece'; input: ItemInput }
   | { kind: 'worn'; c: string; slot: SlotId }
   | { kind: 'lock'; slot: SlotId; input?: ItemInput };
-// done — walk steps ticked ✓. A saved «choice» (the «Спорно» lines' «Отложить / Разобрать», gone 2026-10-10) is ignored
+// give — «Отдать» (focus levels, HISTORY.md 0150 Q9): a «Разобрать» line a bench hero would wear goes to her anyway;
+// keys like skip's, «line>hero». done — walk steps ticked ✓. A saved «choice» (the «Спорно» lines' «Отложить / Разобрать», gone 2026-10-10) is ignored
 // btx — the entries' bt is exact (HISTORY.md 0270, like GearStore btx): without it bt 0 was the «T4» toggle's «below T4»,
 // read as null («T?»)
-export interface Batch { v: 2; items: BatchEntry[]; skip: string[]; twin: number[]; done: string[]; btx?: true }
+export interface Batch { v: 2; items: BatchEntry[]; skip: string[]; give?: string[]; twin: number[]; done: string[]; btx?: true }
 export const NEW_BATCH: Batch = { v: 2, items: [], skip: [], twin: [], done: [], btx: true };
 
 // the pieces the plan computes, with their positions; E and 🔒 entries are in the store already (worn, reserves)
@@ -48,13 +49,15 @@ export const fitsKind = (of: BatchKind | null, k: BatchKind): boolean =>
 // the entry a plan line or a «Не брать» key belongs to: «12», «12~1», «12>hero» → 12
 const entryOf = (key: string): number => parseInt(key, 10);
 
-// add, or replace #at while fixing an entry: a fixed entry is another piece — its «Не брать» and «Это другой» go; the
+const givesOf = (b: Batch): string[] => b.give ?? [];
+
+// add, or replace #at while fixing an entry: a fixed entry is another piece — its «Не брать», «Отдать» and «Это другой» go; the
 // walk's ticks go (the plan changed)
 export function putItem(b: Batch, entry: BatchEntry, at: number | null = null): Batch {
   if (at === null || at < 1 || at > b.items.length) return { ...b, items: [...b.items, entry], done: [] };
   const items = b.items.slice();
   items[at - 1] = entry;
-  return { ...b, items, skip: b.skip.filter((k) => entryOf(k) !== at), twin: b.twin.filter((n) => n !== at), done: [] };
+  return { ...b, items, skip: b.skip.filter((k) => entryOf(k) !== at), give: givesOf(b).filter((k) => entryOf(k) !== at), twin: b.twin.filter((n) => n !== at), done: [] };
 }
 
 // remove #n: later entries move up a number, their «Не брать» and «Это другой» move with them
@@ -65,17 +68,18 @@ export function removeItem(b: Batch, n: number): Batch {
     ...b,
     items: b.items.filter((_, i) => i !== n - 1),
     skip: b.skip.filter((k) => entryOf(k) !== n).map(move),
+    give: givesOf(b).filter((k) => entryOf(k) !== n).map(move),
     twin: b.twin.filter((m) => m !== n).map(shift),
     done: [],
   };
 }
 
 // what ✕ takes with an entry: the entry and its own marks — «Не брать», «Это другой»; the keys keep its number
-export interface Removed { n: number; entry: BatchEntry; skip: string[]; twin: boolean }
+export interface Removed { n: number; entry: BatchEntry; skip: string[]; give?: string[]; twin: boolean }
 export function removedOf(b: Batch, n: number): Removed | null {
   const entry = b.items[n - 1];
   if (!entry) return null;
-  return { n, entry, skip: b.skip.filter((k) => entryOf(k) === n), twin: b.twin.includes(n) };
+  return { n, entry, skip: b.skip.filter((k) => entryOf(k) === n), give: givesOf(b).filter((k) => entryOf(k) === n), twin: b.twin.includes(n) };
 }
 // the undo of removeItem: the entry goes back to its place (later ones move down a number, their marks with them) with
 // its marks; the walk's ticks are cleared, as after any change of the batch
@@ -90,6 +94,7 @@ export function restoreItem(b: Batch, r: Removed): Batch {
     ...b,
     items,
     skip: [...b.skip.map(move), ...r.skip.map(back)],
+    give: [...givesOf(b).map(move), ...(r.give ?? []).map(back)],
     twin: [...b.twin.map(shift), ...(r.twin ? [n] : [])],
     done: [],
   };
@@ -97,6 +102,10 @@ export function restoreItem(b: Batch, r: Removed): Batch {
 
 export const setTwin = (b: Batch, n: number): Batch => (b.twin.includes(n) ? b : { ...b, twin: [...b.twin, n], done: [] });
 export const addSkip = (b: Batch, key: string): Batch => (b.skip.includes(key) ? b : { ...b, skip: [...b.skip, key], done: [] });
+// «Отдать» a line to a bench hero; «Не брать» on that line takes it back (the line is «Разобрать» with her name again)
+export const addGive = (b: Batch, key: string): Batch => (givesOf(b).includes(key) ? b : { ...b, give: [...givesOf(b), key], done: [] });
+export const dropGive = (b: Batch, key: string): Batch => ({ ...b, give: givesOf(b).filter((k) => k !== key), done: [] });
+export const gives = (b: Batch, key: string): boolean => givesOf(b).includes(key);
 export const toggleDone = (b: Batch, step: string): Batch =>
   ({ ...b, done: b.done.includes(step) ? b.done.filter((x) => x !== step) : [...b.done, step] });
 
@@ -132,6 +141,7 @@ export function restoreBatch(raw: unknown, idx: Index): Batch | null {
   let b: Batch = {
     ...NEW_BATCH,
     skip: strings(r.skip).filter((k) => /^\d+(~\d+)?>\d+$/.test(k)),
+    give: strings(r.give).filter((k) => /^\d+(~\d+)?>\d+$/.test(k)),
     twin: Array.isArray(r.twin) ? r.twin.filter((n): n is number => Number.isInteger(n) && n >= 1) : [],
     done: v === 2 ? strings(r.done) : [],
   };
@@ -142,7 +152,8 @@ export function restoreBatch(raw: unknown, idx: Index): Batch | null {
   // drop the broken ones from the end, so the numbers of the others shift like a removal
   for (let n = kept.length; n >= 1; n--) if (!kept[n - 1]) b = removeItem(b, n);
   const done = v === 2 ? strings(r.done) : [];
-  b = { ...b, done, twin: b.twin.filter((n) => n <= b.items.length), skip: b.skip.filter((k) => entryOf(k) <= b.items.length) };
+  b = { ...b, done, twin: b.twin.filter((n) => n <= b.items.length), skip: b.skip.filter((k) => entryOf(k) <= b.items.length),
+    give: givesOf(b).filter((k) => entryOf(k) <= b.items.length) };
   return b;
 }
 const pieceOf = (input: ItemInput | null): BatchEntry | null => (input ? { kind: 'piece', input } : null);

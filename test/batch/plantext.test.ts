@@ -31,7 +31,7 @@ const batchOf = (items: BatchEntry[]): Batch => ({ ...NEW_BATCH, items });
 const plan = (ctx: Ctx, st: GearStore, b: Batch): Plan => planBatch(ctx, st, entriesOf(b), new Set(b.skip));
 function render(lang: Lang, ctx: Ctx, p: Plan): { sum: string; rows: string[]; tagged: string[] } {
   const html = renderToStaticMarkup(createElement(IndexContext.Provider, { value: idx }, createElement(LangContext.Provider, { value: TEXTS[lang] },
-    createElement(BatchPlan, { ctx, plan: p, onSkip: () => {}, onTwin: () => {}, onWalk: () => {} }))));
+    createElement(BatchPlan, { ctx, plan: p, onSkip: () => {}, onGive: () => {}, onTwin: () => {}, onWalk: () => {} }))));
   const body = new JSDOM(`<body>${html}</body>`).window.document.body;
   return {
     sum: body.querySelector('.batch-sum')?.textContent ?? '',

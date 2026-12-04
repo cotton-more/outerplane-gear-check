@@ -80,7 +80,7 @@ export function EvalPanel({ s, dispatch, ctx, verdict, cardShown, hint, onReset,
                   {onTwin && <button type="button" className="btn vc-twin" onClick={onTwin}>{t.fit.twin(s.slot)}</button>}
                   {vs && onStash && <button type="button" className="btn vc-stash" onClick={() => onStash(vs)} {...tour('stash')}><Icon name="archive" />{t.fit.stash(vs.c.name)}</button>}
                   {vs && onEquip && (
-                    <EquipButton place="vc-equip" x={vs} slot={t.ui.slotAcc[s.slot]} t4={!!t4} good={vs.h.kind === 'wear'} onEquip={onEquip} />
+                    <EquipButton place="vc-equip" x={vs} slot={t.ui.slotAcc[s.slot]} t4={!!t4} good={vs.h.kind === 'wear' && verdict.v !== 'junk' && verdict.v !== 'maybe'} onEquip={onEquip} />
                   )}
                 </div>
               )}

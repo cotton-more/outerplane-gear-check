@@ -83,7 +83,7 @@ export function VerdictBody({ r, s, dispatch, onOpenChar, ctx, viewOf, list = []
         {r.v !== 'idle' && onTwin && <button type="button" className="btn v-twin" onClick={onTwin}>{t.fit.twin(s.slot)}</button>}
         {pick && pickAct && (pick.action === 'stash'
           ? <button type="button" className="btn v-equip good" onClick={() => pickAct(pick.vs.c)} {...tour('gequip')}><Icon name="archive" />{t.fit.stash(pick.vs.c.name)}</button>
-          : <EquipButton place="v-equip" x={pick.vs} slot={slotAcc} t4={input.bt === 4} good onEquip={(x) => pickAct(x.c)} />)}
+          : <EquipButton place="v-equip" x={pick.vs} slot={slotAcc} t4={input.bt === 4} good={r.v !== 'junk' && r.v !== 'maybe'} onEquip={(x) => pickAct(x.c)} />)}
         {pick && <div className="v-pick"><OutcomeLines x={pick.vs} item={input} brief /></div>}
       </div>
       {offNote && <p className="v-off muted">{offNote}</p>}

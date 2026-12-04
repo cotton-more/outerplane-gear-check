@@ -14,7 +14,8 @@ export function sureJunk(ctx: Ctx, pools: Pools, input: ItemInput): boolean {
   if (input.grade !== 'rare' && listedInRoster(ctx, input)) return false;
   // as the plan judges a piece: no promises, no «Это другой»; a look-alike of a set-aside record is the plan's «same» line
   const r = verdictOf(ctx, pools, input);
-  return !!r && !r.same && (r.kind === 'junk' || r.kind === 'maybe'); // «Спорно» is junk in a batch (§8 item 9)
+  // «Спорно» is junk in a batch (§8 item 9); one a bench hero would wear is not sure — the plan's «Отдать» may give it to her
+  return !!r && !r.same && !r.bench && (r.kind === 'junk' || r.kind === 'maybe');
 }
 
 const listedInRoster = (ctx: Ctx, x: ItemInput): boolean =>

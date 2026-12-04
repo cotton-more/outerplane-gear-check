@@ -72,7 +72,7 @@ export function heroRow(ctx: Ctx, view: PoolView, charId: string, item: ItemInpu
 export function starOf(res: Result): string | null {
   if (res.kind === 'wear' || res.kind === 'keep') return res.named[0]?.c.id ?? null;
   if (res.kind === 'material' && res.sub === 'reserve') return res.reserve[0]?.id ?? null;
-  return null;
+  return res.bench?.c.id ?? null; // the bench line's hero (focus levels, Q9): her button «Надеть на X» under the stamp
 }
 
 // a weapon or accessory into an empty slot: only for a hero whose build takes its main or lists the item — the filler test
@@ -107,9 +107,9 @@ export function heroList(ctx: Ctx, viewOf: (charId: string) => PoolView, item: I
   const stash = new Map<string, 'keep' | 'reserve'>();
   if (res.kind === 'keep') for (const h of res.named) stash.set(h.c.id, 'keep');
   if (!same && res.kind === 'material' && res.sub === 'reserve') for (const c of res.reserve) if (!stash.has(c.id)) stash.set(c.id, 'reserve');
-  const named = new Set(res.named.map((h) => h.c.id));
+  const named = new Set([...res.named, ...(res.bench ? [res.bench] : [])].map((h) => h.c.id));
   const byKind: Record<ListKind, HeroRow[]> = { replace: [], empty: [], stash: [] };
-  for (const h of res.heroes) {
+  for (const h of res.bench ? [...res.heroes, res.bench] : res.heroes) {
     const id = h.c.id;
     const s = stash.get(id);
     const row = heroRow(ctx, viewOf(id), id, item, { h, stash: s, star: id === star, guarded: !!same && (same.c.id !== id || !!s || !!same.promised) });

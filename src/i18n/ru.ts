@@ -204,6 +204,10 @@ export const ru = {
     // вещь во фразе: «Speed-ботинки»
     piece: (set: string, slot: string) => `${set}-${NOM[slot]}`,
     wearEmpty: (name: string) => `Оставляй — надень на ${name}`,
+    // focus levels (HISTORY.md 0150 Q9): «Разобрать», but a bench hero would wear it — the line under the stamp; the head's
+    // button «Надеть на X» gives it to her anyway
+    bench: (slot: string, name: string, gain: string) =>
+      `${by(slot, 'Подошёл', 'Подошла', 'Подошло', 'Подошли')} бы **${name}**${gain ? ` (+${gain} очк.)` : ''}, но ${name} на скамейке.`,
     wearBetter: (name: string) => `Оставляй — лучше, чем на ${name}`,
     tempEmpty: (name: string) => `Временно — надень на ${name}, пока нет лучше`,
     tempBetter: (name: string) => `Временно — лучше, чем на ${name}, пока нет лучше`,
@@ -1060,6 +1064,9 @@ export const ru = {
     feedStash: (slot: string, name: string) => `Корм для ${by(slot, 'отложенного', 'отложенной', 'отложенного', 'отложенных')} ${GEN[slot]} ${name}`,
     wornNote: 'Корм вещам «T?»: до 4 на вещь — после Breakthrough отметь их T в карточке вещи.',
     junk: 'Разобрать',
+    // focus levels (Q9): a bench hero would wear it — named after the fate; «Отдать» gives it to her
+    junkBench: (name: string, dV: number) => `Разобрать · ${name} (скамейка)${dV >= 0.05 ? ` +${dec(dV)}` : ''}`,
+    give: 'Отдать',
     inventory: 'В инвентарь',
     none: 'Не посчитать: предмета нет в данных outerpedia',
     same: (slot: string, name: string, date: string) =>

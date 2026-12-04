@@ -14,7 +14,7 @@ import type { GearMsg } from '@/features/gear/ui/gearMsg';
 import { storage } from '@/shared/storage';
 import { useTimed } from '@/shared/useTimed';
 import { land, takeOff, type Leg } from '@/shared/fly';
-import { addSkip, entriesOf, inputOfEntry, fitsKind, kindOf, kindOfInput, NEW_BATCH, putItem, removeItem, removedOf, restoreBatch, restoreItem, setTwin, toggleDone, type Batch, type BatchEntry, type BatchKind } from './batch';
+import { addGive, addSkip, dropGive, entriesOf, gives, inputOfEntry, fitsKind, kindOf, kindOfInput, NEW_BATCH, putItem, removeItem, removedOf, restoreBatch, restoreItem, setTwin, toggleDone, type Batch, type BatchEntry, type BatchKind } from './batch';
 import { planBatch, skipKey, undoPlan, type Plan } from './plan';
 import { walkOf, type Walk } from './walk';
 import { compareChars } from '@/features/roster/charFilter';
@@ -56,6 +56,7 @@ export interface BatchMode {
   remove: (n: number) => void;
   show: (v: BatchView) => void;
   skip: (line: string, hero: string) => void;
+  give: (line: string, hero: string) => void;  // «Отдать»: a «Разобрать» line's bench hero gets the piece (focus levels, Q9)
   twin: (n: number) => void;
   done: () => void;
   wornCands: (slot: SlotId) => Char[] | null; // «E»: roster heroes wearing a piece of this slot that fits the batch, by name; null — the slot is asked first
@@ -95,8 +96,8 @@ export function useBatchMode({ idx, t, ctx, gear, dispatch, persist, narrow, say
   const current = useRef(value);          // the batch as it is when «Вернуть» is tapped, not as it was at ✕
   current.current = value;
   const planned = view === 'plan' || view === 'walk';
-  const plan = useMemo(() => (value && planned ? planBatch(ctx, gear.store, entriesOf(value), new Set(value.skip)) : null),
-    [ctx, gear.store, value?.items, value?.skip, value?.twin, planned]); // eslint-disable-line react-hooks/exhaustive-deps
+  const plan = useMemo(() => (value && planned ? planBatch(ctx, gear.store, entriesOf(value), new Set(value.skip), new Set(value.give)) : null),
+    [ctx, gear.store, value?.items, value?.skip, value?.give, value?.twin, planned]); // eslint-disable-line react-hooks/exhaustive-deps
   const walk = useMemo(() => (value && plan ? walkOf(plan) : null), [value, plan]);
   // one filter per batch (W1): the set of an «E» entry — its hero's worn record
   const wornSet = (e: BatchEntry): string | null => {
@@ -178,13 +179,15 @@ export function useBatchMode({ idx, t, ctx, gear, dispatch, persist, narrow, say
       if (gone) say({ text: t.batch.removed(n), note: '', tab: 'eval', after: () => { if (current.current) set(restoreItem(current.current, gone)); } });
     },
     show: (v) => { setView(v); setFresh(null); },
-    skip: (line, hero) => { if (value) set(addSkip(value, skipKey(line, hero))); },
+    // «Не брать» on a line given to a bench hero takes the «Отдать» back: «Разобрать» with her name again
+    skip: (line, hero) => { if (value) { const k = skipKey(line, hero); set(gives(value, k) ? dropGive(value, k) : addSkip(value, k)); } },
+    give: (line, hero) => { if (value) set(addGive(value, skipKey(line, hero))); },
     twin: (n) => { if (value) set(setTwin(value, n)); },
     // «Записать план»: the plan on the current store — never a stale one; «Вернуть» undoes its operations and brings the batch back
     done: () => {
       if (!value) return;
       const was = value;
-      const p = planBatch(ctx, gear.store, entriesOf(value), new Set(value.skip));
+      const p = planBatch(ctx, gear.store, entriesOf(value), new Set(value.skip), new Set(value.give));
       gear.set(p.st);
       close();
       dispatch({ type: 'reset' });
