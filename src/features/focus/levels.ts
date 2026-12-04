@@ -7,7 +7,9 @@
 //   nobody who fights.
 // - Situational — fielded in 1+ fights but not in the core, or new (Char.since within NEW_DAYS: guides lag new heroes,
 //   owner Q6 (b) — she waits here with an advice line, the player moves her up by hand).
-// - Bench — no fights and not new.
+// - Bench — no fights and not new, once at least CORE_SIZE roster heroes fight (owner 2026-12-04, early game, PLAN §3
+//   option 1): a core filled up by tier with heroes no guide fields differs from the next hero by tier alone — there is
+//   no automatic bench then (everyone outside the core is situational). Hand moves to the bench still stand.
 // - No guide data (`known` false: total fights 0) — no automatic core and no bench: stage C turns bench into «Разобрать»,
 //   and with the guides missing nobody may be bench. Everyone is situational; only hand moves stand (S4).
 // - Manual moves win (pin = intent), but the core stays CORE_SIZE (owner Q7 (a)): a hero moved in pushes out the last
@@ -63,6 +65,7 @@ export interface HeroLevel {
 export interface Levels {
   of: ReadonlyMap<string, HeroLevel>;
   known: boolean;            // the guides have data (fights.total > 0); false — no automatic core, no bench
+  bench: boolean;            // the automatic bench is on: known, and CORE_SIZE+ roster heroes fight (early game: off)
   core: readonly string[];   // the core, full automatic order (fighters, then the rest by tier)
   order: readonly string[];  // every hero with fights, automatic order (the fighters only)
   pushed: readonly string[]; // heroes the automatic core would hold but a hero moved in by hand pushed out
@@ -108,7 +111,8 @@ export function levelsOf(inp: LevelInput): Levels {
   const autoCore = new Set(known ? fullOrder.slice(0, CORE_SIZE) : []);
   const inCore = new Set(core);
   const pushed = known ? fullOrder.filter((id) => !out.has(id)).slice(0, CORE_SIZE).filter((id) => !inCore.has(id)) : [];
-  const rest = (id: string): Level => (!known || fx(id).fights > 0 || fx(id).fresh ? 'situ' : 'bench');
+  const bench = known && order.length >= CORE_SIZE;
+  const rest = (id: string): Level => (!bench || fx(id).fights > 0 || fx(id).fresh ? 'situ' : 'bench');
   const of = new Map<string, HeroLevel>();
   for (const id of ids) {
     const manual = manualOf(id);
@@ -123,7 +127,7 @@ export function levelsOf(inp: LevelInput): Levels {
       place: place.get(id) ?? null,
     });
   }
-  return { of, known, core, order, pushed };
+  return { of, known, bench, core, order, pushed };
 }
 
 // who would drop out of the core if the player moved `id` into it (the move's confirmation names them); [] — nobody

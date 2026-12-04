@@ -139,7 +139,7 @@ describe('reserves and Breakthrough material', () => {
 describe('levels on and off (ctx.focus)', () => {
   const lv = (known: boolean): Levels => ({
     of: new Map([['a', { id: 'a', level: 'bench', auto: 'bench', fights: 0, listed: 0, tier: null, fresh: false, place: null }]]),
-    known, core: [], order: [], pushed: [],
+    known, bench: known, core: [], order: [], pushed: [],
   });
   it('off without a roster scope and without guide data', () => {
     expect(focusMap({ scoped: true }, lv(true))?.get('a')).toBe('bench');

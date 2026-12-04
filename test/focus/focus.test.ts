@@ -146,16 +146,33 @@ describe('levels: small roster, no guides, full of hand picks', () => {
     [6, 0, { rank: 'B' }], [7, 0, { rank: 'S' }], [8, 0, { rank: 'D' }], [9, 0, { rank: 'A' }], [10, 0, { rank: 'C' }],
     [11, 0, { rank: 'A' }], [12, 0, { rank: 'E' }], [13, 0, { rank: 'S' }], [14, 0, { rank: 'B' }], [15, 0, { rank: 'D' }],
   ];
-  it('the core is 12 anyway: the fighters, then the best of the rest by tier; the others are bench', () => {
+  // early game (owner 2026-12-04, PLAN §3 option 1): 5 fighters — the core is padded by tier, so no automatic bench
+  it('the core is 12 anyway: the fighters, then the best of the rest by tier; under 12 fighters the others are situational', () => {
     const lv = levelsOf(input(small));
     expect(lv.known).toBe(true);
+    expect(lv.bench).toBe(false);
     expect(lv.core.length).toBe(CORE_SIZE);
     expect(ids(lv.core)).toEqual([1, 2, 3, 4, 5, 7, 13, 9, 11, 6, 14, 10]); // S S A A B B C by tier, then id
     expect(lv.of.get('h07')).toMatchObject({ level: 'core', auto: 'core', place: null });
-    expect(['h08', 'h12', 'h15'].map((id) => lv.of.get(id)!.level)).toEqual(['bench', 'bench', 'bench']);
-    expect(['h08', 'h12', 'h15'].map((id) => lv.of.get(id)!.auto)).toEqual(['bench', 'bench', 'bench']);
+    expect(['h08', 'h12', 'h15'].map((id) => lv.of.get(id)!.level)).toEqual(['situ', 'situ', 'situ']);
+    expect(['h08', 'h12', 'h15'].map((id) => lv.of.get(id)!.auto)).toEqual(['situ', 'situ', 'situ']);
     expect(ids(lv.order)).toEqual([1, 2, 3, 4, 5]);
     expect(lv.pushed).toEqual([]);
+    // a hand move to the bench stands
+    expect(levelsOf(input(small, { h08: 'bench' })).of.get('h08')).toMatchObject({ level: 'bench', auto: 'situ' });
+  });
+
+  it('12 fighters: the automatic bench is on — a non-fighter outside the core is bench', () => {
+    const twelve: typeof small = [...Array.from({ length: 12 }, (_, i): (typeof small)[number] => [i + 1, 12 - i]), [13, 0, { rank: 'S' }], [14, 0, { rank: 'B' }]];
+    const lv = levelsOf(input(twelve));
+    expect(lv.bench).toBe(true);
+    expect(ids(lv.core)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(['h13', 'h14'].map((id) => lv.of.get(id)!.level)).toEqual(['bench', 'bench']);
+    // one fighter fewer: no bench, the best non-fighter by tier fills the core
+    const eleven = levelsOf(input(twelve.slice(1)));
+    expect(eleven.bench).toBe(false);
+    expect(eleven.of.get('h13')!.level).toBe('core');
+    expect(eleven.of.get('h14')!.level).toBe('situ');
   });
 
   it('no guide data: known is false, no automatic core, no bench; hand moves stand', () => {
