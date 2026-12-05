@@ -900,7 +900,6 @@ Not checked by eye: the card button (tested in DOM only).
 
 ## 0150 Focus — core, situational, bench: dress the heroes you play
 
-**Draft** (stage F, 2026-12-04) — finished after review 0153 (checkpoint E+F), before `focus` is merged.
 Folders: `.x/0150-focus` (`IDEA.md`, `RESEARCH.md`, `PLAN.md` with the journal, probes `probe-f/`, mock tooling `mock/`),
 reviews `.x/0151-focus-review-ab`, `.x/0152-focus-review-cd`, `.x/0153-focus-review-ef`. Branch `focus`, not merged.
 **Why.** Owner, 2026-12-03: «неужели все герои стоят того, чтобы их одевать? … одевать нужно тех, кем играешь» — goal
@@ -923,12 +922,22 @@ new S hero with guides is «strong». Early game option 1: no automatic bench un
 bench plan never dismantles a Legendary; Q2 (а) situational heroes' old reserves stay «запас» (stage F); Q3 the title
 «Разбирай — пригодится только скамейке». Stage E: E1 (а) «Мои» in three groups; Q5 (б) 3 advice lines + «Ещё N»; N7 hero
 mode titles; decision 9 bench heroes out of the hero list; only the `levels` tip in «Что нового». Stage F: the defaults of
-PLAN §0 kept (no veto); Help + Wiki texts approved.
+PLAN §0 kept (no veto); Help + Wiki texts approved. Review 0153 (2026-12-05), all (а): Q1 a hero the hand picks pushed
+out of the core says «ядро занято ручным выбором»; Q2 «План изменился — снято отметок: N. Сверь эти шаги с игрой.»; Q3
+«Со скамейки» under «Проверь в игре» (the bench heroes the plan takes worn pieces from); Q4 «Скамейка разобрана: надето
+N, отложено M»; Q5 a lock step for a set-aside record says «уже под замком — просто отметь».
 **Hard parts.** Keeping «levels off» byte-identical through four stages (dumps against the commit before each stage); the
 bench plan's walk — pieces still worn by bench heroes in the game (`Where.was` 'on', «сними с X»); the plan's time on a
-phone (~4.7 s with CPU ×4, computed once per action behind «Считаю план…»).
+phone (~4.7 s with CPU ×4, computed once per action behind «Считаю план…»); the walk's ticks across visits — the plan is
+made again each time, so a tick is tied to what its step says and a «Не брать» to its entry's piece (`benchSig`, review
+0153 S2: the first fix dropped every tick on any change and was redone per step); a hero pushed out of the core by hand
+picks has no level of her own, so «Как по гайдам» is the level without her manual entry (`useFocus.autoOf`, S3).
 **Not built and why.** Arena defense (16 = three teams + four defenders) — owner, later maybe; wb / ie fights — the owner
 doesn't play them; a level chip on tiles — the owner chose groups; a replacement at the end of a trade isn't kept from a
-bench giver (her own slot refilled). *(Finish after review 0153.)*
-**Checks.** `task test` green (2827 at stage F); golden 0 of 800 moved; levels off byte-identical on GEAR11 to the commit
-before each stage (C+D, E, F — `offdump`); real probes `focus-bench` / `focus-levels` unchanged since review 0152.
+bench giver (her own slot refilled); bench heroes' set-aside pieces aren't listed in «Со скамейки» — the game shows no
+set-aside per hero, and those steps already say «сначала сними замок» or «уже под замком».
+**Checks.** `task test` green (2827 at stage F, 2843 after review 0153's fixes); golden 0 of 800 moved; levels off
+byte-identical on GEAR11 to the commit before each stage (C+D, E, F — `offdump`) and after the fixes; real probes
+`focus-bench` / `focus-levels` unchanged since review 0152; review 0153's dom probe and shots (411×564, 280 px, both
+themes) of the bench sheet. Also fixed on the way: a reserve's «когда выпадет хорошие перчатки» → «выпадут» (and «once
+good … gloves drop»), wrong since the wait texts came in (a00168e, 2026-10-10).

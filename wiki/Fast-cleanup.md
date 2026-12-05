@@ -103,7 +103,8 @@ anything else. Both grades? Two batches: Legendary first, then Epic — the seco
       below it for whom: "for Gnosis Domine" (set aside to wear when the set comes together), "for Gnosis Domine ·
       reserve: feed once a good Speed helmet drops" — Breakthrough material for a piece the hero doesn't have yet (a
       weapon or accessory names the main stat it waits for: "…once a Spirit of Unification · PEN% drops", the item in red), and the substats to check. A lock means "in someone's
-      Pool": whose — on the hero's card, the Pool tab.
+      Pool": whose — on the hero's card, the Pool tab. A piece set aside earlier that just moves to another hero is
+      locked already: "already locked — just tick it".
    3. **Breakthrough** of pieces worn or set aside before the batch: "Caren's helmet → Breakthrough: up to 4" — any piece from the game's list works (the app
       doesn't know the exact T — "T?" — the game takes no more than it needs); what the game doesn't take goes to
       the dismantle. Material is interchangeable, worn and locked pieces aren't in that list, so a set-aside piece

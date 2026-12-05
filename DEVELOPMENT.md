@@ -366,7 +366,7 @@ entry — game icons.
 
 `ogc.focus.quiet` — the focus advice lines the player silenced with «Оставить как есть» (`features/focus/advice`, HISTORY.md 0150): keys `kind:hero:numbers`, so a line whose numbers change (more fights, another tier) comes back; newest last, at most 200; not in the backup.
 
-`ogc.benchWalk` — «Разобрать скамейку» in progress (`screens/focus/BenchSheet`, HISTORY.md 0150): its «Не брать» keys, the ticked walk steps and whether the walk is open; kept until «Записать план» (then null); the plan itself is always made again on the current store. Not in the backup.
+`ogc.benchWalk` — «Разобрать скамейку» in progress (`screens/focus/BenchSheet`, HISTORY.md 0150): its «Не брать» keys, the ticked walk steps, whether the walk is open and `sig` — what they were made for (`screens/focus/benchSig`: entry → bench piece, step → content); kept until «Записать план» (then null); the plan itself is always made again on the current store, and keys whose entry or step changed are dropped (review 0153 S2). Not in the backup.
 
 `ogc.batch` — the batch («Партия»): entered pieces, «Не брать» keys, «Отдать» keys (`give`, a bench hero receives that line, MODEL.md §8 item 14) and «Это другой» entries; kept until «Записать план» (Record the plan) or ✕. During a tour the batch is hidden and nothing is written to it (`persist = false`); without a roster scope («только мои» off or an empty roster) it is hidden too and the saved batch waits.
 

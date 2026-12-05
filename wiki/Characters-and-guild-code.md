@@ -36,15 +36,16 @@ In "Mine" the characters are split into three groups — who gets pieces:
 Levels work only when the evaluation goes by your roster ("only my characters") and the page has guide data.
 
 **On the hero card**, under the tiers: the level pill ("Core ▾") and why — "9 guide fights · tier S at ★5", "new, no
-guides yet", "set by hand". Tap the pill: "As the guides say" (back to the automatic level), "Core", "Situational",
-"Bench". The core is always 12: "Core" says who drops out; if all twelve are hand picks — "the core is full — instead of
+guides yet", "set by hand", "the core is full of hand picks" (by the guides she is in the core, but the heroes you put
+there yourself took the places). Tap the pill: "As the guides say — now: …" (back to the automatic level), "Core",
+"Situational", "Bench". The core is always 12: "Core" says who drops out; if all twelve are hand picks — "the core is full — instead of
 X" (the weakest pick). The choice applies at once, the message has "Undo".
 
 **Advice** — above the groups, a line per hero (the first three, "N more" for the rest): a strong hero outside the core
 ("tier S, but only 1 guide fight", "new, tier S, no guides yet", "tier raised B → A on 18 Nov") with "Into the core" (in
 small print — who drops out); a hero you put in the core whom the guides don't field — "Her pieces would serve X better
 (+5.1 pts)" and "Out of the core". "Leave as is" silences a line until its numbers change. Advice lives only here and on
-the card, never in a verdict.
+the card, never in a verdict; while you search by name or a filter is on, it is hidden.
 
 **In the verdict.** A piece only a bench hero would wear is "Dismantle" with the title "Dismantle — only the bench could
 use it" and the line "It would suit X (+N pts), but X is on the bench". The "Equip on X" button is not green: you decide —
@@ -54,17 +55,22 @@ the bench, but it beats what she wears".
 
 **Elsewhere.** The bench is not in "To dress" (nor its count) or the Reforge and Transistone lists, and nobody suggests a
 piece to her there. "Who to re-dress?" leaves bench heroes out, but a trade opened from her card works. In a trade the
-bench is a donor: when her piece is almost as good (less than 1 point behind), it is taken rather than a fighting hero's.
+bench is a donor: when her piece is almost as good (less than 1 point behind), it is taken rather than a fighting hero's;
+a bench hero you put in a team on "Team" is a member of that team's trade, not a donor.
 Situational heroes' old reserves stay reserves: they feed anyone.
 
 **Clear the bench** — the button in the "Bench" heading (the number is how many pieces the bench holds, worn and set
-aside). It opens a plan like a [batch](Fast-cleanup): the bench's pieces go to those who fight (worn, or set aside as a
+aside; when only Legendary nobody needs are left, there is no button). It opens a plan like a [batch](Fast-cleanup): the bench's pieces go to those who fight (worn, or set aside as a
 core reserve), the rest to feed and dismantle. No Legendary is dismantled here: a bench Legendary nobody needs stays with
 its hero; a Legendary taken off in a swap goes "just to the inventory". It takes a second on a computer, several on a
-phone ("Working out the plan…"). Then "Walk ▸" by game screen: "Equip" — "Charlotte → Fran's armor · Fran wears it now";
-in "Lock", Breakthrough and the dismantle — "first take it off Fran" / "first take N pieces off their characters" and
-"first unlock" for set-aside ones. "Don't take" and the ticks are kept until "All done — Record the plan"; "Undo" in the message
-gives the pieces back to their heroes as they were.
+phone ("Working out the plan…"). Above the plan — "Check in the game" (who gets pieces) and "From the bench" (whom the
+plan takes worn pieces from): open them and compare those slots with the game. Then "Walk ▸" by game screen: "Equip" —
+"Charlotte → Fran's armor · Fran wears it now"; in "Lock", Breakthrough and the dismantle — "first take it off Fran" /
+"first take N pieces off their characters" and "first unlock" for set-aside ones; a set-aside piece that just becomes
+another hero's reserve reads "already locked — just tick it" in "Lock". "Don't take" and the ticks are kept until "All
+done — Record the plan". If the plan changed since last time (you recorded or rated something), only the steps that
+changed lose their ticks: "The plan changed — N ticks cleared. Check those steps in the game." After recording — "Bench
+cleared: N equipped, M set aside"; "Undo" in the message gives the pieces back to their heroes as they were.
 
 In the character card the element and class are icons on the portrait; the subclass and role are text. Next to the name
 there's a grey star ☆, as in the list: tap it and the character is in the roster. For a roster hero the hero's **stars** take its place, six like the game's transcend: tap, pick ★N in the window, and the window closes; the same window has a "Remove from roster" button.

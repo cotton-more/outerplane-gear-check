@@ -429,7 +429,8 @@ It reuses the model: `world:worldOf` builds each hero's **gauge** from `piecePoi
    of the same cost inside the window of item 5 (`gate` `cheaper`: cost, donor, then points) — so a fighting hero keeps his
    piece when a bench one is less than 1 point behind; the team objective's (b) leaves bench heroes out (`team:scoreOf`).
    «Кого переодеть?» lists no bench hero except the one the card opened the trade for (`turn:pickableOf`); a team the player
-   puts together on «Команда» receives as it is, bench members too. Not changed: a replacement at the end (item 7) still
+   puts together on «Команда» receives as it is, bench members too: in the team trade the team's own members are not donors
+   (`team:withoutTeamBench`, review 0153 N1). Not changed: a replacement at the end (item 7) still
    goes back to a bench giver — her own slot refilled, not a new piece. GEAR11 (2026-12-04): one-hero plans 18 of 67
    change, pieces taken from bench heroes 34 → 52 and from fighting heroes 317 → 299, the receiver gives up 0.1–0.9 point
    (Maxwell takes Lambda's helmet instead of Demiurge Astei's, +25.6 → +25.4); 40 guide teams: from the bench 133 → 173.
@@ -478,8 +479,9 @@ It reuses the model: `world:worldOf` builds each hero's **gauge** from `piecePoi
    Stage 3 keeps the other targets (worn or set aside before the batch), where any piece of the kind will do. The Breakthrough card shows the target's T as filled pips and the steps
    the feed adds in the gain colour, «T1 → T3» (`walk:btRange`; a T4 piece in the feed fills it to T4); a «T?» target
    shows only the added pips, «+n», or «T4» when the feed reaches four. Several identical pieces in the game — take the
-   first. The titles: equip «Hero → caption»; lock — the piece's caption. Reserves, caps and Breakthrough rules are
-   those of §4–§5.
+   first. The titles: equip «Hero → caption»; lock — the piece's caption; a lock of a set-aside record (`Where.was`
+   'stash' — locked in the game already) adds «уже под замком — просто отметь» (owner 2026-12-05, review 0153 Q5).
+   Reserves, caps and Breakthrough rules are those of §4–§5.
 8. **No greed limit** (owner, 2026-10-08, "keep it simple"): a piece worth wearing is worn and fed now; there is no rule
    to hold it back for a better drop tomorrow (the piece worn today is replaced later through the usual «Equip» and
    Breakthrough). The owner's caveat — be careful where a T4 set bonus forms the build, maybe keep the better piece until
@@ -536,7 +538,7 @@ It reuses the model: `world:worldOf` builds each hero's **gauge** from `piecePoi
   No real path today — the tour hides the batch and nothing writes a newer store.
 - Look-alike entries (same piece entered twice) can get a double line or none; line keys of taken-off pieces («n~k») move
   when a piece is added — their «Не брать» and «Отдать» keys with them (a give may land on another taken-off piece);
-  walk ticks go stale when the store changes.
+  walk ticks go stale when the store changes («Разобрать скамейку» guards its own, §17 item 6).
 - A T4 piece and other feed going to one target waste feed (T4 piece first among equals helps; 836 of 6,000 synthetic
   batches, 46 of 450 real).
 - Plan time on a laptop: ~60–180 ms for 25–60 pieces, worst 0.36 s (60 Legendary); about 0.5–1.4 s per tap on a phone
@@ -900,14 +902,28 @@ A roster hero missing from the map (no level) counts as situational, never bench
    as before. A Legendary a receiver takes off reads «просто в инвентарь» (`OffFate` 'inventory', not «Epic: …»). A bench
    piece with a Transistone lock keeps it on its new record (`open`, review 0152 N5). Plan lines name the bench hero («на
    Fran» / «отложена у Fran»). «Записать план» writes the plan made on the current store; «Вернуть» undoes it (`undoPlan`,
-   `dropBack`).
+   `dropBack`). The button hides when the plan would move nothing: every bench piece left is a Legendary nobody takes (at
+   most 8 — then the plan runs for the button, ~20 ms; review 0153 S1; after «Записать план» on GEAR11 the 5 Legendary
+   stay and the button goes); such a plan shows only the line about them. «Не брать» and the ticks are kept with what they
+   were made for (`screens/focus/benchSig`: entry → bench piece, step → its hero and pieces): the plan is made again on
+   every visit, and when the store or the levels changed in between, a tick whose step now says something else and a «Не
+   брать» whose entry is another piece are dropped, and the sheet says how many (review 0153 S2; text: owner Q2).
+   Under the receivers' «Проверь в игре» — «Со скамейки» (`bench:benchTouchedOf`, owner 2026-12-05, review 0153 Q3): the
+   bench heroes the plan takes a worn piece from, opening to those slots (the walk's «сними с X» relies on them; set-aside
+   ones aren't listed — the game shows none per hero). A lock step for a set-aside record (`Where.was` 'stash', in any
+   walk) says «уже под замком — просто отметь» (Q5: GEAR11 — 5 of the 10 lock steps). After «Записать план» the message
+   is «Скамейка разобрана: надето N, отложено M» (Q4), not the batch's «Партия записана».
 7. **The verdict's titles with the levels** (stage E, owner 2026-12-04): only a bench hero would wear the piece and no
    receiver passes the bar — «Разбирай — пригодится только скамейке» (review 0152 Q3); hero mode on a bench hero —
    «Разбирай — X на скамейке, но ей это лучше надетого» / «…, но у неё этот слот пуст», without the bench line (N7).
    The hero list under the stamp leaves bench heroes out (owner 2026-12-04, review 0152 decision 9; name search finds them).
 8. **The levels on screen** (stage E): «Мои» in three groups, the advice above them (first 3 + «Ещё N», owner Q5), the
    card's level row and sheet (`screens/focus`). The weak line's «её вещи нужнее X» is `batch/bench` `wantsOf`: her pieces
-   planned as if she were bench, the receiver with the biggest real gain.
+   planned as if she were bench, the receiver with the biggest real gain; it is only for a hand pick the automatic core
+   would not hold (review 0153 N3). The sheet's «Как по гайдам» says the level she would have without her own manual entry
+   (`useFocus.autoOf`), and a hero the hand picks pushed out of the core (`Levels.pushed`) says so in the why line («ядро
+   занято ручным выбором», review 0153 S3, owner Q1). The advice hides while the list is searched or filtered (N2) and when the gear can't be written (N4); the
+   bench group shows only when some hero is bench (S4: no empty «Скамейка · 0» in the early game).
 9. **Other consumers** (stage F, owner 2026-12-04 — the defaults of PLAN §0 kept): a bench hero gets nothing new anywhere.
    «Доодеть» neither lists nor counts her (`charFilter:isBare` `bench`); Reforge and Transistone (`reforge:heroesOf`) list
    no piece she wears and never name her for a lucky 4th, «кому ещё», «кому лучше» or a give — a piece opened from her
