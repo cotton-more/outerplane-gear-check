@@ -901,7 +901,7 @@ Not checked by eye: the card button (tested in DOM only).
 ## 0150 Focus — core, situational, bench: dress the heroes you play
 
 Folders: `.x/0150-focus` (`IDEA.md`, `RESEARCH.md`, `PLAN.md` with the journal, probes `probe-f/`, mock tooling `mock/`),
-reviews `.x/0151-focus-review-ab`, `.x/0152-focus-review-cd`, `.x/0153-focus-review-ef`. Branch `focus`, not merged.
+reviews `.x/0151-focus-review-ab`, `.x/0152-focus-review-cd`, `.x/0153-focus-review-ef`. Branch `focus`, merged into main 2026-12-05 (`ec35df9`).
 **Why.** Owner, 2026-12-03: «неужели все герои стоят того, чтобы их одевать? … одевать нужно тех, кем играешь» — goal
 «получать максимум шмота для ядра». With 89 heroes and 404 pieces the app shared every piece among everyone; a yes/no
 filter would dismantle pieces a hero needs for one fight (Iota's stun through immunity).
