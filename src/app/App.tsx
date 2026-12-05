@@ -406,7 +406,7 @@ export function App() {
           <section id="view-chars" className="view chars" role="tabpanel" aria-labelledby="tab-chars" hidden={s.tab !== 'chars'}>
             <CharList s={s} dispatch={dispatch} rosterApi={ros.rosterUi} geared={geared} off={off} bench={bench} todressN={todressN} bday={bday.today}
               onTrade={canEquip ? () => setTrade({ hero: null }) : undefined}
-              levels={levels} top={<FocusAdvice ctx={ctx} f={focus} onHero={openChar} />}
+              levels={levels} top={canEquip ? <FocusAdvice ctx={ctx} f={focus} onHero={openChar} /> : undefined}
               benchAct={canEquip ? <BenchButton ctx={ctx} store={gear.store} onOpen={() => setBenchOpen(true)} /> : undefined} />
             <CharDetail key={(s.charId ?? '') + (demo ? ':demo' : '')} charId={s.charId} ctx={ctx} view={view} rosterApi={ros.rosterUi} gear={gear} active={s.tab === 'chars'} onOpenChar={openChar}
               onGearToast={onGearToast} onPieceEdit={onPieceEdit}

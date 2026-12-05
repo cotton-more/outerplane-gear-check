@@ -16,6 +16,7 @@ export interface FocusUi {
   // the levels as shown: null — hidden (no roster scope, touring); `known` false — no guide data (a note, no groups)
   levels: Levels | null;
   of: (id: string) => HeroLevel | undefined;
+  autoOf: (id: string) => Level; // the level she would have with her own manual entry removed
   advice: Advice[];
   // moving her into the core: who drops ([] — nobody), or `{ swap }` — every place is a hand pick, she comes in instead of him
   intoCore: (id: string) => { drops: string[] } | { swap: string };
@@ -48,16 +49,21 @@ export function useFocus({ ctx, inp, levels, gear, t, say, persist }: {
     const out = [...before].filter((h) => !after.has(h) && h !== id).map(name);
     say({ text, note: out.length ? t.focus.dropped(out) : '', tab: 'chars', undo: (x) => withManual(x, was) });
   };
+  const autoOf = (id: string): Level => {
+    if (!inp) return levels?.of.get(id)?.auto ?? 'situ';
+    const { [id]: _own, ...rest } = inp.manual;
+    return levelsOf({ ...inp, manual: rest }).of.get(id)?.level ?? 'situ';
+  };
   const move = (id: string, level: Level | null) => {
     const next = setFocus(gear.store, id, level);
     if (next === gear.store) return;
     if (level) { write(next, id, t.focus.moved(name(id), lvName(level))); return; }
-    const auto = levels?.of.get(id)?.auto ?? 'situ';
-    write(next, id, t.focus.movedAuto(name(id), lvName(auto)));
+    write(next, id, t.focus.movedAuto(name(id), lvName(autoOf(id))));
   };
   return {
     levels,
     of: (id) => levels?.of.get(id),
+    autoOf,
     advice,
     intoCore,
     move,

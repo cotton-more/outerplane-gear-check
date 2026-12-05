@@ -115,7 +115,7 @@ function PieceLine({ ctx, x }: { ctx: Ctx; x: ItemInput }) {
 // for whom a kept piece stays: «для Gnosis Domine», «для Valentine · запас»; the piece is in the title (row, place, #n)
 // and, for a weapon or accessory, in the caption line above
 function keptText(ctx: Ctx, t: Texts, k: Kept): { text: string; c: Char | null; x: ItemInput } {
-  return { text: k.why === 'reserve' ? t.batch.keptReserve(k.c.name, waitText(t, ctx, k.c, k.input)) : t.batch.keptFor(k.c.name), c: k.c, x: k.input };
+  return { text: k.why === 'reserve' ? t.batch.keptReserve(k.c.name, waitText(t, ctx, k.c, k.input), k.input.slot) : t.batch.keptFor(k.c.name), c: k.c, x: k.input };
 }
 // the feed, piece by piece: «Noblewoman's Guile · HP% · HP 3, …»; a taken-off or set-aside one — its description
 const matsOf = (ctx: Ctx, t: Texts, f: Feed): ReactNode[] =>
@@ -153,7 +153,9 @@ function stepText(ctx: Ctx, t: Texts, s: Step): StepText {
       if (!('n' in s.where)) {
         // a bench piece is named by its description, and keeps why it stays; one she still wears comes off her first
         const kept = s.kept ? keptText(ctx, t, s.kept) : undefined;
-        const more = s.where.was === 'on' ? [withHero(t.batch.lockOff(s.where.c.name), s.where.c)] : [];
+        // a set-aside record is locked in the game already (review 0153 Q5); a piece taken off a hero ('worn') still needs the lock
+        const more = s.where.was === 'on' ? [withHero(t.batch.lockOff(s.where.c.name), s.where.c)]
+          : s.where.was === 'stash' ? [t.batch.lockedAlready] : [];
         return { title: t.batch.lockStepAt(desc(ctx, t, s.where)), hero: s.where.c, paint: paintOf(ctx, t, s.where), kept, more };
       }
       // what to lock is the title — «Шлем», «Noblewoman's Guile · HP%» in the grade's colour (owner 2026-11-28: no row and

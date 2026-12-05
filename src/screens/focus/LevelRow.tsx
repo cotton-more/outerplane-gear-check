@@ -14,10 +14,11 @@ import { LEVELS, type HeroLevel, type Level } from '@/features/focus/levels';
 import { AdviceLine } from './FocusAdvice';
 import type { FocusUi } from './useFocus';
 
-export function whyText(t: Texts, c: Char, h: HeroLevel, star: number | null): string {
+export function whyText(t: Texts, c: Char, h: HeroLevel, star: number | null, pushed = false): string {
   const parts = [h.fights || !h.fresh ? t.focus.fights(h.fights) : t.focus.fresh];
   if (h.tier) parts.push(t.focus.tier(h.tier, heroStar(c, star)));
   if (h.raised) parts.push(t.focus.raised(...h.raised));
+  if (pushed) parts.push(t.focus.pushed);
   if (h.manual) parts.push(t.focus.manual);
   return parts.join(' · ');
 }
@@ -33,7 +34,7 @@ export function LevelRow({ c, ctx, f, star }: { c: Char; ctx: Ctx; f: FocusUi; s
     <div className="flevel">
       <div className="flevel-row">
         <button type="button" {...tour('level')} className={`flevel-pill fl-${h.level}`} aria-label={t.focus.levelAria(c.name, name)} onClick={() => setOpen(true)}>{name} ▾</button>
-        <span className="flevel-why">{whyText(t, c, h, star)}</span>
+        <span className="flevel-why">{whyText(t, c, h, star, !!f.levels.pushed.includes(h.id))}</span>
       </div>
       {own && <ul className="fadv-list fadv-own"><AdviceLine ctx={ctx} a={own} f={f} face={false} /></ul>}
       {open && <LevelSheet c={c} ctx={ctx} f={f} h={h} onClose={() => setOpen(false)} />}
@@ -56,7 +57,7 @@ function LevelSheet({ c, ctx, f, h, onClose }: { c: Char; ctx: Ctx; f: FocusUi; 
     <Sheet title={t.focus.sheetTitle(c.name)} onClose={onClose} className="aimsheet">
       <div className="vsheet">
         <ul className="alist" role="radiogroup" aria-label={t.focus.sheetTitle(c.name)}>
-          <RadioRow checked={!h.manual} name={t.focus.auto} sub={t.focus.autoSub(t.focus.level[h.auto])} onClick={() => pick(null)} />
+          <RadioRow checked={!h.manual} name={t.focus.auto} sub={t.focus.autoSub(t.focus.level[f.autoOf(c.id)])} onClick={() => pick(null)} />
           {LEVELS.map((l) => <RadioRow key={l} checked={h.manual === l} name={t.focus.level[l]} sub={sub[l]()} onClick={() => pick(l)} />)}
         </ul>
       </div>

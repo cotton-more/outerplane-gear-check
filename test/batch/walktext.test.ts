@@ -11,7 +11,7 @@ import { LangContext, TEXTS, type Lang } from '@/i18n';
 import type { GearStore, Piece, Worn } from '@/features/gear/model/gear';
 import { entriesOf, NEW_BATCH, type Batch, type BatchEntry } from '@/features/batch/batch';
 import { inputOfPiece, planBatch, type Plan } from '@/features/batch/plan';
-import { walkOf, type Walk } from '@/features/batch/walk';
+import { walkOf, type Walk, type Where } from '@/features/batch/walk';
 import { BatchPlan } from '@/features/batch/ui/BatchPlan';
 import { BatchWalk } from '@/features/batch/ui/BatchWalk';
 import { char, idx, mk } from '../gear/statSets';
@@ -184,6 +184,28 @@ describe('the lock step', () => {
     const walk: Walk = { steps: [{ key: 'lk:1', stage: 2, where: { n: 1 }, kept: { n: 1, input, c: char('Roxie'), why: 'keep' } }] };
     expect(steps('en', ctx, b, p, walk).map((s) => s.slice(0, 2))).toEqual([[nb('Thumping Odyssey · ATK% · T4'), 'for Roxie']]);
     expect(steps('ru', ctx, b, p, walk)[0].slice(0, 2)).toEqual([nb('Thumping Odyssey · ATK% · T4'), 'для Roxie']);
+  });
+  it('a lock step: set aside — «already locked»; still worn by a bench hero — «first take it off X»; taken off in the batch or an entry — neither', () => {
+    const { ctx, st } = world(['Caren'], { Caren: [sG()] });
+    const b = batchOf([]);
+    const p = plan(ctx, st, b);
+    const x = sG('lk');
+    const lock = (where: Where): string => {
+      const walk: Walk = { steps: [{ key: 'lk:1', stage: 2, where, kept: null }] };
+      return steps('en', ctx, b, p, walk)[0].join('|');
+    };
+    const stash = lock({ off: x, c: char('Caren'), was: 'stash' });
+    const on = lock({ off: x, c: char('Caren'), was: 'on' });
+    const entry = lock({ n: 1 });
+    const off = lock({ off: x, c: char('Caren'), was: 'worn' }); // taken off a hero in the batch: not locked yet
+    expect(stash).toContain(TEXTS.en.batch.lockedAlready);
+    expect(stash).not.toContain('take it off');
+    expect(on).toContain('first take it off Caren');
+    expect(on).not.toContain(TEXTS.en.batch.lockedAlready);
+    expect(entry).not.toContain(TEXTS.en.batch.lockedAlready);
+    expect(entry).not.toContain('take it off');
+    expect(off).not.toContain(TEXTS.en.batch.lockedAlready);
+    expect([TEXTS.ru.batch.lockedAlready, TEXTS.en.batch.lockedAlready]).toEqual(['уже под замком — просто отметь', 'already locked — just tick it']);
   });
   it('the texts: no «Замок:» prefix on a taken-off piece, one «· запас» form', () => {
     expect(TEXTS.ru.batch.lockStepAt('Снятый шлем Caren (SPD 1)')).toBe('Снятый шлем Caren (SPD 1)');

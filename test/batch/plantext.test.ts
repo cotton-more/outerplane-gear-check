@@ -87,6 +87,12 @@ describe('Q6: a recommended Legendary that wins by rank and loses points names t
     expect(fateText(TEXTS.ru, { kind: 'reserve', c: maxwell }, p, ctx, helm)).toBe('Отложи для Maxwell — запас: корм, когда выпадет хороший шлем Speed');
     expect(TEXTS.ru.batch.waitArmor('Speed', 'armor')).toBe('хорошая броня Speed');
     expect(TEXTS.en.batch.keptReserve('Caren', 'good Speed helmet')).toBe('for Caren\u00A0·\u00A0reserve: feed once a good Speed helmet drops');
+    // gloves and boots are plural: the verb agrees (was «когда выпадет хорошие перчатки», «once a good … gloves drops»)
+    const gloves = { ...helm, slot: 'gloves' as const };
+    expect(fateText(TEXTS.ru, { kind: 'reserve', c: maxwell }, p, ctx, gloves)).toBe('Отложи для Maxwell — запас: корм, когда выпадут хорошие перчатки Speed');
+    expect(fateText(TEXTS.en, { kind: 'reserve', c: maxwell }, p, ctx, gloves)).toBe('Set aside for Maxwell — reserve: feed once good Speed gloves drop');
+    expect(TEXTS.ru.batch.keptReserve('Caren', TEXTS.ru.batch.waitArmor('Speed', 'shoes'), 'shoes')).toBe('для Caren\u00A0·\u00A0запас: корм, когда выпадут хорошие ботинки Speed');
+    expect(TEXTS.en.batch.keptReserve('Caren', TEXTS.en.batch.waitArmor('Speed', 'shoes'), 'shoes')).toBe('for Caren\u00A0·\u00A0reserve: feed once good Speed boots drop');
   });
   it('no cost for a tie, a gain, or a loss that rounds to zero; the T4 suffix still follows', () => {
     const { ctx, p } = make();

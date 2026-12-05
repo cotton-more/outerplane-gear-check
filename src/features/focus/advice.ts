@@ -30,7 +30,7 @@ const keyOf = (h: HeroLevel, kind: AdviceKind) => `${kind}:${h.id}:${
   kind === 'raised' ? `${h.raised![0]}>${h.raised![1]}@${h.raised![2]}` : kind === 'fresh' ? `${h.tier}|${h.listed}` : `${h.tier}|${h.fights}`}`;
 
 function kindOf(h: HeroLevel): AdviceKind | null {
-  if (h.level === 'core') return h.manual === 'core' && !h.fresh && h.fights <= FEW && h.tier !== 'S' ? 'weak' : null;
+  if (h.level === 'core') return h.manual === 'core' && h.auto !== 'core' && !h.fresh && h.fights <= FEW && h.tier !== 'S' ? 'weak' : null;
   if (h.manual) return null;
   if (h.fresh && h.listed === 0) return 'fresh';
   if (h.raised) return 'raised';

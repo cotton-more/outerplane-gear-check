@@ -15,15 +15,16 @@ import { wornView } from '@/features/worn/wearing';
 import type { Touched } from '@/features/batch/check';
 import { tour } from '@/tour/anchors';
 
-export function BatchCheck({ ctx, store, view, touched, onHero }: {
+export function BatchCheck({ ctx, store, view, touched, onHero, title, anchor = true }: {
   ctx: Ctx; store: GearStore; view: PoolView; touched: Touched[]; onHero?: (id: string) => void;
+  title?: string; anchor?: boolean; // a second block on a screen takes its own title and no tour anchor (it stays unique)
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   if (!touched.length) return null;
   return (
-    <div className="bcheck" {...tour('bcheck')}>
-      <Expand title={t.batch.check} note={touched.map((x) => x.c.name).join(', ')} open={open} onToggle={setOpen}>
+    <div className="bcheck" {...(anchor ? tour('bcheck') : {})}>
+      <Expand title={title ?? t.batch.check} note={touched.map((x) => x.c.name).join(', ')} open={open} onToggle={setOpen}>
         <p className="muted small">{t.batch.checkNote}</p>
         {touched.map(({ c, slots }) => {
           // the card's own view of the hero: the same tokens and points as «Надето» (a hero without builds — plain slots)

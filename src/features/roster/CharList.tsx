@@ -64,14 +64,16 @@ export function CharList({ s, dispatch, rosterApi, geared, off, todressN, bday, 
   // «Мои» with the levels: three groups (a replaced Core Fusion base goes with its partner); an empty group is left out
   const grouped = mode === 'mine' && levels?.known;
   const groups = grouped ? (['core', 'situ', 'bench'] as const).map((l) => ({ l, list: shown.filter((c) => levelOf(c) === l) })) : [];
+  // a bench with no tiles stays only when a filter hides her heroes: the button must stay reachable
+  const anyBench = !!levels && [...levels.of.values()].some((h) => h.level === 'bench');
   const fighters = levels ? levels.order.length : 0;
   return (
     <div className="panel" id="char-list">
       <CharBar s={s} dispatch={dispatch} rosterSize={roster.size} todressN={todressN} onTrade={onTrade && nGeared > 0 ? onTrade : undefined} />
       {mode === 'mine' && levels && !levels.known && <p className="cg-note">{t.focus.noData}</p>}
-      {grouped && top}
+      {grouped && !s.cq.trim() && !s.cel && !s.ccl && top}
       {grouped ? (
-        <div id="cgrid" className="cgroups">{shown.length ? groups.filter((g) => g.list.length || (g.l === 'bench' && benchAct)).map((g) => (
+        <div id="cgrid" className="cgroups">{shown.length ? groups.filter((g) => g.list.length || (g.l === 'bench' && benchAct && anyBench)).map((g) => (
           <section key={g.l} className={`cgroup cg-${g.l}`} aria-label={t.focus.level[g.l]}>
             <h3 className="cg-h" {...(g.l === 'core' ? tour('levels') : {})}><span>{t.focus.group(t.focus.level[g.l], g.list.filter((c) => !off.has(c.id)).length)}</span>{g.l === 'bench' && benchAct}</h3>
             {g.l === 'situ' && !levels!.bench && <p className="cg-note">{t.focus.early(fighters)}</p>}

@@ -219,6 +219,14 @@ describe('advice', () => {
     expect(a[2]).toMatchObject({ raised: ['B', 'A', '2026-11-18'], key: 'raised:h18:B>A@2026-11-18' });
   });
 
+  it('no weak line for a hand pick the guides put in the core anyway (N3)', () => {
+    // twelve fighters, the last with 1 fight and tier D: she is core by the data, so her hand pick says nothing
+    const twelve: [number, number, Partial<Char>?][] = [...Array.from({ length: 11 }, (_, i) => [i + 1, 20 - i] as [number, number]), [12, 1, { rank: 'D' }]];
+    const lv = levelsOf(input(twelve, { h12: 'core' }));
+    expect(lv.of.get('h12')).toMatchObject({ level: 'core', auto: 'core', manual: 'core' });
+    expect(adviceOf(lv).map((x) => x.id)).not.toContain('h12');
+  });
+
   it('a new tier-S hero with 1 fight that a guide lists (2) gets «strong»; the raised key carries the overall tiers', () => {
     const lv = levelsOf(input([...BASE.slice(0, 14), [17, 1, { since: '2026-10-06', rank: 'S' }, 2], [18, 1, { rank: 'B', rankUp: ['C', 'B', '2026-11-20'] }]]));
     const a = adviceOf(lv);

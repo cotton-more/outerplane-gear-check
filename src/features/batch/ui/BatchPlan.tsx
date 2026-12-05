@@ -61,7 +61,7 @@ export function fateText(t: Texts, f: Fate, plan: Plan, ctx: Ctx, x: ItemInput):
       return (f.instead ? t.batch.replace(f.c.name, f.instead.slot) : t.batch.wear(f.c.name)) + cost + t4Mark(t, f);
     }
     case 'keep': return t.batch.keep(f.c.name) + t4Mark(t, f);
-    case 'reserve': return t.batch.reserve(f.c.name, waitText(t, ctx, f.c, x));
+    case 'reserve': return t.batch.reserve(f.c.name, waitText(t, ctx, f.c, x), x.slot);
     case 'feed': {
       if ('entry' in f.to) { const g = targetOf(plan, f.to.entry); return t.batch.feedEntry(f.to.entry, g?.slot ?? null, g?.c.name ?? null); }
       return wornAtEnd(plan.st, f.to) ? t.batch.feedWorn(f.to.piece.slot, f.to.c.name) : t.batch.feedStash(f.to.piece.slot, f.to.c.name);

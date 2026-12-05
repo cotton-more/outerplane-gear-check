@@ -4,9 +4,10 @@
 import { describe, expect, it } from 'vitest';
 import { makeCtx, type Ctx, type FocusLevel } from '@/game/context';
 import { EMPTY_GEAR, type GearStore, type Piece, type Worn } from '@/features/gear/model/gear';
-import { benchPlan, wantsOf } from '@/features/batch/bench';
+import { benchPlan, benchTouchedOf, wantsOf, type BenchFrom } from '@/features/batch/bench';
 import { walkOf, type Where } from '@/features/batch/walk';
 import { TEXTS } from '@/i18n';
+import { SLOTS } from '@/game/data';
 import { char, idx, mk } from '../gear/statSets';
 
 function world(roster: string[], pools: Record<string, Piece[]>, levels: Record<string, FocusLevel>, worn?: Record<string, string[]>) {
@@ -104,5 +105,21 @@ describe('Q3: the title when only a bench hero would wear it', () => {
     const v = fromResult(t, { ...evaluate(t, x), v: 'junk' }, { ...r, kind: 'junk' } as typeof r, x);
     expect(v.title).toBe(TEXTS.ru.fit.benchOnly);
     expect(v.lines.at(-1)).toContain('на скамейке');
+  });
+});
+
+describe('benchTouchedOf («Со скамейки» under «Проверь в игре», review 0153 Q3)', () => {
+  const w = world(['Rin', 'Ame'], {}, {});
+  const from = (c: string, p: Piece, worn: boolean): BenchFrom => ({ c: char(c).id, piece: p, worn });
+  const glove = mk('g', 'gloves', 'Attack', { CHC: 2 }, 4), helm = mk('h', 'helmet', 'Attack', { CHC: 2 }, 4), shoe = mk('s', 'shoes', 'Attack', { CHC: 2 }, 4);
+  it('worn pieces grouped by hero (first appearance), slots in the game order, set-aside ones left out; none — empty', () => {
+    const map = new Map<number, BenchFrom>([[1, from('Rin', glove, true)], [2, from('Ame', shoe, true)], [3, from('Rin', helm, true)], [4, from('Ame', mk('t', 'armor', 'Attack', { CHC: 2 }, 4), false)]]);
+    const out = benchTouchedOf(w.ctx, map);
+    expect(out.map((x) => x.c.name)).toEqual(['Rin', 'Ame']);
+    const order = SLOTS.map((s) => s.id);
+    expect(out[0].slots).toEqual(['helmet', 'gloves'].sort((a, b) => order.indexOf(a as never) - order.indexOf(b as never)));
+    expect(out[1].slots).toEqual(['shoes']);
+    expect(benchTouchedOf(w.ctx, new Map([[1, from('Rin', glove, false)]]))).toEqual([]);
+    expect(benchTouchedOf(w.ctx, new Map())).toEqual([]);
   });
 });

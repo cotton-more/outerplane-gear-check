@@ -8,6 +8,9 @@
 import type { Ctx } from '@/game/context';
 import { activePieces, type GearStore, type Piece } from '@/features/gear/model/gear';
 import { removeFrom } from '@/features/gear/pool';
+import { SLOTS } from '@/game/data';
+import type { SlotId } from '@/game/data/types';
+import type { Touched } from './check';
 import { dropBack, inputOfPiece, planBatch, type Entry, type Op, type Plan } from './plan';
 
 // a bench piece of the plan: whose it was and whether she wore it (the walk takes it off her)
@@ -100,4 +103,18 @@ export function wantsOf(ctx: Ctx, st: GearStore, id: string): { id: string; gain
     if (!best || f.dV > best.gain) best = { id: f.c.id, gain: f.dV };
   }
   return best;
+}
+
+// The bench heroes the plan takes a worn piece from, with those slots in the game's order. The walk takes these off her
+// («сними с X»), so her record must match the game — «Проверь в игре» lists them too (owner, review 0153 Q3). Set-aside
+// pieces are not listed: the game shows no set-aside per hero.
+export function benchTouchedOf(ctx: Ctx, from: ReadonlyMap<number, BenchFrom>): Touched[] {
+  const out = new Map<string, Set<SlotId>>();
+  for (const b of from.values()) {
+    if (!b.worn || !ctx.idx.CHAR[b.c]) continue;
+    const s = out.get(b.c) ?? new Set<SlotId>();
+    s.add(b.piece.slot);
+    out.set(b.c, s);
+  }
+  return [...out].map(([id, slots]) => ({ c: ctx.idx.CHAR[id], slots: SLOTS.map((x) => x.id).filter((x) => slots.has(x)) }));
 }

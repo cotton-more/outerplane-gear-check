@@ -38,8 +38,8 @@ afterEach(async () => {
 });
 
 // the levels the page computes, for the expectations
-const levelsWith = (manual: Record<string, Level> = {}) => {
-  const ctx = makeCtx(idx, { rosterOnly: true } as never, new Set(ROSTER), TEXTS.en, new Map(), {}, {});
+const levelsWith = (manual: Record<string, Level> = {}, roster: string[] = ROSTER) => {
+  const ctx = makeCtx(idx, { rosterOnly: true } as never, new Set(roster), TEXTS.en, new Map(), {}, {});
   return levelsOf(focusInput(ctx, manual, Date.now()));
 };
 
@@ -138,6 +138,47 @@ describe('the card: level row and sheet', () => {
   });
 });
 
+describe('review 0153: levels on the page', () => {
+  it('S3: a hero pushed out of the core by hand picks — «Situational», the clause, and «now: Situational» for the guides row', async () => {
+    const lv = levelsWith();
+    const picks = [...lv.of.values()].filter((h) => h.level !== 'core' && !h.fresh).slice(0, 2).map((h) => h.id);
+    const manual = Object.fromEntries(picks.map((id) => [id, 'core' as Level]));
+    const pushed = levelsWith(manual).pushed[0];
+    expect(pushed).toBeTruthy();
+    await mount({ gear: { v: 3, seq: 1, pieces: {}, pools: {}, focus: manual } }, { charId: pushed });
+    expect($('.flevel-pill')?.textContent).toBe('Situational ▾');
+    expect($('.flevel-why')?.textContent).toContain('the core is full of hand picks');
+    await click($('.flevel-pill'));
+    expect(radio('As the guides say')?.textContent).toContain('now: Situational');
+  });
+
+  it('S4: fewer than 12 fighters — no bench group, no empty heading', async () => {
+    const full = levelsWith();
+    let roster: string[] = [];
+    for (let k = 8; k >= 1; k--) {
+      roster = [...full.order.slice(0, k), ...ROSTER.filter((id) => !full.order.includes(id)).slice(0, 6)];
+      if (levelsWith({}, roster).order.length < 12) break;
+    }
+    const lv = levelsWith({}, roster);
+    expect(lv.bench).toBe(false);
+    await mount({ roster });
+    expect($('.cg-core')).not.toBeNull();
+    expect($('.cg-bench')).toBeNull();
+  });
+
+  it('N2: a search hides the advice block', async () => {
+    const lv = levelsWith();
+    const someone = [...lv.of.values()].find((h) => h.level === 'situ')!.id;
+    await mount({ gear: { v: 3, seq: 1, pieces: {}, pools: {}, focus: { [lv.core[0]]: 'bench', [someone]: 'core' } } });
+    const q = $('#char-q') as HTMLInputElement;
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    const withAdvice = $('.fadvice') !== null || adviceOf(levelsWith()).length === 0;
+    expect(withAdvice).toBe(true);
+    await act(async () => { set.call(q, name(someone).slice(0, 5)); q.dispatchEvent(new Event('input', { bubbles: true })); });
+    expect($('.fadvice')).toBeNull();
+  });
+});
+
 describe('advice', () => {
   it('the first three lines + «N more»; «Leave as is» silences a line and saves its key', async () => {
     const lv = levelsWith({});
@@ -174,6 +215,50 @@ describe('«Разобрать скамейку»', () => {
     }
     throw new Error('no ' + sel);
   };
+  const speed = () => D.sets.find((s) => s.short === 'Speed')!.id;
+  const P = (id: string, slot: string, lit: Record<string, number>) => ({ id, slot, grade: 'unique', setId: speed(), itemKey: null, main: null, yellow: lit, lit, bt: 4, at: '' });
+  const pieces = { b1: P('b1', 'helmet', { SPD: 3, CHC: 2, CHD: 2, 'ATK%': 2 }), b2: P('b2', 'gloves', { SPD: 1, RES: 1, EFF: 1, HP: 1 }) };
+  const benchHero = () => [...levelsWith().of.values()].find((h) => h.level === 'bench')!.id;
+
+  it('S1: a bench hero whose only piece is a Legendary nobody takes — no button', async () => {
+    const id = benchHero();
+    const junk = P('j1', 'shoes', { RES: 1, EFF: 1, HP: 1, DEF: 1 });
+    await mount({ gear: { v: 3, seq: 1, pieces: { j1: junk }, pools: { [id]: ['j1'] }, worn: { [id]: { shoes: 'j1' } } } });
+    expect($('.cg-bench')).not.toBeNull();
+    expect($('.cg-bench .cg-h .btn')).toBeNull();
+  });
+
+  it('S2: a changed step drops only its own tick, with a note; no signature or the same one — nothing dropped', async () => {
+    const id = benchHero();
+    // two good pieces: two equip steps
+    const two = { ...pieces, b3: P('b3', 'shoes', { SPD: 3, CHC: 2, CHD: 2, 'ATK%': 2 }) };
+    const gear0 = { v: 3, seq: 3, pieces: two, pools: { [id]: ['b1', 'b2', 'b3'] }, worn: { [id]: { helmet: 'b1', shoes: 'b3' } } };
+    const open = async () => { await click($('.cg-bench .cg-h .btn')); await wait('.bench-sheet .batch-plan'); };
+    const remount = async (benchWalk: unknown) => { await act(async () => root?.unmount()); root = null; document.body.innerHTML = ''; await mount({ gear: gear0, benchWalk }); await open(); };
+    const stored = () => JSON.parse(localStorage.getItem('ogc.benchWalk')!);
+    // no signature yet (first visit, or an old string one): saved silently, the ticks stay, no note
+    await mount({ gear: gear0, benchWalk: { skip: [], done: ['dz'], walk: false, sig: { entries: '1:x', walk: '[]' } } });
+    await open();
+    expect($('.bench-sheet .bench-changed')).toBeNull();
+    const sig = stored().sig;
+    expect(stored().done).toEqual(['dz']);
+    const keys = Object.keys(sig.walk);
+    expect(keys.length).toBeGreaterThan(1);
+    // the same signature: everything stays
+    await remount({ skip: [], done: keys, walk: false, sig });
+    expect($('.bench-sheet .bench-changed')).toBeNull();
+    expect(stored().done).toEqual(keys);
+    // one step changed (its content in the saved signature differs from the plan): only its tick goes
+    await remount({ skip: [], done: keys, walk: false, sig: { ...sig, walk: { ...sig.walk, [keys[0]]: 'other' } } });
+    expect($('.bench-sheet .bench-changed')?.textContent).toBe('The plan changed — 1 tick cleared. Check those steps in the game.');
+    expect(stored().done).toEqual(keys.slice(1));
+    expect(stored().sig).toEqual(sig);
+    // a «Не брать» key for an entry that is the same piece: nothing dropped
+    const n = Object.keys(sig.entries)[0];
+    await remount({ skip: [`${n}>nobody`], done: keys, walk: false, sig });
+    expect($('.bench-sheet .bench-changed')).toBeNull();
+  });
+
   it('the button counts the bench pieces; the plan, the walk, «Записать план» with «Undo» — the pieces back with their hero', async () => {
     const lv = levelsWith();
     const bench = [...lv.of.values()].find((h) => h.level === 'bench');
@@ -190,12 +275,19 @@ describe('«Разобрать скамейку»', () => {
     await wait('.bench-sheet .batch-plan');
     expect($$('.bench-sheet .brow').length).toBeGreaterThan(0);
     expect($('.bench-sheet .bwhose')?.textContent).toContain(name(bench!.id));
+    // «From the bench:» under the receivers' block names the bench hero (her worn helmet is taken); one tour anchor only
+    const checks = $$('.bench-sheet .bcheck');
+    expect(checks.at(-1)?.textContent).toContain('From the bench:');
+    expect(checks.at(-1)?.textContent).toContain(name(bench!.id));
+    expect($$('[data-tour="bcheck"]').length).toBeLessThanOrEqual(1);
+    expect($$('.bench-sheet [data-tour="bcheck"]').length).toBe(checks.length - 1);
     await click(button('Walk', $('.bench-sheet')!));
     await wait('.bench-sheet .bwalk');
     expect(JSON.parse(localStorage.getItem('ogc.benchWalk')!).walk).toBe(true);
     await click(button('All done', $('.bench-sheet')!));
     await click(button('Record', $('.batch-ask') ?? document.body));
     expect($('.bench-sheet')).toBeNull();
+    expect($('.gear-toast')?.textContent).toMatch(/^Bench cleared: \d+ equipped, \d+ set aside\./);
     expect(gear().pools[bench!.id] ?? []).not.toEqual(['b1', 'b2']);
     expect(localStorage.getItem('ogc.benchWalk')).toBe('null');
     await click(button('Undo', $('.gear-toast')!));

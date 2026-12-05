@@ -136,7 +136,16 @@ function scoreOf(w: World, team: readonly string[], before: ReadonlyMap<string, 
 }
 const cmpScore = (a: Score, z: Score) => lex(a.use, z.use) || a.others - z.others || lex(a.gains, z.gains);
 
-export function* teamSteps(w0: World, inp: TeamInput): Generator<void, TeamPlan | null> {
+// the team's own members are never donors, even on the bench: she is in the team by the player's choice
+function withoutTeamBench(w: World, team: readonly string[]): World {
+  if (!w.bench || !team.some((id) => w.bench!.has(id))) return w;
+  const bench = new Set([...w.bench].filter((id) => !team.includes(id)));
+  const { bench: _drop, ...rest } = w;
+  return bench.size ? { ...rest, bench } : rest;
+}
+
+export function* teamSteps(world: World, inp: TeamInput): Generator<void, TeamPlan | null> {
+  const w0 = withoutTeamBench(world, inp.team);
   if (!teamOk(w0, inp.team)) return null;
   const team = inp.team, mates = new Set(team);
   const before = new Map(team.map((id) => [id, kitIn(w0, id)]));

@@ -63,6 +63,23 @@ describe('bench heroes are donors', () => {
   });
 });
 
+describe('a team with a bench member (review 0153 N1)', () => {
+  // two equal weapons: K's (R: 7, K loses 2) and L's (R: 7, L loses 5); L is in the team R+L, so she is no donor there
+  const world = (bench?: string[]) => mk({ k1: { slot: 'weapon' }, l1: { slot: 'weapon' } }, {
+    R: { value: { k1: 7, l1: 7 } },
+    K: { worn: { weapon: 'k1' }, value: { k1: 2 } },
+    L: { worn: { weapon: 'l1' }, value: { l1: 5, k1: 1 } },
+  }, bench);
+  it('the plan is the same as in the world without her bench level', () => {
+    const inp = { team: ['R', 'L'] };
+    expect(teamPlan(world(['L']), inp)).toEqual(teamPlan(world(), inp));
+  });
+  it('other bench heroes stay donors; the team\'s own are removed from the set', () => {
+    const inp = { team: ['R', 'L'] };
+    expect(teamPlan(world(['L', 'K']), inp)).toEqual(teamPlan(world(['K']), inp));
+  });
+});
+
 describe('the app side: worldOf and «Кого переодеть?»', () => {
   const on = { ...ctx, focus: new Map([[HERO.rin, 'bench' as const], [HERO.karen, 'core' as const]]) };
   it('worldOf marks the bench heroes from Ctx.focus; levels off — no set', () => {
