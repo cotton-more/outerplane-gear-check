@@ -183,6 +183,7 @@ html.xs .subrow .roll-b button.after { min-width: 26px; }
 .subopt { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 4px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface-2); font: 700 12.5px/1.1 var(--font-mono); }
 .subopt img, .subopt .noimg, .subopt .ico { width: 16px; height: 16px; flex: none; }
 .subopt.flat { font-weight: 500; color: var(--ink-2); }
+.subopt.rare { border-style: dashed; }
 .subopt:disabled { opacity: .3; cursor: not-allowed; }
 /* a batch of one kind (features/batch): other slots and the fixed set look off; a tap says why */
 .slot.off, .grade.off { opacity: .3; cursor: not-allowed; }

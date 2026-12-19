@@ -41,7 +41,7 @@ export function ReforgeSheet({ ctx, view, roster, hero, p, onEdit, onClose, onGi
   if (fourth) {
     return (
       <Sheet title={t.ui.fourthSheet} onClose={() => setFourth(false)}>
-        <SubPicker ctx={ctx} subs={p.lit} blocked={itemMains(ctx.idx, pieceInput(p)).blocked} editing={null}
+        <SubPicker ctx={ctx} subs={p.lit} blocked={itemMains(ctx.idx, pieceInput(p)).blocked} soft editing={null}
           onPick={(k) => { onEdit({ add: k }); setFourth(false); }} />
       </Sheet>
     );

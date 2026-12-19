@@ -73,7 +73,9 @@ There is no footer under the page.
      DMG UP% over DMG RED%, EFF% over RES%; SPD and attack on the left, defense on the right. The grid has all 13
      substats in the game: EFF% and RES% carry a % on the piece too, while flat EFF, flat RES, PEN% and CDMG RED% only
      come as mains;
-     a cell marked main never rolls as a substat on this piece (HP% on helmets and boots).
+     a cell marked main usually never rolls as a substat on this piece (HP% on helmets and boots), but it happens
+     (an Epic sword with ATK% main and ATK% substat): add it through "+ 4th substat" or a substat's replace window,
+     where such stats are dashed.
 4. **Read the verdict** on the card; "details" — the full breakdown, "Upgrading", who it suits and the item code.
 5. **"Next"** — on to the next piece: slot, grade, set and main stay, substats are cleared. Tapped it by mistake —
    "Undo".

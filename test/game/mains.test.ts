@@ -12,7 +12,7 @@ import type { Char, Dataset, FlatBase, Grade, SlotId } from '@/game/data/types';
 import { makeCtx } from '@/game/context';
 import { evaluate } from '@/features/eval/verdict/evaluate';
 import type { MainOption } from '@/features/eval/form/lists';
-import { itemMains, takenByMain } from '@/game/item/mains';
+import { itemMains, subAllowed, takenByMain } from '@/game/item/mains';
 import { flatFactor, rows, tierPlaces, uselessFor } from '@/game/build/score';
 import type { ItemInput } from '@/game/item/item';
 import { fromPersisted, reducer, type AppState } from '@/app/appState';
@@ -168,19 +168,25 @@ describe('ввод: main и сабстаты', () => {
   const base = fromPersisted(null, idx);
   const on = (patch: Partial<AppState>): AppState => ({ ...base, ...patch });
 
-  it('main EFF у аксессуара сабстат EFF не убирает, main SPD убирает SPD', () => {
+  it('выбор main сабстаты не стирает: Epic меч с main ATK% и сабстатом ATK% бывает (владелец, 2026-12-19)', () => {
     const s = on({ slot: 'accessory', grade: 'rare', subs: { EFF: 2, SPD: 1 } });
-    expect(reducer(s, { type: 'main', main: 'EFF', blocks: null }).subs).toEqual({ EFF: 2, SPD: 1 });
-    expect(reducer(s, { type: 'main', main: 'SPD', blocks: 'SPD' }).subs).toEqual({ EFF: 2 });
+    expect(reducer(s, { type: 'main', main: 'EFF' }).subs).toEqual({ EFF: 2, SPD: 1 });
+    expect(reducer(s, { type: 'main', main: 'SPD' }).subs).toEqual({ EFF: 2, SPD: 1 });
   });
 
-  it('из сохранённого или из кода: EFF при main EFF остаётся, HP% на шлеме и flat ATK на оружии отбрасываются', () => {
+  it('из сохранённого или из кода: сабстат из строки main остаётся, незнакомый стат отбрасывается', () => {
     const acc = restoreItem(on({ slot: 'accessory', grade: 'rare' }), { main: 'EFF', subs: { EFF: 2, CHC: 1 } }, idx);
     expect([acc.main, acc.subs]).toEqual(['EFF', { EFF: 2, CHC: 1 }]);
-    const helmet = restoreItem(on({ slot: 'helmet', grade: 'rare' }), { setId: speed.id, subs: { 'HP%': 2, HP: 1 } }, idx);
-    expect(helmet.subs).toEqual({ HP: 1 });
-    const weapon = restoreItem(on({ slot: 'weapon', grade: 'rare' }), { main: 'DEF%', subs: { ATK: 2, 'ATK%': 1 } }, idx);
-    expect(weapon.subs).toEqual({ 'ATK%': 1 });
+    const sword = restoreItem(on({ slot: 'weapon', grade: 'rare' }), { main: 'ATK%', subs: { CHC: 2, 'DMG UP%': 2, 'ATK%': 2, SPD: 2, 'NOPE%': 1 } }, idx);
+    expect(sword.subs).toEqual({ CHC: 2, 'DMG UP%': 2, 'ATK%': 2, SPD: 2 });
+  });
+
+  it('введённый сабстат из строки main не блокируется: сетка, пикеры и очки видят вещь как есть', () => {
+    const w = item('weapon', 'ATK%');
+    expect(itemMains(idx, w).blocked.has('ATK%')).toBe(true);
+    expect(itemMains(idx, { ...w, subs: { 'ATK%': 2 } }).blocked.has('ATK%')).toBe(false);
+    expect(subAllowed(idx, { ...w, subs: { 'ATK%': 2 } }, 'ATK%')).toBe(true);
+    expect(subAllowed(idx, w, 'ATK%')).toBe(false);
   });
 });
 

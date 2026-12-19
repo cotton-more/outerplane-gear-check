@@ -461,10 +461,11 @@ describe('правка в шторке (updateIn)', () => {
     expect(updateIn(idx, epic, CAREN, 'p1', { add: 'CHC' }, AT).st).toBe(epic);
   });
 
-  it('4-й сабстат — только допустимый на предмете, как на форме: PEN% и HP% у шлема (main HP%) — нет', () => {
+  it('4-й сабстат — любой стат из данных: PEN% и CDMG RED% не бывают сабстатом вовсе, HP% при main HP% — бывает (2026-12-19)', () => {
     const epic = v2([rec('p1', helmet({ 'DEF%': 3, CHC: 2, CHD: 2 }, 'rare'))], { [CAREN]: ['p1'] });
-    for (const k of ['PEN%', 'CDMG RED%', 'HP%', 'нет-такого', '']) expect(updateIn(idx, epic, CAREN, 'p1', { add: k }, AT).st).toBe(epic);
+    for (const k of ['PEN%', 'CDMG RED%', 'нет-такого', '']) expect(updateIn(idx, epic, CAREN, 'p1', { add: k }, AT).st).toBe(epic);
     expect(updateIn(idx, epic, CAREN, 'p1', { add: 'HP' }, AT).st.pieces.p1.lit.HP).toBe(1);
+    expect(updateIn(idx, epic, CAREN, 'p1', { add: 'HP%' }, AT).st.pieces.p1.lit['HP%']).toBe(1);
   });
 
   it('после правки хранилище читается целиком: restoreGear — та же запись, readsWhole', () => {

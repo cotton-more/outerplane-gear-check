@@ -78,10 +78,10 @@ describe('reducer: сабстаты', () => {
     expect(reducer(s, { type: 'roll', key: 'CHC', n: 3 })).toBe(s);
   });
 
-  it('выбранный main stat снимает такой же сабстат', () => {
+  it('выбранный main stat не стирает такой же сабстат (Epic меч с ATK% в main и в сабстатах бывает, 2026-12-19)', () => {
     const s = reducer(fresh({ slot: 'weapon', grade: 'rare', subs: subsOf('ATK%', 'SPD') }), { type: 'main', main: 'ATK%' });
     expect(s.main).toBe('ATK%');
-    expect(Object.keys(s.subs)).toEqual(['SPD']);
+    expect(Object.keys(s.subs)).toEqual(['ATK%', 'SPD']);
   });
 });
 
@@ -460,9 +460,9 @@ describe('недовведённый предмет переживает пер�
     expect([armor.setId, armor.itemKey, armor.main, armor.unlisted, armor.subs]).toEqual([null, null, null, false, { SPD: 2, CHD: 1, 'HP%': 1, 'DEF%': 1 }]);
   });
 
-  it('main stat не остаётся среди сабстатов', () => {
+  it('main stat среди сабстатов остаётся', () => {
     const epic = restoreItem(fresh({ slot: 'weapon', grade: 'rare' }), { main: 'ATK%', subs: { 'ATK%': 1, SPD: 1 } }, idx);
-    expect([epic.main, epic.subs]).toEqual(['ATK%', { SPD: 1 }]);
+    expect([epic.main, epic.subs]).toEqual(['ATK%', { 'ATK%': 1, SPD: 1 }]);
   });
 
   it('«Следующий» очищает сохранённый предмет, кроме сета брони и main', () => {

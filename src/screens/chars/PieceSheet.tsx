@@ -57,7 +57,7 @@ export function PieceSheet({ c, p, ctx, gear, view, roster, why, worn, onClose, 
   if (fourth) {
     return (
       <Sheet title={t.ui.fourthSheet} onClose={() => setFourth(false)}>
-        <SubPicker ctx={ctx} subs={p.lit} blocked={blocked} editing={null}
+        <SubPicker ctx={ctx} subs={p.lit} blocked={blocked} soft editing={null}
           onPick={(k) => { onEdit({ add: k }); setFourth(false); }} />
       </Sheet>
     );

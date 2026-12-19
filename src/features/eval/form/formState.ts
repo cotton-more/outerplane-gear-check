@@ -3,7 +3,6 @@
 import { GRADES, isArmor, type Index } from '@/game/data';
 import type { GearKind, Grade, SlotId } from '@/game/data/types';
 import { epicMains, legendMains } from '@/game/build/builds';
-import { itemMains } from '@/game/item/mains';
 import type { Settings } from '@/game/context';
 import { MAX_SUBS, levelCap, levelSum, withinCap, type Subs, MAX_LIT } from '@/game/item/subs';
 import { isBt, type Bt, type ItemInput } from '@/game/item/item';
@@ -30,7 +29,7 @@ export type FormAction =
   | { type: 'set'; setId: string | null }
   | { type: 'item'; itemKey: string | null; mains?: string[] } // mains — какие main бывают у этого предмета
   | { type: 'unlisted' }
-  | { type: 'main'; main: string; blocks?: string | null } // blocks — какой сабстат этот main запрещает (game/item/mains blocksOf)
+  | { type: 'main'; main: string }
   | { type: 'sub'; key: string; n?: number } // n — уровень нового сабстата (окно уровня после сетки); нет — 1
   | { type: 'replaceSub'; from: string; to: string }
   | { type: 'roll'; key: string; n: number }
@@ -79,11 +78,8 @@ export function formReducer<S extends FormState>(s: S, a: FormAction): S {
       return { ...s, itemKey: null, unlisted: true, bt: s.unlisted ? s.bt : 0, expand: {} };
     case 'main': {
       const main = s.main === a.main ? null : a.main;
-      const subs = { ...s.subs };
-      // сабстатом не бывает строка main того же стата и вида; flat EFF в main сабстат EFF% не убирает
-      const drop = a.blocks === undefined ? main : a.blocks;
-      if (main && drop) delete subs[drop];
-      return { ...s, main, subs, expand: {} };
+      // a sub of the main's own stat stays: it usually doesn't roll, but it exists (owner 2026-12-19, game/item/mains)
+      return { ...s, main, expand: {} };
     }
     case 'sub': {
       // новый стат встаёт с уровнем n (по умолчанию 1), если сумма не уйдёт выше предела; отмеченный — снимается
@@ -165,12 +161,11 @@ export function restoreItem<S extends FormState>(s: S, saved: unknown, idx: Inde
   const item = itemKey ? idx.ITEM[kind][itemKey] : null;
   const mains = armor ? [] : item ? [...item.mains, ...item.extraMains] : unlisted ? legendMains(idx, kind) : legend ? [] : epicMains(idx, kind);
   const main = typeof r.main === 'string' && mains.includes(r.main) ? r.main : null;
-  const { blocked } = itemMains(idx, { slot: s.slot, grade: s.grade, setId, itemKey, main }); // сабстатов, которых из-за main не бывает, не берём
   const subs: Subs = {};
   if (r.subs && typeof r.subs === 'object') {
     for (const [k, v] of Object.entries(r.subs as Record<string, unknown>)) {
       if (Object.keys(subs).length >= MAX_SUBS) break;
-      if (idx.SUB[k] && !blocked.has(k) && Number.isInteger(v) && (v as number) >= 1 && (v as number) <= MAX_LIT) subs[k] = v as number;
+      if (idx.SUB[k] && Number.isInteger(v) && (v as number) >= 1 && (v as number) <= MAX_LIT) subs[k] = v as number;
     }
   }
   // Сумма выше предела — запись битая: сабстаты отбрасываем целиком, а не обрезаем (обрезанная — уже другая вещь, и её

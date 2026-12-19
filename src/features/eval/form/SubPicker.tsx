@@ -14,8 +14,8 @@ import { StatIcon } from '@/game/icons/Img';
 const LAYOUT: (string | null)[] = ['SPD', null, 'CHC', 'CHD', 'ATK%', 'ATK', 'DMG UP%', 'DMG RED%', 'HP%', 'HP', 'DEF%', 'DEF', 'EFF', 'RES'];
 // noMove — замена стата на записанной вещи (Transistone): в игре он не даёт стат, который уже есть на вещи, —
 // такие статы недоступны, переезда строк нет.
-export function SubPicker({ ctx, subs, blocked, editing, noMove, onPick, onRemove }: {
-  ctx: Ctx; subs: Subs; blocked: Set<string>; editing: string | null; noMove?: boolean; onPick: (key: string) => void; onRemove?: () => void;
+export function SubPicker({ ctx, subs, blocked, soft, editing, noMove, onPick, onRemove }: {
+  ctx: Ctx; subs: Subs; blocked: Set<string>; soft?: boolean; editing: string | null; noMove?: boolean; onPick: (key: string) => void; onRemove?: () => void;
 }) {
   const { D, SUB, SUB_LIST } = ctx.idx;
   const t = useT();
@@ -30,11 +30,11 @@ export function SubPicker({ ctx, subs, blocked, editing, noMove, onPick, onRemov
         {[...LAYOUT.filter((k) => k === null || SUB[k]), ...SUB_LIST.filter((k) => !LAYOUT.includes(k))].map((k, i) => {
           if (k === null) return <span key={`gap${i}`} aria-hidden="true" />;
           const row = rowOf(k);
-          const taken = (blocked.has(k) && k !== editing) || (row > 0 && (editing === null || !!noMove));
+          const taken = (!soft && blocked.has(k) && k !== editing) || (row > 0 && (editing === null || !!noMove));
           const move = row > 0 && editing !== null && !noMove;
           return (
-            <button key={k} type="button" className={`subopt${FLAT.has(k) ? ' flat' : ''}`} aria-pressed={k === editing} disabled={taken}
-              title={move ? t.ui.subMoveTitle(subLabel(k), row) : title(k)} onClick={() => onPick(k)} {...tourItem(k)}>
+            <button key={k} type="button" className={`subopt${FLAT.has(k) ? ' flat' : ''}${soft && blocked.has(k) ? ' rare' : ''}`} aria-pressed={k === editing} disabled={taken}
+              title={move ? t.ui.subMoveTitle(subLabel(k), row) : soft && blocked.has(k) ? t.ui.subRareTitle(title(k)) : title(k)} onClick={() => onPick(k)} {...tourItem(k)}>
               <StatIcon stat={k} /><span>{subLabel(k)}</span>{move && <small className="row-n">{row}</small>}
             </button>
           );
@@ -42,6 +42,7 @@ export function SubPicker({ ctx, subs, blocked, editing, noMove, onPick, onRemov
       </div>
       {editing && onRemove && <button type="button" className="btn subremove" onClick={onRemove}>{t.ui.subRemove(subLabel(editing))}</button>}
       {moves && <p className="note-line" {...tour('submove')}>{t.ui.subMoveNote}</p>}
+      {soft && [...blocked].some((k) => !(k in subs)) && <p className="note-line">{t.ui.subRareNote}</p>}
       <p className="note-line">{t.ui.subNote}</p>
     </>
   );

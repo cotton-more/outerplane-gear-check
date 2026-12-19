@@ -9,7 +9,7 @@ import type { GearKind } from '@/game/data/types';
 import { useT } from '@/i18n';
 import type { Ctx } from '@/game/context';
 import { MAX_SUBS, withinCap } from '@/game/item/subs';
-import { blocksOf, itemMains as mainLines } from '@/game/item/mains';
+import { itemMains as mainLines } from '@/game/item/mains';
 import { tour, tourItem } from '@/tour/anchors';
 import { Frame, GradeFrame, SetIcon } from '@/game/icons/Img';
 import { Sheet, type Point } from '@/shared/ui/Sheet';
@@ -57,8 +57,8 @@ export function ItemForm({ s, dispatch, ctx, zone, hint = null, lock = null, ask
   };
   const armor = isArmor(s.slot);
   // строки main: у брони фиксированы сетом, у оружия — flat ATK и выбранный; сабстатов, которые они запрещают, в сетке нет
-  const im = useMemo(() => mainLines(ctx.idx, { slot: s.slot, grade: s.grade, setId: s.setId, itemKey: s.itemKey, main: s.main }),
-    [ctx.idx, s.slot, s.grade, s.setId, s.itemKey, s.main]);
+  const im = useMemo(() => mainLines(ctx.idx, { slot: s.slot, grade: s.grade, setId: s.setId, itemKey: s.itemKey, main: s.main, subs: s.subs }),
+    [ctx.idx, s.slot, s.grade, s.setId, s.itemKey, s.main, s.subs]);
   const useful = useMemo(() => (armor && s.setId ? setSubDemand(ctx, s.setId, im) : null), [ctx, armor, s.setId, im]);
   const full = Object.keys(s.subs).length >= MAX_SUBS;
   const kind = s.slot as GearKind;
@@ -75,7 +75,7 @@ export function ItemForm({ s, dispatch, ctx, zone, hint = null, lock = null, ask
   const [mainOpen, setMainOpen] = useState(false);
   useEffect(() => setMainOpen(false), [s.slot, s.grade, s.itemKey]);
   const mainMode = !armor && !weapon && (!s.main || mainOpen) && opts.length > 0 ? opts : null;
-  const pickMain = (main: string) => dispatch({ type: 'main', main, blocks: blocksOf(ctx.idx, main) });
+  const pickMain = (main: string) => dispatch({ type: 'main', main });
   // in the reopened grid the chosen main just closes it (a tap doesn't clear it there); another one replaces it
   const gridMain = (main: string) => {
     if (mainOpen) { setMainOpen(false); if (main === s.main) return; }
@@ -147,7 +147,7 @@ export function ItemForm({ s, dispatch, ctx, zone, hint = null, lock = null, ask
       )}
       {open === 'fourth' && (
         <Sheet title={t.ui.fourthSheet} onClose={close}>
-          <SubPicker ctx={ctx} subs={s.subs} blocked={im.blocked} editing={null}
+          <SubPicker ctx={ctx} subs={s.subs} blocked={im.blocked} soft editing={null}
             onPick={(key) => { addFourth(key); close(); }} />
         </Sheet>
       )}
@@ -157,7 +157,7 @@ export function ItemForm({ s, dispatch, ctx, zone, hint = null, lock = null, ask
       )}
       {open !== null && typeof open === 'object' && 'sub' in open && (
         <Sheet title={t.ui.replaceSub(subLabel(open.sub))} onClose={close}>
-          <SubPicker ctx={ctx} subs={s.subs} blocked={im.blocked} editing={open.sub}
+          <SubPicker ctx={ctx} subs={s.subs} blocked={im.blocked} soft editing={open.sub}
             onPick={(key) => { if (key !== open.sub) dispatch({ type: 'replaceSub', from: open.sub, to: key }); close(); }}
             onRemove={() => { dispatch({ type: 'sub', key: open.sub }); close(); }} />
         </Sheet>

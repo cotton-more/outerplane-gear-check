@@ -237,7 +237,7 @@ describe('«SPD вытягивает» — только у вещи, что пр
   });
 
   it('прошла по SPD с 2 сегментами — строка есть (golden #5)', () => {
-    const r = evalIn('shoes', '21', true, { 'HP%': 2, SPD: 2, CHD: 3 });
+    const r = evalIn('shoes', '21', true, { HP: 2, SPD: 2, CHD: 3 });
     expect(r.v).toBe('keep');
     expect(r.lines).toContain(ru.armor.spdCarries('2', 2));
   });

@@ -7,6 +7,7 @@
 import { FLAT, isArmor, type Index } from '@/game/data';
 import type { GearKind } from '@/game/data/types';
 import type { ItemInput } from './item';
+import type { Subs } from './subs';
 
 export interface ItemMains {
   lines: string[];              // все строки main на предмете: фиксированные и выбранная
@@ -36,17 +37,20 @@ export function fixedLines(idx: Index, s: Pick<ItemInput, 'slot' | 'grade' | 'se
   return item?.fixed ?? D.fixedMains?.[s.slot]?.[s.grade] ?? [];
 }
 
-export function itemMains(idx: Index, s: Pick<ItemInput, 'slot' | 'grade' | 'setId' | 'itemKey' | 'main'>): ItemMains {
+// A sub that is on the piece is a fact, not a guess (owner 2026-12-19: an Epic sword with ATK% main and ATK% sub, no
+// Reforge, ATK% third of four): the block is a hint for what usually doesn't roll, so with `subs` given it never hides
+// a stat that is already there — scoring, the grid and the codes read the piece as it is
+export function itemMains(idx: Index, s: Pick<ItemInput, 'slot' | 'grade' | 'setId' | 'itemKey' | 'main'> & { subs?: Subs }): ItemMains {
   const fixed = fixedLines(idx, s);
   const lines = s.main ? [s.main, ...fixed.filter((l) => l !== s.main)] : [...fixed]; // выбранный — первым: «main ATK%/ATK»
   const blocked = new Set<string>();
-  for (const l of lines) { const b = blocksOf(idx, l); if (b) blocked.add(b); }
+  for (const l of lines) { const b = blocksOf(idx, l); if (b && !(s.subs && Object.hasOwn(s.subs, b))) blocked.add(b); }
   return { lines, blocked, subKeys: new Set(Object.keys(idx.SUB)) };
 }
 
 // стат может быть сабстатом этого предмета (те же правила, что у формы, appState restoreItem и сетка): есть среди
 // сабстатов данных (PEN%, CDMG RED%, flat EFF и RES — нет) и не запрещён строкой main
-export const subAllowed = (idx: Index, s: Pick<ItemInput, 'slot' | 'grade' | 'setId' | 'itemKey' | 'main'>, k: string): boolean =>
+export const subAllowed = (idx: Index, s: Pick<ItemInput, 'slot' | 'grade' | 'setId' | 'itemKey' | 'main'> & { subs?: Subs }, k: string): boolean =>
   !!idx.SUB[k] && !itemMains(idx, s).blocked.has(k);
 
 const axisOf = (k: string) => k.trim().replace(/%$/, '');

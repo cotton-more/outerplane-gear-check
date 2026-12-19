@@ -260,7 +260,7 @@ export function updateIn(idx: Index, st: GearStore, charId: string, id: string, 
   if (levels.some(([k, n]) => !Object.hasOwn(p.lit, k) || !Number.isInteger(n) || n < 1 || n > MAX_LIT)) return same;
   const lit: Subs = { ...p.lit, ...patch.lit };
   if (patch.add !== undefined) {
-    if (p.grade !== 'rare' || Object.keys(lit).length !== MAX_SUBS - 1 || Object.hasOwn(lit, patch.add) || !subAllowed(idx, pieceInput(p), patch.add)) return same;
+    if (p.grade !== 'rare' || Object.keys(lit).length !== MAX_SUBS - 1 || Object.hasOwn(lit, patch.add) || !idx.SUB[patch.add]) return same;
     lit[patch.add] = 1;
   }
   if (!withinCap(p.grade, p.lit, lit)) return same;

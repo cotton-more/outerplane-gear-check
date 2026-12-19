@@ -5,5 +5,5 @@ import { defineTips } from '@/tour/types';
 
 export default defineTips(
   { id: 'accMain', rev: 3, since: '2026-11-22', at: 'grid', when: (c) => c.s.tab === 'eval' && c.s.slot === 'accessory' && !c.s.main },
-  { id: 'mainCell', rev: 1, since: '2026-09-27', at: 'maincell', when: (c) => c.s.tab === 'eval' },
+  { id: 'mainCell', rev: 2, since: '2026-12-19', at: 'maincell', when: (c) => c.s.tab === 'eval' },
 );

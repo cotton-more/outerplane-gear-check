@@ -52,7 +52,9 @@ V). English keeps "pts" also for 1.
    shares one place and the next tier starts after all of them; an empty tier (a gap, `SPD>>CHC`) takes one place. A
    stat the item's main has closed completely (`mains:takenByMain` — the main sits on the stat's axis and every form of
    that axis is blocked, not a substat, or worthless for the hero) takes no place: the places after it move up. Tokens that are not
-   substats (`PEN%`, `CDMG RED%`) are skipped, but their tier still takes its places.
+   substats (`PEN%`, `CDMG RED%`) are skipped, but their tier still takes its places. A substat of the main's own stat that
+   is entered on the piece is never blocked (`itemMains(…, subs)`; an Epic sword with ATK% main and ATK% sub exists —
+   owner 2026-12-19): the block only dims such stats in the pickers, scoring counts what is on the piece.
 2. **Every place counts** (`subWeights(…, allPlaces = true)`): no cut-off after the 4th place (the old rules used
    `CFG.tierCredit = [1,1,1,½]`; points do not). Weight by place (0 = first): `CFG.tierWeights = [1, .8, .65, .5, .4, .32,
    .26, .2]`, the last repeated. A perfect line (6 segments at the first place) is 6 points, hence the "good piece" bar
