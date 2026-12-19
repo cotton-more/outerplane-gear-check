@@ -4,7 +4,8 @@ import { useT } from '@/i18n';
 import type { Verdict as VerdictData } from '@/features/eval/verdict/verdict';
 import type { Tab } from '@/shared/tab';
 import { tour } from '@/tour/anchors';
-import { barTitle } from './VerdictCard';
+import { barTitle, heroWrap } from './VerdictCard';
+import { Rich } from '@/shared/ui/Rich';
 import { BatchSure } from '@/features/batch/ui/BatchSure';
 
 // Узкий экран (телефон, разделённый экран с игрой): шапки нет, внизу одна плашка на обе вкладки.
@@ -53,7 +54,7 @@ export function VBar({ ingameN = 0, r, news, show, stampless, hint, quiet, tab, 
           ? !quiet && <span className="vt vt-hint">{hint ?? r.title}</span>
           : evalTab && stampless
             ? <span className="vt vt-more">{t.ui.details}</span>
-            : <><span className="stamp">{t.ui.verdictLabel[r.v]}</span><span className="vt">{barTitle(r)}</span></>}
+            : <><span className="stamp">{t.ui.verdictLabel[r.v]}</span><span className="vt"><Rich text={barTitle(r)} wrap={heroWrap(r)} /></span></>}
         {evalTab && <span className="vb-more" aria-hidden="true">▴</span>}
       </button>}
       {evalTab && marks}

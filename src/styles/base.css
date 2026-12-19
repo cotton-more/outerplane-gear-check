@@ -273,7 +273,7 @@ html.narrow .welcome { font-size: 13.5px; padding: 10px 12px 12px; }
 /* inline, not flex: the name sits on the phrase's own baseline (a flex box aligned by its bottom put it a pixel or two
    lower — owner 2026-10-10); the icon is centred on the lowercase letters, its margins keep the line from growing */
 .htag { white-space: nowrap; }
-.htag .ico, .htag img, .htag .ce { width: 16px; height: 16px; margin: -3px 3px -2px 0; vertical-align: -3px; }
+.htag .ico, .htag img, .htag .ce { width: 16px; height: 16px; margin: -3px 0 -2px 4px; vertical-align: -3px; }
 /* the class in its element's colour (Img.tsx ClassIcon el): a diamond of the element's colour under the game's icon,
    the icon in «screen» blend — its black diamond takes the colour, the white symbol and outline stay white; the
    outline parts it from the light and the dark surface alike. Mid tones close to the game's element icons, the same

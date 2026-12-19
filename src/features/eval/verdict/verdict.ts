@@ -1,5 +1,6 @@
 // Результат оценки предмета — что показывает панель вердикта.
 import type { Row } from '@/game/build/score';
+import type { Char } from '@/game/data/types';
 
 // same — the piece looks like one already set aside or promised (owner 2026-11-22): no verdict until «Это другой»
 export type VerdictKind = 'idle' | 'keep' | 'temp' | 'maybe' | 'fodder' | 'junk' | 'same';
@@ -18,6 +19,7 @@ export interface Verdict {
   v: VerdictKind;
   title: string;
   lines: string[];         // текст; **так** — жирным
+  heroes?: Char[];         // heroes the title and lines name: shown as a tag with the class icon (HeroTag)
   sections: Section[];
   foot: string;
   plan: string[];          // «Прокачка»: Enhance, Breakthrough, Transistone — что вкладывать в эту вещь

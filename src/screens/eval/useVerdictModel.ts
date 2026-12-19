@@ -21,6 +21,7 @@ import { charVs, type CharVs } from '@/features/gear/model/poolVs';
 import { fillerWaits, verdictOf, type Result, type Same } from '@/features/gear/verdict';
 import { heroList } from '@/features/gear/model/heroList';
 import { namedGain } from '@/features/gear/model/vs';
+import type { Char } from '@/game/data/types';
 import { sureJunk } from '@/features/batch/sure';
 import { resultHead } from '@/features/gear/ui/outcomeText';
 import { pieceLabel } from '@/features/gear/ui/pieceText';
@@ -55,11 +56,18 @@ export function fromResult(ctx: Ctx, raw: Verdict, r: Result, input: ItemInput):
   // похоже, это отложенная раньше вещь: no verdict at all — the stamp «Уже есть», «Ничего не делай, если это он» and what it
   // looks like; the real verdict comes back with «Это другой» (owner 2026-11-22; was: the first line of the reasons, 2026-10-06,
   // easy to miss under a stamp saying the opposite)
-  if (r.same) return { v: 'same', title: t.fit.sameTitle(input.slot), lines: [sameText(t, idx, r.same)], sections: [], foot: '', plan: [] };
+  const heroes = namedHeroes(r);
+  if (r.same) return { v: 'same', title: t.fit.sameTitle(input.slot), lines: [sameText(t, idx, r.same)], sections: [], foot: '', plan: [], heroes };
   // focus levels (HISTORY.md 0150 Q9): a bench hero would wear it — the line names her; the head's button gives it to her
   if (r.bench) out = { ...out, lines: [...out.lines, benchLine(t, r.bench, input)] };
-  return { ...out, plan: upgradePlan(ctx, input, out) };
+  return { ...out, plan: upgradePlan(ctx, input, out), heroes };
 }
+
+// every hero the verdict's title and lines may name (the ones with the piece's outcome, not the whole roster)
+const namedHeroes = (r: Result): Char[] => [
+  ...r.named.flatMap((h) => [h.c, ...h.reserveBt.flatMap((f) => (f.of ? [f.of] : []))]), ...r.now.map((n) => n.c), ...r.reserve, ...r.maybe,
+  ...r.heroes.filter((h) => h.bar).map((h) => h.c), ...(r.bench ? [r.bench.c] : []), ...(r.same ? [r.same.c] : []),
+];
 
 // «Подошло бы X (+N очк.), но X на скамейке.» — not in hero mode: its head names the hero (review 0152 N7)
 const benchLine = (t: Texts, b: NonNullable<Result['bench']>, input: ItemInput) => t.fit.bench(input.slot, b.c.name, namedGain(b.dV) ? t.fit.pts(b.dV) : '');

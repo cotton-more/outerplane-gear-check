@@ -28,6 +28,8 @@ import { EquipButton } from '@/features/gear/ui/EquipButton';
 import { ShareCode } from '@/features/eval/code/ItemCode';
 import { HeroFace } from '@/game/hero/HeroFace';
 import { HeroName } from '@/game/hero/HeroName';
+import { ClassIcon } from '@/game/icons/Img';
+import { heroWrap } from './VerdictCard';
 import type { Holders as HoldersData } from '@/features/gear/find';
 import { Holders } from '@/features/gear/ui/Holders';
 
@@ -78,8 +80,8 @@ export function VerdictBody({ r, s, dispatch, onOpenChar, ctx, viewOf, list = []
             </span>
           )}
         </div>
-        <p className="v-summary">{r.title}</p>
-        {r.lines.length > 0 && <ul className="v-reasons">{r.lines.map((l, i) => <li key={i}><Rich text={l} /></li>)}</ul>}
+        <p className="v-summary"><Rich text={r.title} wrap={heroWrap(r)} /></p>
+        {r.lines.length > 0 && <ul className="v-reasons">{r.lines.map((l, i) => <li key={i}><Rich text={l} wrap={heroWrap(r)} /></li>)}</ul>}
         {r.v !== 'idle' && onTwin && <button type="button" className="btn v-twin" onClick={onTwin}>{t.fit.twin(s.slot)}</button>}
         {pick && pickAct && (pick.action === 'stash'
           ? <button type="button" className="btn v-equip good" onClick={() => pickAct(pick.vs.c)} {...tour('gequip')}><Icon name="archive" />{t.fit.stash(pick.vs.c.name)}</button>
@@ -167,7 +169,7 @@ function MatchRow({ m, sec, r, nSubs, onOpenChar }: { m: Row; sec: Section; r: V
     <li className={`match${sec.dim ? ' dim' : ''}`}>
       <HeroFace c={c} />
       <div className="nm">
-        <button type="button" title={t.ui.openBuilds} onClick={() => onOpenChar(c.id)}><HeroName c={c} /></button>
+        <button type="button" title={t.ui.openBuilds} onClick={() => onOpenChar(c.id)}><HeroName c={c} /><ClassIcon cls={c.class} el={c.element} /></button>
         <span className="bn">{m.b.name}{m.alt.length ? t.ui.alsoBuilds(m.alt.join(', ')) : ''}</span>
       </div>
       {score}

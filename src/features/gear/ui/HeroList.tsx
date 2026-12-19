@@ -16,6 +16,7 @@ import { namedGain } from '@/features/gear/model/vs';
 import { partText } from '@/game/set/setName';
 import { HeroFace } from '@/game/hero/HeroFace';
 import { HeroName } from '@/game/hero/HeroName';
+import { ClassIcon } from '@/game/icons/Img';
 import { SubToken } from '@/game/item/SubToken';
 import { Icon } from '@/game/icons/Img';
 import { tour } from '@/tour/anchors';
@@ -70,7 +71,7 @@ function HeroRowView({ row, item, detail, compact = false, legend = false, onTog
         <div className="hl-l1">
           <button type="button" className="hl-tog" aria-expanded={detail} onClick={onToggle}>
             <HeroFace c={c} />
-            <span className="hl-nm"><b><HeroName c={c} /></b>{row.star && <span className="hl-star" role="img" aria-label={t.fit.pickStar}>★</span>}</span>
+            <span className="hl-nm"><b><HeroName c={c} /></b><ClassIcon cls={c.class} el={c.element} />{row.star && <span className="hl-star" role="img" aria-label={t.fit.pickStar}>★</span>}</span>
             {pill}
             <span className="hl-note"><Painted text={notes.join(' · ')} what={detail ? '' : wasName} grade={row.was?.piece.grade ?? 'rare'} /></span>
           </button>
@@ -81,6 +82,7 @@ function HeroRowView({ row, item, detail, compact = false, legend = false, onTog
           <HeroFace c={c} />
           <span className="hl-nm">
             <button type="button" onClick={() => onOpenChar(c.id)}><b><HeroName c={c} /></b></button>
+            <ClassIcon cls={c.class} el={c.element} />
             {row.star && <span className="hl-star" role="img" aria-label={t.fit.pickStar}>★</span>}
           </span>
           {pill}
@@ -183,7 +185,7 @@ export function HeroSingle({ x, item, slot, t4 = false, nextNote = null, onEquip
       <div className={`vs-row vs-${x.h.kind}`}>
         <div className="vs-h">
           <HeroFace c={x.c} />
-          <div className="nm"><button type="button" onClick={() => onOpenChar(x.c.id)}><b><HeroName c={x.c} /></b></button></div>
+          <div className="nm"><button type="button" onClick={() => onOpenChar(x.c.id)}><b><HeroName c={x.c} /></b></button><ClassIcon cls={x.c.class} el={x.c.element} /></div>
           <VsChip x={x} />
         </div>
         <OutcomeLines x={x} item={item} />
@@ -211,7 +213,7 @@ export function NextHeroes({ rows, onOpen }: { rows: HeroRow[]; onOpen: () => vo
     <button type="button" className="vc-heroes" onClick={onOpen} {...tour('vs')} aria-label={[...shown.map((r) => `${r.vs.c.name} ${label(r)}`.trim()), rest > 0 ? t.fit.more(rest) : ''].filter(Boolean).join(', ')}>
       {shown.map((r) => (
         <span key={r.vs.c.id} className="vh-chip">
-          <HeroFace c={r.vs.c} /><b><HeroName c={r.vs.c} /></b>
+          <HeroFace c={r.vs.c} /><b><HeroName c={r.vs.c} /></b><ClassIcon cls={r.vs.c.class} el={r.vs.c.element} />
           {label(r) && <span className={r.stash ? 'vh-v fill' : 'vh-v'}>{label(r)}</span>}
         </span>
       ))}
