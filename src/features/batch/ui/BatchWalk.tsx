@@ -125,13 +125,23 @@ const thenOf = (ctx: Ctx, t: Texts, f: Feed | undefined): Then | undefined =>
 
 // an equip step's last line: what becomes of the piece the game takes off the hero (owner 2026-11-29) — «Снятая броня —
 // Epic: просто в инвентарь, ничего не делай», «Снятая броня — наденешь на Aisla (шаг ниже)»; the hero it names, tagged
-function offLine(t: Texts, s: Extract<Step, { stage: 1 }>): ReactNode {
+function offLine(ctx: Ctx, t: Texts, s: Extract<Step, { stage: 1 }>): ReactNode {
   const o = s.off;
   if (!o) return null;
   const b = t.batch;
   const what = o.kind === 'epic' ? b.offEpic : o.kind === 'inventory' ? b.offInventory : o.kind === 'lock' ? b.offLock(o.c.name, o.reserve) : o.kind === 'wear' ? b.offWear(o.c.name)
     : o.kind === 'junk' ? b.offJunk : o.here ? b.offFeedHere : b.offFeed(o.slot, o.c.name, o.stash);
-  return withHero(b.offFate(s.slot, what), 'c' in o ? o.c : null);
+  const line = withHero(b.offFate(s.slot, what), 'c' in o ? o.c : null);
+  if (o.kind !== 'junk') return line;
+  // a piece to dismantle is shown at once (owner 2026-12-19): by the last stage it is found by its stats, and a Legendary
+  // must be recognised before it is lost — its name and substats as the game's panel shows them
+  const x = inputOfPiece(o.piece);
+  return <>{line}<span className="bstep-offp"><span className={`gname ${gradeTone(x.grade)}`}>{capOf(ctx, t, x)}</span><SubLines subs={gameSubs(ctx.idx, x.subs)} /></span></>;
+}
+
+// «LV 2 Effectiveness» on the left, «+5.0%» on the right — as the game's item panel lays them out (owner 2026-10-10)
+function SubLines({ subs }: { subs: string[] }) {
+  return <span className="bstep-subs">{subs.map((m) => { const i = m.lastIndexOf(' '); return <span key={m}><span>{m.slice(0, i)}</span>{' '}<span className="sv">{m.slice(i + 1)}</span></span>; })}</span>;
 }
 
 function stepText(ctx: Ctx, t: Texts, s: Step): StepText {
@@ -141,7 +151,7 @@ function stepText(ctx: Ctx, t: Texts, s: Step): StepText {
       // a piece taken off another hero or set aside is named by its hero, then its caption line
       const w = s.where;
       const then = thenOf(ctx, t, s.bt);
-      const off = offLine(t, s);
+      const off = offLine(ctx, t, s);
       if ('n' in w) {
         const what = batchCaption(t, ctx.idx, formPiece(s.input));
         return { title: t.batch.equipTo(s.c.name, what), hero: s.c, paint: { what, grade: s.input.grade }, grade: s.input.grade, more: [], subs: gameSubs(ctx.idx, s.subs), then, off };
@@ -224,8 +234,7 @@ export function BatchWalk({ ctx, done: ticked, plan, walk, note, onTick, onDone 
                         {kept && <span className="bstep-k">{withWait(kept.text, kept.c, t, ctx, kept.x)}</span>}
                         {more.map((m, i) => <span key={i} className="bstep-m">{m}</span>)}
                         {bt && <BtCard ctx={ctx} t={t} bt={bt} />}
-                        {/* «LV 2 Effectiveness» on the left, «+5.0%» on the right — as the game's item panel lays them out (owner 2026-10-10) */}
-                        {subs && <span className="bstep-subs">{subs.map((m) => { const i = m.lastIndexOf(' '); return <span key={m}><span>{m.slice(0, i)}</span>{' '}<span className="sv">{m.slice(i + 1)}</span></span>; })}</span>}
+                        {subs && <SubLines subs={subs} />}
                         {then && <ThenBt t={t} then={then} />}
                         {/* the piece the equip takes off — last: in the game it comes off with the equip (owner 2026-11-29) */}
                         {off && <span className="bstep-m bstep-off">{off}</span>}

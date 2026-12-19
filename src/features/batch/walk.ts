@@ -40,7 +40,7 @@ export type OffFate =
   | { kind: 'wear'; c: Char }
   | { kind: 'feed'; here: true }
   | { kind: 'feed'; here: false; c: Char; slot: SlotId; stash: boolean }
-  | { kind: 'junk' };
+  | { kind: 'junk'; piece: Piece };                           // the piece itself: the equip step shows it, the dismantle is the last stage
 export type Step =
   // bt — the Breakthrough of the piece put on, right after the equip (owner 2026-11-28); off — the fate of the piece the
   // equip takes off (none: the slot was empty in the game)
@@ -189,7 +189,7 @@ export function walkOf(plan: Plan, bench?: (n: number) => Exclude<Where, { n: nu
       case 'reserve': return { kind: 'lock', c: f.c, reserve: true };
       case 'same': return { kind: 'lock', c: f.same.c, reserve: false };
       case 'wear': return { kind: 'wear', c: f.c };
-      case 'junk': return { kind: 'junk' };
+      case 'junk': return { kind: 'junk', piece: l.off.piece };
       case 'feed': {
         if (s.bt?.mats.some((m) => 'off' in m.where && m.where.off.id === id)) return { kind: 'feed', here: true };
         const t = targetOf(f.to);

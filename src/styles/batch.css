@@ -173,3 +173,4 @@ html.narrow .eval-in .bsure { display: none; }
 .bench-busy { margin: 16px; color: var(--ink-3); font-size: 13.5px; }
 .bench-stay { margin: 8px 14px 0; }
 .bwhose { margin-left: 6px; font-size: 12.5px; font-weight: 500; color: var(--ink-3); white-space: nowrap; }
+.bstep-offp { display: grid; gap: 1px; margin-top: 3px; } /* a taken-off piece bound for the dismantle: its name and substats under the fate line */

@@ -266,6 +266,11 @@ describe('a taken-off armor piece names its set (owner 2026-11-29)', () => {
     expect(offs(epic, { kind: 'inventory' })).toEqual([['Снятая броня — Epic: просто в инвентарь, ничего не\u00A0делай'], ['Removed armor — Epic: just to the inventory, nothing to do']]);
     expect(offs(leg, { kind: 'wear', c: luna, instead: null })[0]).toEqual(['Снятая броня — наденешь на Luna (шаг ниже)']);
     expect(offs(leg, { kind: 'keep', c: caren, t4: false, held: true })).toEqual([['Снятая броня — под замок: запас Caren (шаг «Замок»)'], ['Removed armor — lock it: Caren\'s reserve (the "Lock" step)']]);
-    expect(offs(leg, { kind: 'junk' })[0]).toEqual(['Снятая броня — в разбор (последний этап)']);
+    // a piece bound for the dismantle shows its set and substats right here (owner 2026-12-19), not only at the last stage
+    const [junkRu] = offs(leg, { kind: 'junk', piece: leg });
+    expect(junkRu).toHaveLength(1);
+    expect(junkRu[0]).toMatch(/^Снятая броня — в разбор \(последний этап\)/);
+    expect(junkRu[0]).toContain('Life Set');
+    expect(junkRu[0]).toContain('LV 3 ');
   });
 });

@@ -98,7 +98,8 @@ anything else. Both grades? Two batches: Legendary first, then Epic — the seco
       "any" could be a piece you keep. The last line — what becomes of the piece the game took off the hero: "Removed
       armor — Epic: just to the inventory, nothing to do"; a Legendary's fate: "lock it: Kuro's reserve (the "Lock"
       step)", "goes on Aisla (a step below)", "feed to this Breakthrough" or "feed: Breakthrough of Caren's helmet",
-      "dismantle (the last stage)".
+      "dismantle (the last stage)" — right under that line the piece's name and substats as the game shows them,
+      so you can recognise it without waiting for the last stage.
    2. **Lock** what you keep: the title says what it is — armor its slot ("Helmet"), a weapon or accessory its item;
       below it for whom: "for Gnosis Domine" (set aside to wear when the set comes together), "for Gnosis Domine ·
       reserve: feed once a good Speed helmet drops" — Breakthrough material for a piece the hero doesn't have yet (a
