@@ -4,8 +4,8 @@
 // scripts/autoupdate.sh). DATA — версия данных: коммит outerpedia снимка, меняется только с новыми данными.
 // Страница спрашивает ждущий worker, что в нём, и решает: новые данные — плашка «Обновить», только правки
 // приложения — строка в подвале, а при следующем запуске оно ставится само (src/hooks/usePwa.ts).
-const VERSION = '396d7c97cb4c';
-const DATA = "26c71d31a5a67f4b1b3a7971e87e64642b50b7c6";
+const VERSION = 'f17d32f14a6a';
+const DATA = "cbf413530995271bd4e5dd3c40be3d61c97e7c70";
 const CACHE = 'ogc-' + VERSION;
 const FONTS = 'ogc-fonts';
 const PRECACHE = [
