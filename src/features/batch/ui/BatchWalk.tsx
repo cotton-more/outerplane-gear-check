@@ -5,6 +5,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import type { Char } from '@/game/data/types';
 import type { ItemInput } from '@/game/item/item';
 import { withHero } from '@/game/hero/HeroTag';
+import { HeroFace } from '@/game/hero/HeroFace';
 import type { Ctx } from '@/game/context';
 import { isArmor } from '@/game/data';
 import { useT, type Texts } from '@/i18n';
@@ -269,6 +270,9 @@ export function BatchWalk({ ctx, done: ticked, plan, walk, note, onTick, onDone 
                   <li key={s.key} className={`bgear-row bstep${done ? ' done' : ''}`}>
                     {/* the whole card is the checkbox's label: a tap anywhere ticks the step (a phone, a thumb) */}
                     <Toggle className="bstep-l" checked={done} label={title} onChange={() => onTick(s.key)}>
+                      {/* the hero to find in the game, by face (owner 2026-12-26): the tag in the title narrows the roster
+                          by class and element, the portrait is what the eye catches in the list */}
+                      {hero && <HeroFace c={hero} round />}
                       <span className="bstep-t">
                         <span className="bstep-h">
                           <b>{paint ? withItem(title, hero, paint.what, paint.grade) : withHero(title, hero)}</b>

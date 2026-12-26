@@ -78,6 +78,8 @@ html.narrow .vbar .bm-long { display: none; }
 .bstep-l input:checked { border-color: var(--accent); background: var(--accent); }
 .bstep-l input:checked::after { content: ""; position: absolute; left: 6px; top: 2px; width: 5px; height: 10px; border: solid var(--surface); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
 .bstep:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bstep-l .face-round { width: 40px; height: 40px; }
+.bstep.done .face-round { opacity: .6; }
 .bstep-t { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; padding-top: 2px; }
 .bstep-m { color: var(--ink-2); }
 /* the piece's caption under a step's title — what to find («Шлем», «Noblewoman's Guile · HP%»): bold, in the grade's colour */

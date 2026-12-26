@@ -1,6 +1,6 @@
 // A hero in a phrase that sends the player to find them in the game (batch plan and walk, owner 2026-10-08): the class
 // icon in the element's colour (owner 2026-10-10: the name in plain colour — one cue is enough) — the game's roster
-// filters by element and class, so these two narrow the search; no portrait (less on screen).
+// filters by element and class, so these two narrow the search; no portrait in the phrase (less on screen) — a walk step shows the face beside its text.
 import type { ReactNode } from 'react';
 import type { Char } from '@/game/data/types';
 import { ClassIcon } from '@/game/icons/Img';

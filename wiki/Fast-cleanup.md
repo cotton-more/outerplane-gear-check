@@ -89,8 +89,8 @@ anything else. Both grades? Two batches: Legendary first, then Epic — the seco
 4. **"Walk ▸"** — steps by game screen. At the top — the game filter to set: "Game filter: Epic Speed · worn
    shown · by date." The steps name no numbers or places in the game's list: find each piece by its substats; several
    identical — take the first.
-   1. **Equip — at the heroes:** "Caren → helmet". The class icon by the name, in the element's colour, helps find the
-      hero with the game's roster filters. For a weapon or accessory the item and its main stand in the title ("Lambda →
+   1. **Equip — at the heroes:** "Caren → helmet". The hero's portrait on the left and the class icon by the name, in the
+      element's colour, help find the hero in the roster and with the game's filters. For a weapon or accessory the item and its main stand in the title ("Lambda →
       Steel Sword · ATK%"). Below, in a column, the substats as the game shows them after a tap: "LV 3 Crit Chance
       +9.0%" — check them. If the hero already wears something in that slot, under the substats comes "Vs. the current one":
       the total in points as a pill and a row for each substat whose points changed — name, "before → after" and points in columns (a gain green, a loss red), e.g. "Speed +9 → +6 −0.5" and "Crit Chance — →

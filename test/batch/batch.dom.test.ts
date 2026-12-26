@@ -425,6 +425,7 @@ describe('«Партия»: обход по шагам', () => {
     const steps = $$('.bwalk .bstep');
     expect(steps.map((s) => s.querySelector('.bstep-h > b')?.textContent)).toEqual(['Caren → helmet']);
     expect(steps[0].querySelector('.bstep-no')).toBeNull();                                        // no position (owner 2026-11-28)
+    expect(steps[0].querySelector('.bstep-l > .face-round')).toBeTruthy();                         // the hero to find, by face (owner 2026-12-26)
     expect(steps[0].textContent).toContain('LV 3 Defense +');
     expect(steps[0].querySelector('.bt-then b')?.textContent).toBe('Then Breakthrough with these');
     expect(steps[0].querySelector('.bt-then .bt-pips')?.getAttribute('aria-label')).toBe('+1');           // an old batch (no btx): the T is «T?», the feed adds one

@@ -162,7 +162,7 @@ and verdict — gear rows and hero mode), it's a screen — `screens/`. `i18n` a
 
 | What | Where |
 |---|---|
-| hero portrait (square; `round` — the round one of the game's item panel: batch rows, «E · worn» picker); name on one line (prefix dimmed and truncated first), on two lines (`stacked`: tile, card header) and name by id | `game/hero/HeroFace`, `game/hero/HeroName` (`HeroName`, `heroName`); a hero to find in the game — class icon + name in the element's colour: `game/hero/HeroTag` (`HeroTag`, `withHero`) |
+| hero portrait (square; `round` — the round one of the game's item panel: batch rows, the walk's steps (the hero to find, 40 px), «E · worn» picker); name on one line (prefix dimmed and truncated first), on two lines (`stacked`: tile, card header) and name by id | `game/hero/HeroFace`, `game/hero/HeroName` (`HeroName`, `heroName`); a hero to find in the game — class icon + name in the element's colour: `game/hero/HeroTag` (`HeroTag`, `withHero`) |
 | substat chip "ATK 3" (color — whether it counts for the hero), level buttons 1–6 and the "can't be more than N" row; a substat row's stat as the game's piece card — icon, «LV 2 Defense», the value at the right edge (`SubText`; on a row narrower than 460 px two lines: the name, then LV and the value) — the form and the piece card | `game/item/SubToken`, `game/item/SubLevels` |
 | a pool piece's levels 1–6 and «+ 4-й сабстат» (the narrow edit) — the piece card and the Reforge sheet | `features/gear/ui/PieceLevels` |
 | set name, "Speed ×4" | `game/set/setName` (`setName`, `partText`) |
