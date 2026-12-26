@@ -16,7 +16,7 @@ import type { Feed, Kept, Step, Walk, Where } from '@/features/batch/walk';
 import { hasWhy, whyOf, type Why } from '@/features/batch/why';
 import { gameSub } from '@/game/item/subs';
 import { partText } from '@/game/set/setName';
-import { batchCaption, capLine, gameSubs, gradeTone, itemCaption, Painted } from '@/features/gear/ui/pieceText';
+import { batchCaption, capLine, gameSubs, gradeTone, itemCaption, Painted, tierMark } from '@/features/gear/ui/pieceText';
 import { formPiece } from '@/features/gear/verdict';
 import { inputOfPiece } from '@/features/batch/plan';
 import { SubToken } from '@/game/item/SubToken';
@@ -24,7 +24,8 @@ import { waitText, withItem, withWait } from './BatchPlan';
 
 // the caption line of a taken-off or set-aside piece: «Noblewoman's Guile · HP%», «Steel Sword · ATK% · T4» (Q4); armor —
 // its set, «Speed Set» (it can be of any set, owner 2026-11-29); a piece of the batch has its caption in the title
-const capOf = (ctx: Ctx, t: Texts, x: ItemInput): string => capLine(t, ctx.idx, formPiece(x));
+// exact — a feed line: the piece's own T goes into the Breakthrough with it, so T1–T4 are named (owner 2026-12-26; elsewhere T4 only)
+const capOf = (ctx: Ctx, t: Texts, x: ItemInput, exact = false): string => capLine(t, ctx.idx, formPiece(x), exact);
 
 // what a lock step locks, under its row and place: a weapon or accessory by its caption, armor by its slot — «Шлем»,
 // «Броня · T4» (owner 2026-11-28: six lock steps of one set read as six of a kind; the reserve line names the slot too late)
@@ -35,8 +36,8 @@ const lockCap = (ctx: Ctx, t: Texts, x: ItemInput): string => {
 
 // a piece with no position, described once (no number to name it by): «Снятый шлем Caren — Speed Set (SPD 1, …)»,
 // «Отложенный шлем Caren — Speed Set (…)», «Снятое оружие Delta — Noblewoman's Guile · HP% (SPD 2, …)»
-const desc = (ctx: Ctx, t: Texts, w: Exclude<Where, { n: number }>): string => {
-  const what = capOf(ctx, t, inputOfPiece(w.off));
+const desc = (ctx: Ctx, t: Texts, w: Exclude<Where, { n: number }>, exact = false): string => {
+  const what = capOf(ctx, t, inputOfPiece(w.off), exact);
   if (w.was === 'on') return t.batch.offOn(w.off.slot, w.c.name, subsText(w.off.lit), what);
   return w.was === 'stash' ? t.batch.offStash(w.off.slot, w.c.name, subsText(w.off.lit), what) : `${t.batch.off(w.off.slot, w.c.name, what)} (${subsText(w.off.lit)})`;
 };
@@ -46,8 +47,8 @@ const paintOf = (ctx: Ctx, t: Texts, w: Exclude<Where, { n: number }>) => ({ wha
 
 // the same as a line of its own (the feed, the dismantle): the item's name and main in the grade's colour, like a PieceLine
 // (owner 2026-10-10: «Снятый аксессуар Luna — Steel Necklace · HP%» — the item didn't stand out)
-function DescLine({ ctx, t, w }: { ctx: Ctx; t: Texts; w: Exclude<Where, { n: number }> }) {
-  return <Painted text={desc(ctx, t, w)} what={capOf(ctx, t, inputOfPiece(w.off))} grade={w.off.grade} />;
+function DescLine({ ctx, t, w, feed }: { ctx: Ctx; t: Texts; w: Exclude<Where, { n: number }>; feed?: boolean }) {
+  return <Painted text={desc(ctx, t, w, feed)} what={capOf(ctx, t, inputOfPiece(w.off), feed)} grade={w.off.grade} />;
 }
 
 // a step: its title (with the hero to find, tagged), the piece's caption in the title in the grade's colour (`paint`: an
@@ -64,10 +65,12 @@ interface Then { from: number | null; to: number | null; steps: number; unlock: 
 // under it
 interface Bt { piece: ItemInput; steps: number; from: number | null; to: number | null; mats: ReactNode[] }
 
-const Chips = ({ x }: { x: ItemInput }) => <span className="bt-chips">{Object.entries(x.subs).map(([k, v]) => <SubToken key={k} stat={k} lit={v} />)}</span>;
-// a piece of the feed: the item in the grade's colour (a weapon or accessory), then its substats as chips
+const Chips = ({ x, tier }: { x: ItemInput; tier?: string }) => <span className="bt-chips">{tier && <b className="bt-t">{tier}</b>}{Object.entries(x.subs).map(([k, v]) => <SubToken key={k} stat={k} lit={v} />)}</span>;
+// a piece of the feed: the item in the grade's colour (a weapon or accessory), then its substats as chips. Its own T goes into the
+// Breakthrough with it (owner 2026-12-26), so T1–T4 are named: after the item's caption, for armor first among the chips
 function MatLine({ ctx, x }: { ctx: Ctx; x: ItemInput }) {
-  return <>{!isArmor(x.slot) && <span className={`gname ${gradeTone(x.grade)}`}>{itemCaption(ctx.idx, x)}{x.bt === 4 ? '\u00A0·\u00A0T4' : ''}</span>}<Chips x={x} /></>;
+  const armor = isArmor(x.slot);
+  return <>{!armor && <span className={`gname ${gradeTone(x.grade)}`}>{itemCaption(ctx.idx, x)}{tierMark(x.bt, true)}</span>}<Chips x={x} tier={armor && x.bt ? `T${x.bt}` : undefined} /></>;
 }
 function Pips({ bt }: { bt: Pick<Bt, 'from' | 'to' | 'steps'> }) {
   const from = bt.from ?? 0, upTo = bt.to ?? Math.min(4, bt.steps);
@@ -122,7 +125,7 @@ function keptText(ctx: Ctx, t: Texts, k: Kept): { text: string; c: Char | null; 
 }
 // the feed, piece by piece: «Noblewoman's Guile · HP% · HP 3, …»; a taken-off or set-aside one — its description
 const matsOf = (ctx: Ctx, t: Texts, f: Feed): ReactNode[] =>
-  f.mats.map(({ where: w, input: x }) => ('n' in w ? <MatLine ctx={ctx} x={x} /> : <DescLine ctx={ctx} t={t} w={w} />));
+  f.mats.map(({ where: w, input: x }) => ('n' in w ? <MatLine ctx={ctx} x={x} /> : <DescLine ctx={ctx} t={t} w={w} feed />));
 const thenOf = (ctx: Ctx, t: Texts, f: Feed | undefined): Then | undefined =>
   f && { from: f.from, to: f.to, steps: f.steps, unlock: f.unlock, takeOff: f.takeOff, mats: matsOf(ctx, t, f) };
 

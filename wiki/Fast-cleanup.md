@@ -97,7 +97,7 @@ anything else. Both grades? Two batches: Legendary first, then Epic — the seco
       Speed in the game is better here: the hero's whole stat chain counts, not one line. It is information only; the step
       does not depend on it. A piece taken off another hero: "Maxie → Tamara's removed weapon", under it the weapon's or
       accessory's item, armor's set ("Speed Set"). When the plan feeds the piece at once, below comes "Then
-      Breakthrough with these" with the tiers (◆◆◇◇, "T0 → T2") and each piece of feed by its substats: equip it and
+      Breakthrough with these" with the tiers (◆◆◇◇, "T0 → T2") and each piece of feed by its substats (a feed at T1–T4 shows its tier, "Speed Set · T1": it goes into the target with the piece, which is why one feed can give "T0 → T2"): equip it and
       do the Breakthrough right there, at that hero — with exactly these pieces, not any: nothing is locked yet, and
       "any" could be a piece you keep. The last line — what becomes of the piece the game took off the hero: "Removed
       armor — Epic: just to the inventory, nothing to do"; a Legendary's fate: "lock it: Kuro's reserve (the "Lock"

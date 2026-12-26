@@ -52,13 +52,16 @@ export const pieceText = (ctx: Ctx, p: Pick<Piece, 'slot' | 'grade' | 'itemKey' 
 // The caption of a taken-off or set-aside piece, under a walk step's title or after its hero in a line: a weapon or
 // accessory — its caption (batchCaption), armor — its set, «Speed Set», «Speed Set · T4» (owner 2026-11-29: a piece off
 // another hero can be of any set, the batch's title names only the batch's own)
-export const capLine = (t: Texts, idx: Index, p: Named & Pick<Piece, 'bt' | 'setId'>): string =>
-  isArmor(p.slot) ? (p.setId ? `${setName(idx, p.setId)} Set${p.bt === 4 ? '\u00A0·\u00A0T4' : ''}` : '') : batchCaption(t, idx, p);
+// exactT — the walk's feed lines (owner 2026-12-26): the piece's own T goes into the Breakthrough with it, so T1–T4 are named there
+export const capLine = (t: Texts, idx: Index, p: Named & Pick<Piece, 'bt' | 'setId'>, exactT = false): string =>
+  isArmor(p.slot) ? (p.setId ? `${setName(idx, p.setId)} Set${tierMark(p.bt, exactT)}` : '') : batchCaption(t, idx, p, exactT);
 
 // The piece in a batch line (Q4): the grade and the set are in the batch's title, so armor is its slot word alone, a
 // weapon or accessory its caption; «T4» only at T4 (armor: the word, then T4)
-export const batchCaption = (t: Texts, idx: Index, p: Named & Pick<Piece, 'bt'>): string =>
-  (isArmor(p.slot) ? t.ui.slotNom[p.slot] : itemCaption(idx, p)) + (p.bt === 4 ? '\u00A0·\u00A0T4' : '');
+export const batchCaption = (t: Texts, idx: Index, p: Named & Pick<Piece, 'bt'>, exactT = false): string =>
+  (isArmor(p.slot) ? t.ui.slotNom[p.slot] : itemCaption(idx, p)) + tierMark(p.bt, exactT);
+// « · T4» after a caption: only T4, or — exactT — any known T from 1 (T0 and an unknown T carry nothing)
+export const tierMark = (bt: Bt | null | undefined, exactT = false): string => (exactT ? !!bt : bt === 4) ? `\u00A0·\u00A0T${bt}` : '';
 // сета или предмета нет в данных (вещь из кода показа с более новых данных) — «нет в твоих данных»
 // The name in the grade's colour — red Legendary, blue Epic (no «L»/«E» chip: owner 2026-10-12, as the batch rows had it,
 // Q4); the set's icon too where it is our own outline. batch — a row of the batch: armor is its slot word alone

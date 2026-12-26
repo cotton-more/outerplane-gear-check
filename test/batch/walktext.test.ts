@@ -14,6 +14,7 @@ import { inputOfPiece, planBatch, type Plan } from '@/features/batch/plan';
 import { walkOf, type Walk, type Where } from '@/features/batch/walk';
 import { BatchPlan } from '@/features/batch/ui/BatchPlan';
 import { BatchWalk } from '@/features/batch/ui/BatchWalk';
+import { capLine } from '@/features/gear/ui/pieceText';
 import { char, idx, mk } from '../gear/statSets';
 
 function world(roster: string[], pools: Record<string, Piece[]> = {}, worn?: Record<string, string[]>) {
@@ -295,5 +296,43 @@ describe('equip step: the Breakthrough pips count the feed\'s own T', () => {
     const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), good('cH')] });
     const b = batchOf([piece({ ...weak('f'), bt: 1 })]);
     expect(pips(ctx, b, plan(ctx, st, b))).toEqual(['T0 → T2']);
+  });
+});
+
+// owner 2026-12-26: the feed lines name the piece's own T (T1–T4, it goes into the Breakthrough with it); elsewhere only T4
+describe('the walk\'s feed lines name the feed\'s own T', () => {
+  const lines = (lang: Lang, ctx: Ctx, b: Batch, p: Plan): { feed: string[]; off: string[] } => {
+    const html = renderToStaticMarkup(createElement(IndexContext.Provider, { value: idx }, createElement(LangContext.Provider, { value: TEXTS[lang] },
+      createElement(BatchWalk, { ctx, done: b.done, plan: p, walk: walkOf(p), note: '', onTick: () => {}, onDone: () => {} }))));
+    const body = new JSDOM(`<body>${html}</body>`).window.document.body;
+    const flat = (x: Element) => (x.textContent ?? '').replace(/ /g, ' ');
+    return { feed: [...body.querySelectorAll('.bt-mat')].map(flat), off: [...body.querySelectorAll('.bstep-offp')].map(flat) };
+  };
+  it('a taken-off T1 helmet fed to the new one: «Speed Set · T1»', () => {
+    const old = { ...weak('old'), lit: { SPD: 1, RES: 1, EFF: 1, HP: 2 }, bt: 1 as const };
+    const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), old] });
+    const b = batchOf([piece(good('g'))]);
+    const { feed } = lines('en', ctx, b, plan(ctx, st, b));
+    expect(feed).toHaveLength(1);
+    expect(feed[0]).toMatch(/Speed Set · T1/);
+  });
+  it('a piece of the batch that feeds a worn target: armor — «T2» first among its chips; T0 — no mark; T4 — «T4»', () => {
+    const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), { ...good('cH'), bt: 0 }] });
+    const mark = (bt: 0 | 1 | 2 | 4) => {
+      const b = batchOf([piece({ ...weak('f'), bt })]);
+      return lines('en', ctx, b, plan(ctx, st, b)).feed[0];
+    };
+    expect(mark(2)).toMatch(/^T2/);
+    expect(mark(4)).toMatch(/^T4/);
+    expect(mark(0)).not.toMatch(/T\d/);
+  });
+  it('the dismantle and the other captions still name T4 only', () => {
+    const t = TEXTS.en;
+    const x = { slot: 'helmet' as const, grade: 'unique' as const, itemKey: null, main: null, setId: weak('a').setId };
+    expect(capLine(t, idx, { ...x, bt: 1 })).not.toMatch(/T1/);
+    expect(capLine(t, idx, { ...x, bt: 1 }, true)).toMatch(/T1/);
+    expect(capLine(t, idx, { ...x, bt: 4 })).toMatch(/T4/);
+    expect(capLine(t, idx, { ...x, bt: 0 }, true)).not.toMatch(/T0/);
+    expect(capLine(t, idx, { ...x, bt: null }, true)).not.toMatch(/T/);
   });
 });

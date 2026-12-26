@@ -492,7 +492,7 @@ It reuses the model: `world:worldOf` builds each hero's **gauge** from `piecePoi
    the only reason (total under 1 point), «Legendary вместо Epic — основной стат больше». A substat the hero's chain doesn't count has
    no row; an empty slot has no block. The header carries the total.
    Stage 3 keeps the other targets (worn or set aside before the batch), where any piece of the kind will do. The Breakthrough card shows the target's T as filled pips and the steps
-   the feed adds in the gain colour, «T1 → T3» (`walk:btRange`: each piece gives 1 + its own T, a T4 piece fills it to T4; `Feed.steps` is the «+2» of a «T?» target); a «T?» target
+   the feed adds in the gain colour, «T1 → T3» (`walk:btRange`: each piece gives 1 + its own T, a T4 piece fills it to T4; `Feed.steps` is the «+2» of a «T?» target); **a feed line names the piece's own T** from T1 («Speed Set · T1», armor of the batch — «T2» first among the chips; T0 and «T?» — nothing), since it goes into the Breakthrough with it (owner 2026-12-26; other lines keep «T4» only); a «T?» target
    shows only the added pips, «+n», or «T4» when the feed reaches four. Several identical pieces in the game — take the
    first. The titles: equip «Hero → caption»; lock — the piece's caption; a lock of a set-aside record (`Where.was`
    'stash' — locked in the game already) adds «уже под замком — просто отметь» (owner 2026-12-05, review 0153 Q5).
