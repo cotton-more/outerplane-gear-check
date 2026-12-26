@@ -271,19 +271,27 @@ describe('«Партия»: точно в разбор', () => {
   const sword = (main: string) => ({ setId: null, itemKey: null, main, subs: { RES: 1, EFF: 1, HP: 1 } });
   const weapon = { state: { tab: 'eval', slot: 'weapon', grade: 'rare' }, batch: EMPTY };
 
-  it('the bar says «Dismantle · for sure»; «Dismantled · next» clears the form and adds nothing; «Undo» brings the piece back', async () => {
+  it('the bar says «Dismantle · for sure» yet the button stays «Add · #1»: the piece enters the batch and its row wears the stamp', async () => {
     await mount(sword('ATK%'), weapon);
     expect($('.vbar.v-junk .bsure-bar')?.textContent).toBe('Dismantlefor sure');
     expect($('.vbar .batch-marks')).toBeNull();          // no «E» or lock for it
-    expect($('.vbar .vb-reset')?.textContent).toBe('Dismantled · next');
+    expect($('.vbar .vb-reset')?.textContent).toBe('Add · #1 · weapon');
     await click($('.vbar .vb-reset'));
-    expect(batch().items).toHaveLength(0);
+    expect(batch().items).toHaveLength(1);
     expect(JSON.parse(localStorage.getItem('ogc.item') ?? '{}').subs ?? {}).toEqual({});
-    expect($('.bsure-bar')).toBeNull();
-    expect($('.gear-toast')?.textContent).toBe('Dismantled — not added to the batchUndo');
-    await click(byText('.gear-toast button', 'Undo'));
-    expect(JSON.parse(localStorage.getItem('ogc.item') ?? '{}').subs).toEqual({ RES: 1, EFF: 1, HP: 1 });
-    expect($('.vbar .vb-reset')?.textContent).toBe('Dismantled · next');
+    expect($('.bsure-bar')).toBeNull();                  // the form is clean again
+    await click($('.batch-strip .batch-list'));
+    expect($$('.batch-items .brow')).toHaveLength(1);
+    expect($('.batch-items .brow.bsure-row .bsure-tag')?.textContent).toBe('Dismantle');
+    expect($('.batch-items .brow.bsure-row .brow-x')).toBeTruthy(); // ✕ stays in the row
+  });
+
+  it('a piece the batch may still use has no stamp in the list; a sure one next to it does', async () => {
+    const entry = (m: string) => ({ kind: 'piece', input: { slot: 'weapon', grade: 'rare', unlisted: false, bt: 0, ...sword(m) } });
+    await mount(sword('DEF%'), { ...weapon, batch: { ...EMPTY, items: [entry('DEF%'), entry('ATK%')] } });
+    await click($('.batch-strip .batch-list'));
+    const rows = $$('.batch-items .brow');
+    expect(rows.map((r) => r.classList.contains('bsure-row'))).toEqual([false, true]);
   });
 
   it('a piece her empty slot takes (DEF%) is no sure junk: «Add · #1» as always; armor neither', async () => {

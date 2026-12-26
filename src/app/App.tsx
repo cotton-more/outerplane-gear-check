@@ -259,18 +259,18 @@ export function App() {
   // the batch mode: «Следующий» (and Esc) add the piece to the batch — «В партию · #8» / «Сохранить #3»
   // only a complete piece goes in: all its substats entered (the plain-threshold verdict may decide earlier)
   const complete = vm.nSubs >= dropSubs(s.grade) && vm.raw.v !== 'idle';
-  // «Точно в разбор» (features/batch/sure, owner 2026-11-30): a new piece no batch can save leaves at once — «Разобрал · дальше»;
-  // fixing an entry keeps «Сохранить #n»
+  // «Точно в разбор» (features/batch/sure, owner 2026-11-30): a new piece no batch can save says so on the form; it enters the
+  // batch like any other and its row is marked (owner 2026-12-26: the list stays the game's list). Fixing an entry has no stamp
   const sure = batchOn && !!vm.sure && batch.editing === null && complete;
   const onReset = batchOn
-    ? () => { if (batch.view !== 'plan' && batch.view !== 'walk') (sure ? batch.drop(input) : batch.add(input, complete)); }
+    ? () => { if (batch.view !== 'plan' && batch.view !== 'walk') batch.add(input, complete); }
     : flow.onReset;
-  const batchNext = batchOn ? (batch.editing ? t.batch.save(batch.editing) : sure ? t.batch.dropNext : t.batch.add(batch.batch.items.length + 1, batch.ask?.slot ? null : s.slot)) : undefined;
+  const batchNext = batchOn ? (batch.editing ? t.batch.save(batch.editing) : t.batch.add(batch.batch.items.length + 1, batch.ask?.slot ? null : s.slot)) : undefined;
   // the plan and the walk take the screen (owner 2026-10-09): no form — nothing is entered any more; on a phone the sheet
   // is full height, on a wide screen the batch column takes the form's place
   const batchResult = batchOn && (batch.view === 'plan' || batch.view === 'walk');
   // «E» and «🔒» next to «В партию»: the form's footer (wide), the bottom bar (phone)
-  // a sure-junk piece (below) has none: it is never locked, and the bottom bar needs the room for its stamp
+  // a sure-junk piece (above) has none: it is never locked, and the bottom bar needs the room for its stamp
   const batchMarks = batchOn && !batchResult && !sure
     ? <BatchMarks cands={() => batch.wornCands(s.slot)} what={batch.what || t.ui.slotNames[s.slot]}
         onWorn={(c, from) => batch.addWorn(c, s.slot, from)} onLock={() => batch.addLock(input, complete)} />

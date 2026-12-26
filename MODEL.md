@@ -527,17 +527,20 @@ It reuses the model: `world:worldOf` builds each hero's **gauge** from `piecePoi
     данных outerpedia»; the plan does nothing with it (no operation on the store, not counted) and the walk skips it.
 
 13. **«Точно в разбор» at entry** (owner 2026-11-30, `sure.ts:sureJunk`, `ui/BatchSure`): while a new piece is on the form
-    (not while fixing an entry), the batch says «Разобрать · точно — партия этого не изменит» and «В партию» becomes
-    «Разобрал · дальше» — the piece leaves without entering the batch («Вернуть» in the message loads it back onto the
-    form). Only where the rules leave nothing else: a **weapon or accessory** whose verdict on the real store is junk or
+    (not while fixing an entry), the batch says «Разобрать · точно — партия этого не изменит»; «В партию» stays and the piece
+    enters the batch like any other, its row in the list marked with the junk stamp (`ui/BatchList` `sure`, judged as the form
+    judged it, once per entry) — owner 2026-12-26: entering from the game's list, a piece that left the batch made the
+    player remember which ones were added; until then (2026-11-30) the button was «Разобрал · дальше» and the piece left.
+    Only where the rules leave nothing else: a **weapon or accessory** whose verdict on the real store is junk or
     «Спорно» (no same-piece look-alike), and that is **Epic**, or **Legendary with an item no roster hero's build lists**
     — such a piece is never set aside, fed or a Breakthrough target (§4), and a batch only makes heroes' gear better, so
     nobody wears it after the plan either (`test/batch/sure.test.ts`: 120 random worlds, every sure piece is junk in the
     plan). **Armor is never sure**: junk alone turns into feed for a keeper of its set/slot/grade later in the same batch
     (probe on the owner's roster, 2026-11-30: «Разбор» alone → feed 70 of 70 in a Penetration batch; «Надень» and
-    «Под замок» alone aren't final either — 64 of 161 Epic weapons kept «Надень», 3 of 114 locks stayed locks). Why
-    drop instead of a marked entry (owner, option a): the walk finds pieces only by substats, and dismantling the piece
-    while it is in front of the player saves re-finding it in the last step. A piece with a bench line (§17) is never
+    «Под замок» alone aren't final either — 64 of 161 Epic weapons kept «Надень», 3 of 114 locks stayed locks). The
+    cost of the marked entry (2026-11-30 option b, taken 2026-12-26): the walk finds pieces only by substats, so a piece
+    not dismantled at once is searched for in the last step with the rest; the player may dismantle it right away, and the
+    dismantle step then lists a piece already gone (one multi-select: it is just skipped). A piece with a bench line (§17) is never
     sure: the plan's «Отдать» may give it to that hero.
 14. **Focus levels** (§17): the plan sees the same receivers as the verdict (`ctx.focus`); its order weighs a core hero's
     gain double (`scoreOf` → `weighed`). A junk line a bench hero would wear reads «Разобрать · X (скамейка) +N» with

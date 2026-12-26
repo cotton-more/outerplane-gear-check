@@ -1,5 +1,5 @@
 // «Точно в разбор» on the form during a batch (owner 2026-11-30, MODEL.md §8 item 13): a piece no batch can save is said
-// at once and leaves without entering the batch. Only where the rules leave it nothing else to become: a weapon or
+// at once (the stamp on the form, the marked row in the list); it still enters the batch (owner 2026-12-26). Only where the rules leave it nothing else to become: a weapon or
 // accessory that is never set aside, never fed and never a Breakthrough target — an Epic one (no Epic is recommended),
 // or a Legendary whose item no roster hero's build lists (no `rec`, no reserve, no target of its item). A batch only makes
 // heroes' gear better, so a piece nobody would wear now is worn by nobody after it. Armor junk is not sure: a keeper of

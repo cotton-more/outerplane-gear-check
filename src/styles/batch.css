@@ -188,6 +188,10 @@ html.wide .ig-panel .bstep-subs > span { max-width: none; }
 .bsure-t { font-weight: 600; font-size: 14px; color: var(--ink); }
 html.narrow .eval-in .bsure { display: none; }
 .bsure-bar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+/* a «Разобрать · точно» piece in the list (BatchList, owner 2026-12-26): the junk tint and the small stamp before the ✕ */
+.batch .bgear-row.bsure-row { background: var(--v-soft); } /* the tint and the stamp, the border stays quiet: an Epic batch may be mostly these rows */
+.brow-tail { display: flex; align-items: center; gap: 4px; }
+.bsure-tag.stamp { font-size: 11px; padding: 3px 6px 2px; border-width: 1.5px; box-shadow: none; }
 /* «Разобрать скамейку» (HISTORY.md 0150 stage E): the busy line while the plan is computed, the Legendary that stay */
 .bench-busy { margin: 16px; color: var(--ink-3); font-size: 13.5px; }
 .bench-stay { margin: 8px 14px 0; }

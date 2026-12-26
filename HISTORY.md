@@ -36,6 +36,7 @@ idea lives now: a kept `.x` folder, or nowhere) · **Checks** (in-game checks do
 | 0260 | «Надето» as the game's piece cards |
 | 0270 | Exact Breakthrough T0–T4 |
 | 0300 | Batch — «Разобрать · точно» at entry: a piece no batch can save leaves at once |
+| 0305 | Batch — a «Разобрать · точно» piece enters the batch, its row marked (reverses 0300's option a) |
 | 0310 | Hero list — a weapon or accessory over a worn one needs a fitting main and keeps a listed Legendary |
 
 ## 0135 Crit soft cap «Крит: 45%» — CHC above the hero's need stops paying; one number N per hero
@@ -850,12 +851,30 @@ never set aside, fed or a Breakthrough target, and a batch only improves heroes'
 entry) the stamp `ui/BatchSure` and «Разобрал · дальше» (`useBatchMode.drop`): the piece doesn't enter the batch, the
 message's «Вернуть» loads it back. Phone: stamp + «точно» in the bottom bar; «E» and «🔒» hide for it. Tip `batchSure`
 (news).
-**Owner decisions.** Option (a): the piece leaves the batch (not a marked entry that stays in the dismantle list). Texts
-and «Что нового» approved as proposed.
+**Owner decisions.** Option (a): the piece leaves the batch (not a marked entry that stays in the dismantle list) — reversed
+2026-12-26, see 0305. Texts and «Что нового» approved as proposed.
 **Not built.** Armor (junk alone becomes feed for a later keeper); a preview of «Надень» / «Под замок» (wrong too often).
 **Checks.** `test/batch/sure.test.ts` (every sure piece is junk in the plan over 120 random worlds), DOM tests in
 `batch.dom.test.ts`; an older weapon-batch test moved to an item of Caren's builds (its off-list Legendary is now sure
 junk); `task test` 2711, `task tour:check` 4 sizes × 2 themes; shots at 411×564, 411×363, 1280×800, 2056×1202.
+
+## 0305 Batch — a «Разобрать · точно» piece enters the batch, its row marked
+No folder (owner request in chat, 2026-12-26). Reverses 0300's option (a).
+**Why.** The owner enters pieces from the game's list one by one. A piece dropped with «Разобрал · дальше» left no trace in
+the batch, so halfway through the list the owner had to remember which pieces were entered and which were not.
+**What we built** (MODEL.md §8 item 13). The stamp «Разобрать · точно — партия этого не изменит» stays on the form, the button
+stays «В партию · #N» and the piece enters the batch like any other. Its row in the list wears the junk tint and the small
+stamp (`ui/BatchList` `sure`; `ui/BatchPanel` judges each entry with `sureJunk` once — a `WeakMap` cache per ctx and pool
+view — so the verdict per row doesn't grow with the list). Removed: `useBatchMode.drop`, `batch.dropNext`, `batch.dropped`.
+Tip `batchSure` rev 2 (news, new line in `tour.news`), Help and the wiki pair say it. The row's border stays quiet: an Epic
+batch may be mostly these rows.
+**Owner decisions.** The idea and the texts («Что нового» included) — as proposed, 2026-12-26.
+**Cost / not built.** The walk finds pieces only by substats, so a piece not dismantled at once is searched for in the last
+step with the rest; a piece dismantled right away shows up in the dismantle step as already gone (one multi-select, it is
+skipped). No second button «Разобрал · дальше» (less on screen). No stored flag: the mark is derived, so it follows the pool.
+Phone 411×363 in Russian: the button «В партию · #6 · оружие» wraps to two lines next to the stamp.
+**Checks.** `test/batch/batch.dom.test.ts` (the button stays «Add · #1», the row is marked, a DEF%-main weapon the empty slot
+takes is not), `task test` 2863, `task tour:check` 4 sizes × 2 themes; shots at 1280×800, 2056×1202, 411×564, 411×363, both themes.
 
 ## 0310 Hero list — a weapon or accessory over a worn one needs a fitting main and keeps a listed Legendary
 No folder (owner question in chat, 2026-11-30); `e43ac56`, published 2026-11-30. **Why.** OGC NCGU PN (Epic sword, main DEF%, DMG UP% 2, DMG RED% 3, ATK% 3)

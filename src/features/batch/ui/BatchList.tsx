@@ -39,9 +39,11 @@ export function BatchPiece({ ctx, n, x, locked = false, children }: { ctx: Ctx; 
 // the row then only fades in (.landing) — a rise would move the place they fly to
 // wornOf — an «E» entry's piece (the hero's worn record): shown like a free piece plus a line with the hero's round
 // portrait and name (owner 2026-10-09); no record — the hero line alone
-export function BatchList({ ctx, items, editing, fresh, wornOf, onFix, onRemove, onPlan }: {
+// sure — «Разобрать · точно» for a piece (features/batch/sure): its row wears the junk stamp, so the list stays the game's list
+// (owner 2026-12-26: a piece the batch can't save is entered like any other, not dropped)
+export function BatchList({ ctx, items, editing, fresh, wornOf, sure, onFix, onRemove, onPlan }: {
   ctx: Ctx; items: readonly BatchEntry[]; editing: number | null; fresh: BatchFresh | null; wornOf: (c: string, slot: SlotId) => Piece | null;
-  onFix: (n: number) => void; onRemove: (n: number) => void; onPlan: () => void;
+  sure: (x: ItemInput) => boolean; onFix: (n: number) => void; onRemove: (n: number) => void; onPlan: () => void;
 }) {
   const t = useT();
   const list = useRef<HTMLOListElement>(null);
@@ -76,10 +78,13 @@ export function BatchList({ ctx, items, editing, fresh, wornOf, onFix, onRemove,
           const key = isNew ? `${i}:${fresh.seq}` : i;
           const nw = !isNew ? '' : fresh.legs.length ? ' landing' : ' fresh';
           const x = <CloseButton className="brow-x hit" label={t.batch.remove(i + 1)} title={t.batch.remove(i + 1)} onClick={() => drop(i + 1)} />;
+          const isSure = e.kind === 'piece' && sure(e.input);
           return e.kind === 'piece' ? (
-            <li key={key} className={`bgear-row brow${editing === i + 1 ? ' editing' : ''}${nw}`}>
+            <li key={key} className={`bgear-row brow${isSure ? ' v-junk bsure-row' : ''}${editing === i + 1 ? ' editing' : ''}${nw}`}>
               <button type="button" className="brow-fix" onClick={() => onFix(i + 1)} aria-label={`#${i + 1}`} />
-              <BatchPiece ctx={ctx} n={i + 1} x={e.input}>{x}</BatchPiece>
+              <BatchPiece ctx={ctx} n={i + 1} x={e.input}>
+                {isSure ? <span className="brow-tail"><span className="stamp bsure-tag" title={t.batch.sure}>{t.ui.verdictLabel.junk}</span>{x}</span> : x}
+              </BatchPiece>
             </li>
           ) : e.kind === 'worn' ? (() => {
             const c = ctx.idx.CHAR[e.c];
