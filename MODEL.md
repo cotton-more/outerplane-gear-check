@@ -478,6 +478,15 @@ It reuses the model: `world:worldOf` builds each hero's **gauge** from `piecePoi
    замок: запас Kuro (шаг «Замок»)» (held or a reserve; «для X» when kept for X), «— наденешь на Aisla (шаг ниже)», «— корм
    этому Breakthrough» / «— корм: Breakthrough шлема Caren», «— в разбор (последний этап)». The piece is the hero's worn one
    of that slot in the game — the plan's `off` line with `was: 'worn'`, that hero and slot; an empty slot has no line.
+   **«Против нынешней»** (owner 2026-12-26, `why:whyOf`; information only — the plan has decided already): under the substat column of
+   an equip step that takes a piece off, what the new piece changes against it, so a piece the game's compare panel calls worse
+   («Speed +9 → +6») can be seen to count as better. One slot of the hero's layout at the plan's end, with the new piece and with the
+   old one (`layoutValue` twice), so the rows add up to the change of V exactly: a row per substat whose points moved by ≥ 0.05
+   (`pointsBreakdown` difference over the hero's chain, pin and N; the crit curve's share goes into the CHC row), the biggest gain
+   first and the biggest loss last, as «Speed +9 → +6 −0,5» (the game's names and values); the set row (the value change and the parts
+   turned on or off, `partsDiff`); the notes «пассивка лучше» (rank decides before points, the total may be negative) and, when it is
+   the only reason (total under 1 point), «Legendary вместо Epic — основной стат больше». A substat the hero's chain doesn't count has
+   no row; an empty slot has no block. The header carries the total.
    Stage 3 keeps the other targets (worn or set aside before the batch), where any piece of the kind will do. The Breakthrough card shows the target's T as filled pips and the steps
    the feed adds in the gain colour, «T1 → T3» (`walk:btRange`; a T4 piece in the feed fills it to T4); a «T?» target
    shows only the added pips, «+n», or «T4» when the feed reaches four. Several identical pieces in the game — take the

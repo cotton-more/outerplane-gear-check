@@ -139,7 +139,10 @@ describe('weapons: the item is named once, by stats', () => {
     expect(walk.some((s) => s[0].includes('→ Breakthrough'))).toBe(false);          // no stage 3 for it
     // the equip, the piece's substats, then «Затем Breakthrough этими» with the tiers, the feed — her old one comes off here
     expect(walk.find((s) => s[0].startsWith('Roxie →'))).toEqual(['Roxie → Thumping Odyssey · ATK%',
-      'LV 5 Crit Chance +15.0%LV 4 DMG Increase +8.0%LV 6 Speed +18LV 2 DMG Reduction +4.8%', 'Затем Breakthrough этими · T0 → T2',
+      'LV 5 Crit Chance +15.0%LV 4 DMG Increase +8.0%LV 6 Speed +18LV 2 DMG Reduction +4.8%',
+      // «Против нынешней» (owner 2026-12-26): the weapon she wears lost its Crit DMG, the new one has DMG Increase
+      'Против нынешней+1,3 очк.DMG Increase— → +8.0%+2Crit Chance+12.0% → +15.0%+1Speed+15 → +18+0,7Crit DMG+12.0% → —−2,4',
+      'Затем Breakthrough этими · T0 → T2',
       'Thumping Odyssey · DEF% · ATK% 1, RES% 1, CHC 2, SPD 2', 'Снятое оружие Roxie — Thumping Odyssey · ATK% (CHD 3, SPD 5, CHC 4, HP 3)',
       'Снятое оружие — корм этому Breakthrough']);  // the piece the equip takes off feeds this very Breakthrough (owner 2026-11-29)
   });
@@ -233,6 +236,7 @@ describe('a taken-off armor piece names its set (owner 2026-11-29)', () => {
         { id: '1', n: 1, input: inputOfPiece(good('a')), fate: { kind: 'wear', c: caren } },
         { id: '1~1', n: 1, off: { piece: old, c: caren, was: 'worn' }, input: inputOfPiece(old), fate: { kind: 'wear', c: luna } },
       ],
+      st: { v: 3, seq: 0, pieces: {}, pools: {}, worn: {} },
       counts: { wear: 2, keep: 0 },
     } as unknown as Plan;
     const walk = walkOf(p);

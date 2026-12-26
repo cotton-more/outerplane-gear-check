@@ -1,7 +1,7 @@
 // «Обход» (MODEL.md §8 item 7): the plan as steps to do in the game, four stages by game screen; each step has
 // a ✓ (saved in the batch: the walk survives a reload). A piece the batch has no number for is named by its description.
 // At the end — «Всё сделано — Записать план» with the same confirm as on the plan.
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { Char } from '@/game/data/types';
 import type { ItemInput } from '@/game/item/item';
 import { withHero } from '@/game/hero/HeroTag';
@@ -13,6 +13,9 @@ import { AskSheet } from '@/shared/ui/AskSheet';
 import { Toggle } from '@/shared/ui/Toggle';
 import type { Plan } from '@/features/batch/plan';
 import type { Feed, Kept, Step, Walk, Where } from '@/features/batch/walk';
+import { hasWhy, whyOf, type Why } from '@/features/batch/why';
+import { gameSub } from '@/game/item/subs';
+import { partText } from '@/game/set/setName';
 import { batchCaption, capLine, gameSubs, gradeTone, itemCaption, Painted } from '@/features/gear/ui/pieceText';
 import { formPiece } from '@/features/gear/verdict';
 import { inputOfPiece } from '@/features/batch/plan';
@@ -139,6 +142,36 @@ function offLine(ctx: Ctx, t: Texts, s: Extract<Step, { stage: 1 }>): ReactNode 
   return <>{line}<span className="bstep-offp"><span className={`gname ${gradeTone(x.grade)}`}>{capOf(ctx, t, x)}</span><SubLines subs={gameSubs(ctx.idx, x.subs)} /></span></>;
 }
 
+// «Против нынешней» (owner 2026-12-26): what the piece put on changes against the one the game takes off — the substats that
+// moved as the game shows them («Speed +9 → +6») with their points by the hero's chain, the set, the passive. Information
+// only: it says why a piece that is worse in the game's compare panel counts as better here
+const signed = (t: Texts, pts: number): string => `${pts < 0 ? '−' : '+'}${t.fit.pts(Math.abs(pts))}`;
+function WhyBlock({ ctx, t, w }: { ctx: Ctx; t: Texts; w: Why }) {
+  const { idx } = ctx;
+  const val = (key: string, n: number) => (n ? gameSub(idx, key, n).value : '—');
+  const parts = t.fit.parts(w.parts.on.map((p) => partText(idx, p)), w.parts.off.map((p) => partText(idx, p)));
+  const notes = [w.rankUp ? t.trade.passive : '', w.legend && !w.rankUp && w.total < 1 ? t.batch.whyLegend : ''].filter(Boolean);
+  return (
+    <span className="bstep-why">
+      <span className="bw-h"><b>{t.batch.why}</b><span className="sv">{t.trade.itemPts(w.total)}</span></span>
+      {w.rows.map((r) => (
+        <span key={r.key} className={r.pts < 0 ? 'bw-loss' : undefined}>
+          <span>{gameSub(idx, r.key, 1).name}</span>
+          <span className="bw-v">{val(r.key, r.was)} → {val(r.key, r.now)}</span>
+          <span className="sv">{signed(t, r.pts)}</span>
+        </span>
+      ))}
+      {(parts || Math.abs(w.set) >= 0.05) && (
+        <span className={w.set < 0 ? 'bw-loss' : undefined}>
+          <span className="bw-set">{[t.batch.whySet, parts].filter(Boolean).join(' · ')}</span>
+          <span className="sv">{Math.abs(w.set) >= 0.05 ? signed(t, w.set) : ''}</span>
+        </span>
+      )}
+      {notes.map((n) => <span key={n} className="bw-note">{n}</span>)}
+    </span>
+  );
+}
+
 // «LV 2 Effectiveness» on the left, «+5.0%» on the right — as the game's item panel lays them out (owner 2026-10-10)
 function SubLines({ subs }: { subs: string[] }) {
   return <span className="bstep-subs">{subs.map((m) => { const i = m.lastIndexOf(' '); return <span key={m}><span>{m.slice(0, i)}</span>{' '}<span className="sv">{m.slice(i + 1)}</span></span>; })}</span>;
@@ -202,6 +235,11 @@ export function BatchWalk({ ctx, done: ticked, plan, walk, note, onTick, onDone 
 }) {
   const t = useT();
   const [asking, setAsking] = useState(false);
+  // the equip steps' comparisons, once per plan (a layout value and a profile each — not on every tick)
+  const whys = useMemo(() => new Map(walk.steps.flatMap((s) => {
+    const w = s.stage === 1 ? whyOf(ctx, plan, s.c, s.slot) : null;
+    return hasWhy(w) ? [[s.key, w] as const] : [];
+  })), [ctx, plan, walk]);
   const c = plan.counts;
   const stages = [1, 2, 3, 4] as const;
   // the confirm: how many steps are not ticked (only when some are), what will be recorded, the undo hint — one paragraph
@@ -235,6 +273,7 @@ export function BatchWalk({ ctx, done: ticked, plan, walk, note, onTick, onDone 
                         {more.map((m, i) => <span key={i} className="bstep-m">{m}</span>)}
                         {bt && <BtCard ctx={ctx} t={t} bt={bt} />}
                         {subs && <SubLines subs={subs} />}
+                        {whys.has(s.key) && <WhyBlock ctx={ctx} t={t} w={whys.get(s.key)!} />}
                         {then && <ThenBt t={t} then={then} />}
                         {/* the piece the equip takes off — last: in the game it comes off with the equip (owner 2026-11-29) */}
                         {off && <span className="bstep-m bstep-off">{off}</span>}

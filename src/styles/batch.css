@@ -91,6 +91,16 @@ html.narrow .vbar .bm-long { display: none; }
 .bstep-subs { display: grid; gap: 1px; font-size: 12.5px; color: var(--ink-2); }
 .bstep-subs > span { display: flex; justify-content: space-between; gap: 12px; max-width: 300px; white-space: nowrap; }
 .bstep-subs .sv { font-variant-numeric: tabular-nums; }
+/* «Против нынешней» (BatchWalk WhyBlock, owner 2026-12-26): under the substats, a hairline above — a row per substat that moved:
+   name, «+9 → +6», points; the set row's text may wrap */
+.bstep-why { display: grid; gap: 1px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line-2); font-size: 12.5px; color: var(--ink-2); max-width: 300px; }
+.bstep-why > span { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 10px; align-items: baseline; }
+.bstep-why .bw-h { grid-template-columns: minmax(0, 1fr) auto; }
+.bstep-why .bw-h b { font-size: 13px; color: var(--ink); }
+.bstep-why .bw-set { grid-column: 1 / 3; }
+.bstep-why .bw-note { display: block; color: var(--ink-3); }
+.bstep-why .bw-v, .bstep-why .sv { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bstep-why .bw-loss .sv { color: var(--ink-3); }
 /* the batch's short notes as a toast (App batchToast): no button, the text wraps within the screen; yellow — not an
    error, but it should catch the eye (owner 2026-10-08) */
 .toast.batch-toast { width: max-content; max-width: calc(100% - 32px); padding: 8px 14px; white-space: normal; text-align: center;

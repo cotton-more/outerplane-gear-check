@@ -247,3 +247,32 @@ describe('Help: «Партия» is two items; Breakthrough and dismantle are fo
     });
   }
 });
+
+// «Против нынешней» (owner 2026-12-26): under the substats of an equip step that replaces a worn piece
+describe('equip step: «Против нынешней» — why the new piece counts as better', () => {
+  const old = mk('old', 'helmet', 'Speed', { SPD: 3, 'DEF%': 1, RES: 1, HP: 1 });
+  const nw = mk('n', 'helmet', 'Speed', { SPD: 2, CHC: 3, CHD: 2, 'DEF%': 2 }, 0);
+  const whyRows = (lang: Lang, ctx: Ctx, b: Batch, p: Plan): string[][] => {
+    const html = renderToStaticMarkup(createElement(IndexContext.Provider, { value: idx }, createElement(LangContext.Provider, { value: TEXTS[lang] },
+      createElement(BatchWalk, { ctx, done: b.done, plan: p, walk: walkOf(p), note: '', onTick: () => {}, onDone: () => {} }))));
+    const block = new JSDOM(`<body>${html}</body>`).window.document.body.querySelector('.bstep-why');
+    return block ? [...block.children].map((r) => [...r.children].map((c) => c.textContent ?? '')) : [];
+  };
+  const { ctx, st } = world(['Caren'], { Caren: [old, sG(), sB()] });
+  const b = batchOf([piece(nw)]);
+  const p = plan(ctx, st, b);
+
+  it('a header with the total, a row per substat that moved in the game\'s words, the loss last', () => {
+    expect(whyRows('en', ctx, b, p).map((r) => r.join(' | '))).toEqual([
+      'Vs. the current one | +4.2 pts', 'Crit Chance | — → +9.0% | +2.4', 'Crit DMG | — → +8.0% | +1.3', 'Defense | +4.0% → +8.0% | +1', 'Speed | +9 → +6 | −0.5']);
+  });
+  it('in Russian: the same rows, the points with a comma', () => {
+    const rows = whyRows('ru', ctx, b, p);
+    expect(rows[0]).toEqual(['Против нынешней', '+4,2 очк.']);
+    expect(rows[rows.length - 1]).toEqual(['Speed', '+9 → +6', '−0,5']);
+  });
+  it('an empty slot (nothing taken off) has no block', () => {
+    const { ctx: c2, st: s2 } = world(['Caren'], { Caren: [sG(), sB()] });
+    expect(whyRows('en', c2, b, plan(c2, s2, b))).toEqual([]);
+  });
+});
