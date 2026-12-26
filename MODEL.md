@@ -487,7 +487,7 @@ It reuses the model: `world:worldOf` builds each hero's **gauge** from `piecePoi
    («Speed +9 → +6») can be seen to count as better. One slot of the hero's layout at the plan's end, with the new piece and with the
    old one (`layoutValue` twice), so the rows add up to the change of V exactly: a row per substat whose points moved by ≥ 0.05
    (`pointsBreakdown` difference over the hero's chain, pin and N; the crit curve's share goes into the CHC row), the biggest gain
-   first and the biggest loss last, as «Speed +9 → +6 −0,5» (the game's names and values); the set row (the value change and the parts
+   first and the biggest loss last, as «Speed +9 → +6 −0,5» (the game's names and values) — a small card with the total as a pill on top and ONE grid under it (name | before | → | after | points), so the numbers stand in columns; gain green, loss red (owner 2026-12-26); the set row (the value change and the parts
    turned on or off, `partsDiff`); the notes «пассивка лучше» (rank decides before points, the total may be negative) and, when it is
    the only reason (total under 1 point), «Legendary вместо Epic — основной стат больше». A substat the hero's chain doesn't count has
    no row; an empty slot has no block. The header carries the total.

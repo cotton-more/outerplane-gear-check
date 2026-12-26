@@ -154,13 +154,15 @@ function WhyBlock({ ctx, t, w }: { ctx: Ctx; t: Texts; w: Why }) {
   const val = (key: string, n: number) => (n ? gameSub(idx, key, n).value : '—');
   const parts = t.fit.parts(w.parts.on.map((p) => partText(idx, p)), w.parts.off.map((p) => partText(idx, p)));
   const notes = [w.rankUp ? t.trade.passive : '', w.legend && !w.rankUp && w.total < 1 ? t.batch.whyLegend : ''].filter(Boolean);
+  // the block is one grid — name | before | → | after | points — so every column lines up across the rows (owner 2026-12-26)
+  const tone = Math.abs(w.total) < 0.05 ? 'bw-even' : w.total < 0 ? 'bw-loss' : undefined;
   return (
     <span className="bstep-why">
-      <span className="bw-h"><b>{t.batch.why}</b><span className="sv">{t.trade.itemPts(w.total)}</span></span>
+      <span className={['bw-h', tone].filter(Boolean).join(' ')}><b>{t.batch.why}</b><span className="sv">{t.trade.itemPts(w.total)}</span></span>
       {w.rows.map((r) => (
         <span key={r.key} className={r.pts < 0 ? 'bw-loss' : undefined}>
-          <span>{gameSub(idx, r.key, 1).name}</span>
-          <span className="bw-v">{val(r.key, r.was)} → {val(r.key, r.now)}</span>
+          <span className="bw-n">{gameSub(idx, r.key, 1).name}</span>
+          <span className="bw-v"><span className="bw-a">{val(r.key, r.was)}</span>{' '}<span className="bw-ar">→</span>{' '}<span className="bw-b">{val(r.key, r.now)}</span></span>
           <span className="sv">{signed(t, r.pts)}</span>
         </span>
       ))}
