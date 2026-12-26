@@ -57,20 +57,20 @@ function DescLine({ ctx, t, w }: { ctx: Ctx; t: Texts; w: Exclude<Where, { n: nu
 // (`then`, owner 2026-11-28)
 interface StepText { title: string; hero: Char | null; paint?: { what: string; grade: ItemInput['grade'] }; cap?: string; grade?: ItemInput['grade']; kept?: { text: string; c: Char | null; x: ItemInput }; more: ReactNode[]; subs?: string[]; bt?: Bt; then?: Then; off?: ReactNode }
 // the Breakthrough right after an equip: the pips, the set-aside ones to unlock, the feed piece by piece
-interface Then { from: number | null; to: number | null; n: number; unlock: number; takeOff: number; mats: ReactNode[] }
+interface Then { from: number | null; to: number | null; steps: number; unlock: number; takeOff: number; mats: ReactNode[] }
 // a Breakthrough step (owner 2026-10-10, «target card + pips»): the target as a card — its item, all its substats and its
 // tiers: the T it has as filled pips, the ones this feed adds in the gain colour, «T1 → T3» (HISTORY.md 0270). A «T?»
 // target (an old record) has no start: only the added pips, «+2», or «T4» when the feed reaches it — and the feed hanging
 // under it
-interface Bt { piece: ItemInput; n: number; from: number | null; to: number | null; mats: ReactNode[] }
+interface Bt { piece: ItemInput; steps: number; from: number | null; to: number | null; mats: ReactNode[] }
 
 const Chips = ({ x }: { x: ItemInput }) => <span className="bt-chips">{Object.entries(x.subs).map(([k, v]) => <SubToken key={k} stat={k} lit={v} />)}</span>;
 // a piece of the feed: the item in the grade's colour (a weapon or accessory), then its substats as chips
 function MatLine({ ctx, x }: { ctx: Ctx; x: ItemInput }) {
   return <>{!isArmor(x.slot) && <span className={`gname ${gradeTone(x.grade)}`}>{itemCaption(ctx.idx, x)}{x.bt === 4 ? '\u00A0·\u00A0T4' : ''}</span>}<Chips x={x} /></>;
 }
-function Pips({ bt }: { bt: Pick<Bt, 'from' | 'to' | 'n'> }) {
-  const from = bt.from ?? 0, upTo = bt.to ?? Math.min(4, bt.n);
+function Pips({ bt }: { bt: Pick<Bt, 'from' | 'to' | 'steps'> }) {
+  const from = bt.from ?? 0, upTo = bt.to ?? Math.min(4, bt.steps);
   const to = bt.from !== null ? `T${bt.from} → T${upTo}` : upTo >= 4 ? 'T4' : `+${upTo}`;
   return <span className="bt-pips" aria-label={to}>{[1, 2, 3, 4].map((k) => <i key={k} className={k <= from ? 'have' : k <= upTo ? 'gain' : ''} />)}{to}</span>;
 }
@@ -124,7 +124,7 @@ function keptText(ctx: Ctx, t: Texts, k: Kept): { text: string; c: Char | null; 
 const matsOf = (ctx: Ctx, t: Texts, f: Feed): ReactNode[] =>
   f.mats.map(({ where: w, input: x }) => ('n' in w ? <MatLine ctx={ctx} x={x} /> : <DescLine ctx={ctx} t={t} w={w} />));
 const thenOf = (ctx: Ctx, t: Texts, f: Feed | undefined): Then | undefined =>
-  f && { from: f.from, to: f.to, n: f.n, unlock: f.unlock, takeOff: f.takeOff, mats: matsOf(ctx, t, f) };
+  f && { from: f.from, to: f.to, steps: f.steps, unlock: f.unlock, takeOff: f.takeOff, mats: matsOf(ctx, t, f) };
 
 // an equip step's last line: what becomes of the piece the game takes off the hero (owner 2026-11-29) — «Снятая броня —
 // Epic: просто в инвентарь, ничего не делай», «Снятая броня — наденешь на Aisla (шаг ниже)»; the hero it names, tagged
@@ -217,7 +217,7 @@ function stepText(ctx: Ctx, t: Texts, s: Step): StepText {
       const mats = matsOf(ctx, t, s);
       const unlock = [...(s.unlock ? [t.batch.btUnlock(s.unlock)] : []), ...(s.takeOff ? [t.batch.takeOff(s.takeOff)] : [])];
       const paint = 'worn' in tg ? undefined : paintOf(ctx, t, tg.where);
-      if (s.piece) return { title: t.batch.btStep(where, s.n), hero, paint, more: unlock, bt: { piece: s.piece, n: s.n, from: s.from, to: s.to, mats } };
+      if (s.piece) return { title: t.batch.btStep(where, s.n), hero, paint, more: unlock, bt: { piece: s.piece, steps: s.steps, from: s.from, to: s.to, mats } };
       return { title: t.batch.btStep(where, s.n), hero, paint, cap, grade: undefined, more: [...unlock, t.batch.btFeed, ...mats.map((m, i) => <span key={i}>{m}</span>)] };
     }
     case 4: {

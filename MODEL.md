@@ -205,7 +205,10 @@ Heroes replaced by their Core Fusion (`ctx.off`) and heroes that cannot wear the
       slot/set/grade; Legendary weapon/accessory same item; Epic any of that slot), and *worth a Breakthrough*
       (`btWorth`): armor that passes the bar (stopgap Epic armor included — owner Q1: T4 counts toward the set bonus);
       weapon/accessory only if `keep` (a Legendary from the hero's list with the right main). Best target (most points)
-      first. A **T4 piece nobody wears or keeps is feed too** and lifts the target straight to T4 (commit `f5612c9`).
+      first. A **T4 piece nobody wears or keeps is feed too** and lifts the target straight to T4 (commit `f5612c9`). **A feed carries
+      its own T** (owner 2026-12-26, seen in the game: a T0 piece fed a T1 one is T2): it gives the target one step plus its own T
+      (`item:feedGain`, T4 = all four; «T?» — one step), the target stops at T4. So the T4 rule is the top of one rule, not a
+      special case: a T3 piece fills a T0 target as well.
    b. **reserve** — a weak piece kept for a future strong one (§5 item 5): the pool's reserve rules, at most
       `CFG.reservePerHero = 4` per hero per kind (a full T0 → T4) and `CFG.reserveMax = 8` of one kind over all heroes
       (`reservesOf`); the hero who already holds a look-alike is named first. A Legendary reserve is not covered by a
@@ -243,7 +246,8 @@ Heroes replaced by their Core Fusion (`ctx.off`) and heroes that cannot wear the
    the piece or has it set aside and never changes the verdict or the batch (owner, 2026-10-12).
 
 **Feed (`reserveBt`).** A good new piece eats reserves of its kind: the hero's own first (`heroOutcome`), then other
-heroes' (`feedFrom`), up to `feedsLeft = 4 − T` (the new piece's exact T; «T?» counts as T0 — up to 4). Not for a stopgap weapon/accessory, not when the piece
+heroes' (`feedFrom`), up to `feedsLeft = 4 − T` **steps** (the new piece's exact T; «T?» counts as T0 — up to 4; each reserve gives
+`feedGain` = 1 + its own T, `item:takeFeeds`: the reserves in order until the steps reach `feedsLeft`). Not for a stopgap weapon/accessory, not when the piece
 fails the bar. **Breakthrough rules by kind:** armor — every piece that passes the bar (Epic stopgap armor is fed, Q1);
 weapon/accessory — only "Keep" (rec); **Epic weapons/accessories are never fed or targets** (no Epic is `rec`), spare
 Epic copies go to dismantle; a T4 piece nobody wears = feed. "Upgrading" lines (`eval/verdict/upgrade:upgradePlan`)
@@ -445,12 +449,12 @@ It reuses the model: `world:worldOf` builds each hero's **gauge** from `piecePoi
 (`batch.ts`): a typed piece, "E · worn" by a hero, "🔒" locked set-aside; all hold a position `#n` in the game list.
 
 1. **Order**: strongest outcome first judged against the real store (wear > keep > material > maybe > junk), then the
-   bigger gain (wear dV / keep margin); a T4 piece first among equals; then content, then `#n`. The entered order never
+   bigger gain (wear dV / keep margin); the higher T first among equals (its feed gives more, a T4 piece fills a target at once); then content, then `#n`. The entered order never
    decides a fate.
 2. **Decisions are applied to a copy of the store** with the usual operations (`putOn`, `stashOn`, `removeFrom`), so
    later pieces see earlier keepers. Wear → `putOn` (the piece it replaces and other heroes' reserves it eats get lines
-   of their own); keep/reserve → `stashOn`; material-now → feed (`feeds` per target, up to `capOf = 4 − T`, «T?»
-   up to 4; a T4 piece fills what is left and the target is `full`, not offered again — the spare feed goes to the next
+   of their own); keep/reserve → `stashOn`; material-now → feed (`feeds` per target — **steps**, up to `feedsLeft = 4 − T`, «T?»
+   up to 4; a piece gives `feedGain` = 1 + its own T, owner 2026-12-26; one that fills what is left makes the target `full`, not offered again — the spare feed goes to the next
    target or to dismantle); «Спорно» (only heroes outside the roster want it) is junk.
 3. **One piece — one fate.** A record the plan itself made and a later "Equip" takes off or drops is fixed: eaten → "feed"
    for the eater; held → "set aside"; gone → **re-plan round** without that hero for that line (`skipKey`, an internal
@@ -461,7 +465,7 @@ It reuses the model: `world:worldOf` builds each hero's **gauge** from `piecePoi
    and a feed makes none); if it is now material it feeds (a piece taken off one hero and worn by another can
    feed a piece that reached a hero later); a stranded feed that finds no target becomes junk, and its count is dropped
    so "T4" never lands on a gone record.
-5. **T marks**: a fed piece with a known T gets T + n (n feeds; a T4 piece in them — T4), a recorded one through an
+5. **T marks**: a fed piece with a known T gets T + n (n — the steps the feeds give, each 1 + its own T; a T4 piece in them — T4), a recorded one through an
    op `{bt, was}` for "Undo" (a record the plan made goes away with its own undo). A «T?» piece gets "T4" only when fed
    four times (from any tier the game takes no more than it needs); a recorded «T?» piece fed fewer than four keeps «T?»
    and raises the footnote (tap its T after the Breakthrough). Counts: wear, keep (+ reserves), feed, junk.
@@ -488,7 +492,7 @@ It reuses the model: `world:worldOf` builds each hero's **gauge** from `piecePoi
    the only reason (total under 1 point), «Legendary вместо Epic — основной стат больше». A substat the hero's chain doesn't count has
    no row; an empty slot has no block. The header carries the total.
    Stage 3 keeps the other targets (worn or set aside before the batch), where any piece of the kind will do. The Breakthrough card shows the target's T as filled pips and the steps
-   the feed adds in the gain colour, «T1 → T3» (`walk:btRange`; a T4 piece in the feed fills it to T4); a «T?» target
+   the feed adds in the gain colour, «T1 → T3» (`walk:btRange`: each piece gives 1 + its own T, a T4 piece fills it to T4; `Feed.steps` is the «+2» of a «T?» target); a «T?» target
    shows only the added pips, «+n», or «T4» when the feed reaches four. Several identical pieces in the game — take the
    first. The titles: equip «Hero → caption»; lock — the piece's caption; a lock of a set-aside record (`Where.was`
    'stash' — locked in the game already) adds «уже под замком — просто отметь» (owner 2026-12-05, review 0153 Q5).
@@ -550,7 +554,7 @@ It reuses the model: `world:worldOf` builds each hero's **gauge** from `piecePoi
 - Look-alike entries (same piece entered twice) can get a double line or none; line keys of taken-off pieces («n~k») move
   when a piece is added — their «Не брать» and «Отдать» keys with them (a give may land on another taken-off piece);
   walk ticks go stale when the store changes («Разобрать скамейку» guards its own, §17 item 6).
-- A T4 piece and other feed going to one target waste feed (T4 piece first among equals helps; 836 of 6,000 synthetic
+- A big feed (a T4 piece, or several carrying T) and other feed going to one target waste feed (the higher T first among equals helps; 836 of 6,000 synthetic
   batches, 46 of 450 real).
 - Plan time on a laptop: ~60–180 ms for 25–60 pieces, worst 0.36 s (60 Legendary); about 0.5–1.4 s per tap on a phone
   (it is recomputed on every change of the batch while the plan or walk is open).

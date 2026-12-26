@@ -17,7 +17,7 @@
 // A piece the batch doesn't hold (a taken-off piece with no «E» entry, a set-aside record) is named by its description.
 import type { Char, SlotId } from '@/game/data/types';
 import type { Piece } from '@/features/gear/model/gear';
-import type { Bt, ItemInput } from '@/game/item/item';
+import { FEEDS, feedGain, type Bt, type ItemInput } from '@/game/item/item';
 import { inputOfPiece, wornAtEnd, type Fate, type Line, type Plan, type Target } from './plan';
 
 // where a piece is: an entry of the batch (n — its number), or only a description (piece + its hero — taken off or set aside;
@@ -29,7 +29,8 @@ export type Where = { n: number } | { off: Piece; c: Char; was: 'worn' | 'stash'
 export interface Kept { n: number; input: ItemInput; c: Char; why: 'keep' | 'reserve' | 'same' }
 // the feed of one target: how many, how many of them are set-aside records (unlock first), how many a bench hero still
 // wears (take off first), each piece; the target's T before and after (btRange)
-export interface Feed { n: number; unlock: number; takeOff: number; mats: { where: Where; input: ItemInput }[]; from: Bt | null; to: Bt | null }
+// (steps — what the feed adds to the target's T: a piece gives 1 + its own T; with an unknown target T it is the «+2» on the pips)
+export interface Feed { n: number; unlock: number; takeOff: number; mats: { where: Where; input: ItemInput }[]; from: Bt | null; to: Bt | null; steps: number }
 // what becomes of the piece an equip takes off the hero in the game — the equip step says it, not only a later stage
 // (owner 2026-11-29): an Epic just goes to the inventory; a Legendary is locked (kept for a hero, or a reserve), worn by
 // another hero (a step below), fed (to this step's own Breakthrough, or to another target) or dismantled
@@ -59,11 +60,12 @@ export interface Walk {
   steps: Step[];       // in walk order: stage 1…4
 }
 
-// the target's T before and after the feed: one piece — one step, a T4 piece fills it to T4; «T?» is known only at T4
-export function btRange(from: Bt | null, mats: readonly { input: ItemInput }[]): { from: Bt | null; to: Bt | null } {
-  const gain = mats.some((m) => m.input.bt === 4) ? 4 : mats.length;
-  if (from === null) return { from, to: gain >= 4 ? 4 : null };
-  return { from, to: Math.min(4, from + gain) as Bt };
+// the target's T before and after the feed: each piece gives one step and its own T (owner 2026-12-26: a T0 piece fed a T1 one
+// is T2; a T4 piece fills it to T4); steps — what the feed adds, at most 4. «T?» is known only at T4
+export function btRange(from: Bt | null, mats: readonly { input: ItemInput }[]): { from: Bt | null; to: Bt | null; steps: number } {
+  const steps = Math.min(FEEDS, mats.reduce((n, m) => n + feedGain(m.input), 0));
+  if (from === null) return { from, to: steps >= FEEDS ? 4 : null, steps };
+  return { from, to: Math.min(4, from + steps) as Bt, steps };
 }
 
 // bench — «Разобрать скамейку»: an entry's own description (the bench hero's piece, worn — 'on' — or set aside), instead of
@@ -77,7 +79,7 @@ export function walkOf(plan: Plan, bench?: (n: number) => Exclude<Where, { n: nu
   const junk: { where: Where; input: ItemInput }[] = [];
   let unlockJunk = 0;                              // set-aside records among them: locked in the game, the dismantle skips them
   let offJunk = 0;                                 // pieces a bench hero still wears: take them off first
-  const feeds = new Map<string, Omit<Extract<Step, { stage: 3 }>, 'key' | 'stage' | 'from' | 'to'>>();
+  const feeds = new Map<string, Omit<Extract<Step, { stage: 3 }>, 'key' | 'stage' | 'from' | 'to' | 'steps'>>();
   const takenFrom = new Map<string, Set<string>>(); // a target's feed taken off heroes by other equips: «hero:slot»
   const lineOf = (n: number) => plan.lines.find((l) => l.n === n && !l.off);
   // why an entry line's piece stays; a taken-off piece has its description instead (no number)

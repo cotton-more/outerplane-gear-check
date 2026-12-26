@@ -10,7 +10,7 @@ import { partKey, profileFor, type Profile } from '@/game/build/profile';
 import { scoreBuild, tempOk } from '@/game/build/score';
 import { itemMains } from '@/game/item/mains';
 import { dropSubs } from '@/game/item/subs';
-import { feedsLeft, sameForBt, type ItemInput } from '@/game/item/item';
+import { feedGain, feedsLeft, sameForBt, takeFeeds, type ItemInput } from '@/game/item/item';
 import { armorBar } from '@/features/eval/verdict/bar';
 import type { Piece } from './model/gear';
 import { fit, wearable } from './model/vs';
@@ -93,8 +93,9 @@ export function heroOutcome(hp: HeroPool, x: Piece): HeroRes {
   const top = heldHere.length ? Math.max(...heldHere.map(val)) : 0;
   const withBest = bestLayout(P, [...pool, x], { eligible: eligibleIn(P, wornIds, [...pool, x], x) });
   const uses = withBest.layout[x.slot]?.id === x.id;
-  const own = btWorth(P, x) ? (info.reserve.get(reserveKey(x)) ?? []).map((id) => pool.find((p) => p.id === id))
-    .filter((p): p is Piece => !!p && sameForBt(x, p)).slice(0, feedsLeft(x)) : [];
+  // the hero's own reserves the new piece eats: as many as lift it to T4 (a reserve's own T goes with it, item.ts feedGain)
+  const own = btWorth(P, x) ? takeFeeds(x, (info.reserve.get(reserveKey(x)) ?? []).map((id) => pool.find((p) => p.id === id))
+    .filter((p): p is Piece => !!p && sameForBt(x, p))) : [];
   const base: HeroRes = {
     c: hp.c, kind: 'none', temp: filler || (!bar.keep && bar.temp), bar: pass, pts: px, dV: withBest.value.v - info.value.v, margin: vx - top,
     slotEmpty: !info.layout[x.slot], filler, replaced: null, rankUp: withBest.value.rank > info.value.rank,
@@ -229,7 +230,7 @@ export const rosterChars = (ctx: Ctx): Char[] =>
 // Q4): a bench hero's reserves feed anyone (bench = donor); a core hero's reserves wait for the core — a hero outside the
 // core doesn't eat them (T4 feed goes to the core first)
 function feedFrom(ctx: Ctx, hps: HeroPool[], x: Piece, h: HeroRes): HeroRes {
-  let left = feedsLeft(x) - h.reserveBt.length;
+  let left = feedsLeft(x) - h.reserveBt.reduce((n, f) => n + feedGain(f.piece), 0); // steps still to T4
   if (!h.bar || (!isArmor(x.slot) && h.temp) || left <= 0) return h; // a stopgap weapon or accessory isn't fed
   const fed = [...h.reserveBt];
   const outside = ctx.focus && levelOf(ctx, h.c.id) !== 'core';
@@ -239,7 +240,7 @@ function feedFrom(ctx: Ctx, hps: HeroPool[], x: Piece, h: HeroRes): HeroRes {
       const p = hp.pieces.find((q) => q.id === id);
       if (!p || !sameForBt(x, p) || left <= 0) continue;
       fed.push({ piece: p, of: hp.c });
-      left--;
+      left -= feedGain(p);
     }
   }
   return fed.length === h.reserveBt.length ? h : { ...h, reserveBt: fed };

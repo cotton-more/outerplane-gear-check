@@ -4,7 +4,7 @@
 // piece feeds a keeper of its grade, set and slot instead of going to dismantle. One piece — one fate.
 import type { Char } from '@/game/data/types';
 import type { Ctx } from '@/game/context';
-import { FEEDS, feedsLeft, type Bt, type ItemInput } from '@/game/item/item';
+import { FEEDS, feedGain, feedsLeft, type Bt, type ItemInput } from '@/game/item/item';
 import { activePieces, pieceInput, type GearStore, type Piece } from '@/features/gear/model/gear';
 import { putOn, removeFrom, removeUndo, stashOn, undoPut, type PutResult } from '@/features/gear/pool';
 import { heroPool, verdictOf, weighed, type HeroPool, type Pools, type Result, type Same } from '@/features/gear/verdict';
@@ -122,15 +122,15 @@ function pass(ctx: Ctx, pools: (st: GearStore) => Pools, base: GearStore, entrie
   const optsOf = (line: string, keys: ReadonlySet<string> = skip) => ({ skip: keysOf(keys, line), give: keysOf(give, line) });
   const order = entries
     .map((e, i) => ({ n: e.n ?? i + 1, e, s: scoreOf(ctx, verdictOf(ctx, pools(base), e.input, { twin: e.twin, ...optsOf(String(e.n ?? i + 1)) })), k: contentKey(e.input) }))
-    // a T4 piece first among equals: as feed it fills its target at once, the others go to the next target
-    .sort((a, z) => z.s[0] - a.s[0] || z.s[1] - a.s[1] || Number(z.e.input.bt === 4) - Number(a.e.input.bt === 4)
+    // the higher T first among equals: as feed it gives its target more (a T4 piece fills it at once), the others go to the next
+    .sort((a, z) => z.s[0] - a.s[0] || z.s[1] - a.s[1] || (z.e.input.bt ?? 0) - (a.e.input.bt ?? 0)
       || (a.k < z.k ? -1 : a.k > z.k ? 1 : 0) || a.n - z.n);
 
   let st = base;
   const ops: Op[] = [];
   const made = new Map<string, number>();       // record made by the plan for an entry → #n
   const madeBy = new Map<string, string>();     // every record the plan made → its line
-  const feeds = new Map<string, number>();      // target record → pieces it gets
+  const feeds = new Map<string, number>();      // target record → steps it gets (each piece: feedGain — its T goes with it)
   const full = new Set<string>();
   const fates = new Map<string, Fate>();
   type OffLine = { id: string; n: number } & Off;
@@ -147,9 +147,9 @@ function pass(ctx: Ctx, pools: (st: GearStore) => Pools, base: GearStore, entrie
     return o;
   };
 
-  // feed the best target of a «material now» verdict: one of the 4 − T it takes, or all of them from a T4 piece — the game
-  // lifts the target straight to T4 (owner 2026-10-09). A target at its cap is never fed: it joins `full` and the verdict is
-  // asked again (the next target, or nothing — «Разобрать»)
+  // feed the best target of a «material now» verdict: the steps of the piece (1 + its own T, owner 2026-12-26 — a T4 piece
+  // lifts the target straight to T4, owner 2026-10-09) up to the 4 − T it takes. A target at its cap is never fed: it joins
+  // `full` and the verdict is asked again (the next target, or nothing — «Разобрать»)
   const feedTo = (first: Result, x: ItemInput, ask: (full: ReadonlySet<string>) => Result | null): Fate => {
     let r: Result | null = first;
     const skipFull = new Set(full);
@@ -158,7 +158,7 @@ function pass(ctx: Ctx, pools: (st: GearStore) => Pools, base: GearStore, entrie
       const tg = r.now[0];
       const cap = feedsLeft(tg.piece), had = feeds.get(tg.piece.id) ?? 0;
       if (had >= cap) { full.add(tg.piece.id); skipFull.add(tg.piece.id); r = ask(skipFull); continue; }
-      const k = x.bt === 4 ? cap : had + 1;
+      const k = Math.min(cap, had + feedGain(x));
       feeds.set(tg.piece.id, k);
       if (k >= cap) full.add(tg.piece.id);
       const of = made.get(tg.piece.id);
@@ -203,8 +203,8 @@ function pass(ctx: Ctx, pools: (st: GearStore) => Pools, base: GearStore, entrie
       const h = r.named[0];
       const eaten = (p: Piece) => {
         const L = madeBy.get(p.id);
-        const k = (feeds.get(res.id) ?? 0) + 1, cap = feedsLeft(res.piece);
-        if (!L || !h.reserveBt.some((f) => f.piece.id === p.id) || fates.get(L)?.kind !== 'reserve' || k > cap) return;
+        const had = feeds.get(res.id) ?? 0, cap = feedsLeft(res.piece), k = Math.min(cap, had + feedGain(p));
+        if (!L || !h.reserveBt.some((f) => f.piece.id === p.id) || fates.get(L)?.kind !== 'reserve' || had >= cap) return;
         feeds.set(res.id, k);
         if (k >= cap) full.add(res.id);
         fates.set(L, { kind: 'feed', to: entry ? { entry: n } : { c, piece: res.piece } });

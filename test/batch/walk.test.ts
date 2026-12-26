@@ -98,15 +98,25 @@ describe('the walk', () => {
   });
 
   // HISTORY.md 0270: the Breakthrough step carries the target's T before and after the feed
-  it('btRange: T + feeds, a T4 piece fills to T4; «T?» is known only when the feed reaches T4', () => {
-    const m = (...bts: (0 | 4 | null)[]) => bts.map((bt) => ({ input: { ...inputOfPiece(weak('m')), bt } }));
-    expect(btRange(1, m(0, 0))).toEqual({ from: 1, to: 3 });
-    expect(btRange(2, m(0, 0))).toEqual({ from: 2, to: 4 });
-    expect(btRange(3, m(4))).toEqual({ from: 3, to: 4 });
-    expect(btRange(0, m(null))).toEqual({ from: 0, to: 1 });
-    expect(btRange(null, m(0, 0))).toEqual({ from: null, to: null });
-    expect(btRange(null, m(0, 0, 0, 0))).toEqual({ from: null, to: 4 });
-    expect(btRange(null, m(4))).toEqual({ from: null, to: 4 });
+  it('btRange: each feed gives a step and its own T, a T4 piece fills to T4; «T?» is known only when the feed reaches T4', () => {
+    const m = (...bts: (0 | 1 | 2 | 3 | 4 | null)[]) => bts.map((bt) => ({ input: { ...inputOfPiece(weak('m')), bt } }));
+    expect(btRange(1, m(0, 0))).toEqual({ from: 1, to: 3, steps: 2 });
+    expect(btRange(2, m(0, 0))).toEqual({ from: 2, to: 4, steps: 2 });
+    expect(btRange(3, m(4))).toEqual({ from: 3, to: 4, steps: 4 });
+    expect(btRange(0, m(null))).toEqual({ from: 0, to: 1, steps: 1 });
+    expect(btRange(null, m(0, 0))).toEqual({ from: null, to: null, steps: 2 });
+    expect(btRange(null, m(0, 0, 0, 0))).toEqual({ from: null, to: 4, steps: 4 });
+    expect(btRange(null, m(4))).toEqual({ from: null, to: 4, steps: 4 });
+  });
+  // owner 2026-12-26: a piece's own T goes to the target with it — a T0 piece fed a T1 one is T2
+  it('btRange: the feed\'s own T goes with it — T0 + a T1 piece = T2, T0 + T3 = T4, a T1 + a T1 fill a T0 one', () => {
+    const m = (...bts: (0 | 1 | 2 | 3 | 4 | null)[]) => bts.map((bt) => ({ input: { ...inputOfPiece(weak('m')), bt } }));
+    expect(btRange(0, m(1))).toEqual({ from: 0, to: 2, steps: 2 });
+    expect(btRange(0, m(3))).toEqual({ from: 0, to: 4, steps: 4 });
+    expect(btRange(0, m(1, 1))).toEqual({ from: 0, to: 4, steps: 4 });
+    expect(btRange(1, m(2))).toEqual({ from: 1, to: 4, steps: 3 });
+    expect(btRange(null, m(1))).toEqual({ from: null, to: null, steps: 2 });      // «T?» target: «+2», not a known T
+    expect(btRange(null, m(1, 2))).toEqual({ from: null, to: 4, steps: 4 });
   });
   it('a worn T1 helmet fed by two weak copies: the step says T1 → T3', () => {
     const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), { ...good('cH'), bt: 1 }] });

@@ -276,3 +276,24 @@ describe('equip step: «Против нынешней» — why the new piece co
     expect(whyRows('en', c2, b, plan(c2, s2, b))).toEqual([]);
   });
 });
+
+// owner 2026-12-26: a piece's own T goes to the target with it — the equip step's pips say T0 → T2 when the T1 piece it takes
+// off is fed to the new T0 one
+describe('equip step: the Breakthrough pips count the feed\'s own T', () => {
+  const pips = (ctx: Ctx, b: Batch, p: Plan): string[] => {
+    const html = renderToStaticMarkup(createElement(IndexContext.Provider, { value: idx }, createElement(LangContext.Provider, { value: TEXTS.en },
+      createElement(BatchWalk, { ctx, done: b.done, plan: p, walk: walkOf(p), note: '', onTick: () => {}, onDone: () => {} }))));
+    return [...new JSDOM(`<body>${html}</body>`).window.document.body.querySelectorAll('.bt-pips')].map((x) => x.getAttribute('aria-label') ?? '');
+  };
+  it('a T0 piece put on, the T1 piece it takes off fed to it: «T0 → T2», not «T0 → T1»', () => {
+    const old = { ...weak('old'), lit: { SPD: 1, RES: 1, EFF: 1, HP: 2 }, bt: 1 as const };
+    const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), old] });
+    const b = batchOf([piece(good('g'))]);
+    expect(pips(ctx, b, plan(ctx, st, b))).toEqual(['T0 → T2']);
+  });
+  it('a Breakthrough step of a worn target: a T1 piece from the batch gives it two steps', () => {
+    const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), good('cH')] });
+    const b = batchOf([piece({ ...weak('f'), bt: 1 })]);
+    expect(pips(ctx, b, plan(ctx, st, b))).toEqual(['T0 → T2']);
+  });
+});

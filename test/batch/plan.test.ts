@@ -6,7 +6,7 @@ import type { ItemInput } from '@/game/item/item';
 import type { GearStore, Piece, Worn } from '@/features/gear/model/gear';
 import { inputOfPiece, planBatch, skipKey, undoPlan, type Entry, type Fate, type Plan } from '@/features/batch/plan';
 import { poolView } from '@/features/gear/pool';
-import { verdictOf } from '@/features/gear/verdict';
+import { heroPool, verdictOf } from '@/features/gear/verdict';
 import { char, gen, idx, mk, prof, randArmor } from '../gear/statSets';
 
 // store: pools by hero name; worn — by default everything in the pool is worn
@@ -165,6 +165,20 @@ describe('plan of a batch', () => {
     const fed = plan.lines.filter((l) => l.fate.kind === 'feed' && 'entry' in l.fate.to && l.fate.to.entry === 1);
     expect(fed).toHaveLength(4);
     expect(plan.lines.filter((l) => l.fate.kind === 'feed')).toHaveLength(4);
+  });
+
+  // owner 2026-12-26: a reserve's own T goes with it — two T1 reserves lift a new T0 piece to T4 (the verdict counts steps, not
+  // pieces), and the plan's lines agree: two feeds, the third reserve is dismantled
+  it('the reserves a new piece eats are counted in steps: two T1 reserves are all four', () => {
+    const r = (id: string, i: number) => ({ ...weak(id), lit: { SPD: 1, RES: 1, EFF: 1 + (i >> 1), HP: 1 + (i % 2) }, bt: 1 as const });
+    const list = [sG(), sB(), r('r1', 0), r('r2', 1), r('r3', 2)];
+    const { ctx, st } = world(['Caren'], { Caren: list }, { Caren: ['sG', 'sB'] });
+    const hp = heroPool(ctx, char('Caren'), list, new Set(['sG', 'sB']), null, null)!;
+    const res = verdictOf(ctx, () => hp, inputOfPiece(good('L2')), {})!;
+    expect(res.named[0].reserveBt.map((f) => f.piece.id)).toEqual(['r1', 'r2']);       // was r1, r2, r3 (4 pieces at most)
+    const plan = planBatch(ctx, st, [E(good('L2'))]);
+    expect(plan.lines.map((l) => l.fate.kind)).toEqual(['wear', 'feed', 'feed', 'junk']);
+    expect(plan.lines[0].fate).toMatchObject({ kind: 'wear', t4: true });
   });
 
   it('a piece the plan put on and a later «Надень» took off has one line — its own, matching the final store (seed 358)', () => {
@@ -373,6 +387,44 @@ describe('a junk piece feeds a piece that reached a hero later', () => {
     expect(lines).toContainEqual(['1~1', 'wear', 'Caren']);
     expect(plan.lines.find((l) => l.n === 2 && !l.off)!.fate).toMatchObject({ kind: 'feed', to: { c: { name: 'Caren' } } });
     expect(problems(st, plan)).toEqual([]);
+  });
+});
+
+// owner 2026-12-26: a piece's own T goes to the target with it — each feed gives a step and its T; the target stops at T4
+describe('the feed carries its own T', () => {
+  const feedT = (id: string, bt: 0 | 1 | 2 | 3 | 4 | null, i = 0) => E({ ...weak(id), lit: { SPD: 1, RES: 1 + (i % 2), EFF: 1 + (i >> 1), HP: 1 }, bt: bt as Piece['bt'] });
+  const toFor = (plan: Plan) => plan.lines.map((l) => l.fate.kind);
+  it('a T1 piece fed to a T0 target makes it T2 (not T1)', () => {
+    const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), good('cH')] });
+    const plan = planBatch(ctx, st, [feedT('f', 1)]);
+    expect(plan.lines[0].fate).toMatchObject({ kind: 'feed', to: { piece: { id: 'cH' } } });
+    expect(plan.st.pieces.cH.bt).toBe(2);
+    expect(plan.ops.filter((o) => 'bt' in o)).toEqual([{ bt: 'cH', was: 0 }]);
+  });
+  it('two T1 pieces fill a T0 target (2 + 2 steps): marked T4, the third piece is not fed to it', () => {
+    const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), good('cH')] });
+    const plan = planBatch(ctx, st, [feedT('a', 1, 0), feedT('b', 1, 1), feedT('c', 0, 2)]);
+    expect(toFor(plan).filter((k) => k === 'feed')).toHaveLength(2);
+    expect(plan.st.pieces.cH.bt).toBe(4);
+    expect(plan.t4).toEqual(['cH']);
+  });
+  it('a T3 piece fills a T0 target at once, like a T4 one', () => {
+    const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), good('cH')] });
+    const plan = planBatch(ctx, st, [feedT('a', 3, 0), feedT('b', 0, 1)]);
+    expect(plan.lines[0].fate).toMatchObject({ kind: 'feed', to: { piece: { id: 'cH' } } });
+    expect(plan.lines[1].fate.kind).not.toBe('feed');
+    expect(plan.st.pieces.cH.bt).toBe(4);
+  });
+  it('a «T?» piece carries nothing we can claim: one step', () => {
+    const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), { ...good('cH'), bt: 1 }] });
+    const plan = planBatch(ctx, st, [feedT('a', null)]);
+    expect(plan.st.pieces.cH.bt).toBe(2);
+  });
+  it('the owner case: the new T0 piece goes on, the T1 piece it takes off is fed to it — its line says T2', () => {
+    const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), { ...weak('old'), lit: { SPD: 1, RES: 1, EFF: 1, HP: 2 }, bt: 1 }] });
+    const plan = planBatch(ctx, st, [E({ ...good('g'), bt: 0 })]);
+    expect(plan.lines[0].fate).toMatchObject({ kind: 'wear', endBt: 2 });
+    expect(plan.lines[1]).toMatchObject({ off: { piece: { id: 'old' }, was: 'worn' }, fate: { kind: 'feed', to: { entry: 1 } } });
   });
 });
 

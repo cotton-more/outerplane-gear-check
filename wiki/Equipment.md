@@ -257,7 +257,8 @@ The stamp is always about **the piece being rated**:
   the piece with its substats (or "Feed 3 from Caren and Rin's reserve into this one (any of the set-aside ones)"). "Equip" then
   removes that reserve record ("Removed the weak … from Caren's reserve — it goes to Breakthrough.", with "Undo"). A
   T4 piece nobody wears is material too, and in the game it lifts the target straight to T4: "this one is T4 —
-  Anarky's armor goes straight to T4". A Legendary weapon
+  Anarky's armor goes straight to T4". A piece carries its own T into the Breakthrough: each piece gives the target one step
+  plus its own T (a T0 piece fed a T1 one becomes T2; a T3 piece takes a T0 one to T4), and the plan counts it that way. A Legendary weapon
   or accessory that is the wrong main for a hero whose builds recommend it is kept in reserve too.
 - **Maybe** — suits only heroes outside your roster (the line says who).
 - **Dismantle** — nobody needs it: everyone already has as good, or it's weak. Dismantled a piece in the game? Remove

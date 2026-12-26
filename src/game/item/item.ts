@@ -22,6 +22,21 @@ export type Bt = 0 | 1 | 2 | 3 | 4;
 export const FEEDS = 4;
 // how many feeds a piece still takes to T4: 4 − T (exact T0–T4, HISTORY.md 0270); «T?» (null) counts from T0 — four
 export const feedsLeft = (x: { bt?: Bt | null }): number => Math.max(0, FEEDS - (x.bt ?? 0));
+// What one piece of feed gives its target: the step itself and the feed's own T — a piece's T goes to the target with it
+// (owner 2026-12-26: a T0 piece fed a T1 one is T2). A T4 piece is all four steps. «T?» (an old record) carries nothing we can
+// claim: one step. The target stops at T4, so the last piece may give more than it needs
+export const feedGain = (x: { bt?: Bt | null }): number => 1 + (x.bt ?? 0);
+// The pieces of `pool`, in order, a target takes before it is full (4 − T steps): each lifts it by `feedGain`, the last may overshoot
+export function takeFeeds<P extends { bt?: Bt | null }>(target: { bt?: Bt | null }, pool: readonly P[]): P[] {
+  const out: P[] = [];
+  let steps = 0;
+  for (const p of pool) {
+    if (steps >= feedsLeft(target)) break;
+    out.push(p);
+    steps += feedGain(p);
+  }
+  return out;
+}
 export const isBt = (v: unknown): v is Bt => v === 0 || v === 1 || v === 2 || v === 3 || v === 4;
 // A stored bt → Bt | null (HISTORY.md 0270). exact — the record was written with a «bt is exact» marker: a valid 0–4 is kept,
 // anything else is unknown (null). Not exact — written by the «T4» toggle era: 4 stays T4, 1–3 stay (old edits wrote them),
