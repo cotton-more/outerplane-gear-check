@@ -3,7 +3,7 @@
 import { GRADES, SLOTS, type Index } from '@/game/data';
 import type { Grade, SlotId } from '@/game/data/types';
 import type { Stage } from '@/game/context';
-import { charMatches, effectiveMode, type CharFilter, type ListAction } from '@/features/roster/charFilter';
+import { charMatches, effectiveMode, type CharFilter, type CharSort, type ListAction } from '@/features/roster/charFilter';
 import { EMPTY_ITEM, formReducer, type FormAction, type FormState } from '@/features/eval/form/formState';
 import type { Tab } from '@/shared/tab';
 
@@ -60,13 +60,13 @@ export interface Persisted {
   tab: Tab; slot: SlotId; grade: Grade;
   rosterOnly: boolean; stage: Stage; lv120: boolean; quirks: boolean; settingsOpen: boolean;
   // cOwned — «Мои» (и «Доодеть», который после перезапуска «Мои»): имя прежнее, чтобы прежняя версия страницы читала его как «только мои»
-  charId: string | null; cel: string; ccl: string; cOwned: boolean;
+  charId: string | null; cel: string; ccl: string; cOwned: boolean; cSort: CharSort;
 }
 
 export const toPersisted = (s: AppState): Persisted => ({
   tab: s.tab, slot: s.slot, grade: s.grade, rosterOnly: s.settings.rosterOnly,
   stage: s.settings.stage, lv120: s.settings.lv120, quirks: s.settings.quirks, settingsOpen: s.settingsOpen,
-  charId: s.charId, cel: s.cel, ccl: s.ccl, cOwned: s.cMode !== 'all',
+  charId: s.charId, cel: s.cel, ccl: s.ccl, cOwned: s.cMode !== 'all', cSort: s.cSort ?? 'name',
 });
 
 const oneOf = <T,>(v: unknown, allowed: readonly T[], d: T): T => (allowed.includes(v as T) ? (v as T) : d);
@@ -92,6 +92,7 @@ export function fromPersisted(saved: Partial<Record<keyof Persisted, unknown>> |
     cq: '',
     cel: oneOf(p.cel, ['', ...Object.keys(idx.D.elements)], ''),
     ccl: oneOf(p.ccl, ['', ...Object.keys(idx.D.classes)], ''),
+    cSort: oneOf(p.cSort, ['name', 'power'] as const, 'name'),
     cMode: bool(p.cOwned, false) ? 'mine' : 'all', // прежнее «показать и без билдов» (cAll) не читаем: такой галочки больше нет
   };
 }

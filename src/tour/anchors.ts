@@ -10,6 +10,7 @@ export const ANCHORS = [
   'wbudget', // the «Надето» heading that opens into stats, sets and passive
   'wcrit', // «Крит: 45%» under the chain on «Надето»
   'weff', // «Эфф: ≈ 233» under the crit line on «Надето» (HISTORY.md 0200-boss stage D)
+  'wpow', // «Сила ≈ 36 000» under the EFF line on «Надето» (HISTORY.md 0330)
   'hstars', // six stars before «Attacker · DPS» in the card header
   'pin', // «Закрепить набор» / «Закреплено: …» в карточке героя
   'fusion', // пометка «заменён Core Fusion X» на плитке X

@@ -6,11 +6,15 @@ import type { Char } from '@/game/data/types';
 // меньше 6 из 6; «Все» — с билдами, а героя без билдов находит только поиск
 export type CharMode = 'mine' | 'todress' | 'all'; // 'all' — в переключателе ничего не нажато
 
+// Порядок списка: по имени (всегда был) или по силе героя (game/stat/power, HISTORY.md 0330) — сильные сверху
+export type CharSort = 'name' | 'power';
+
 export interface CharFilter {
   cq: string;      // поиск по имени
   cel: string;     // стихия
   ccl: string;     // класс
   cMode: CharMode; // «Мои» и «Все» сохраняются, «Доодеть» — нет (после перезапуска «Мои»), как и поиск
+  cSort?: CharSort; // порядок: сохраняется; нет — по имени (старые состояния и тесты)
 }
 
 // Пока ростер пуст, режим «Все»: «Мои» и «Доодеть» показали бы пустоту (SPEC 6). Применяют те, кто знает ростер: список и
@@ -57,6 +61,10 @@ export function compareChars(a: Char, b: Char): number {
   if (pDiff !== 0) return pDiff;
   return a.name.localeCompare(b.name, 'en', { sensitivity: 'base' });
 }
+
+// «По силе»: сильные сверху, равные и герои без оценки (-1: старые данные) — по имени; сила берётся из `power` (id → сила)
+export const comparePower = (power: ReadonlyMap<string, number>) => (a: Char, b: Char): number =>
+  (power.get(b.id) ?? -1) - (power.get(a.id) ?? -1) || compareChars(a, b);
 
 // что список читает: фильтр и выбранный герой (его карточка)
 export interface ListState extends CharFilter { charId: string | null }

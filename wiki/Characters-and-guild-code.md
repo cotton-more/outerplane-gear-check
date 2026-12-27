@@ -20,7 +20,7 @@ Above the grid are two rows: search with the filter button, and the list mode wi
 hero without builds is found by name). Pressing the pressed mode again unpresses it. The numbers are the roster size and
 how many are left to dress. While the roster is empty there is no mode, only a hint about the star. Element and class
 are under the filter button (the number on it is how many are chosen); the chosen ones show as chips above the grid, ✕
-clears one, "Reset" in the filter clears both. "Mine" and "nothing pressed" are remembered, "To dress" isn't. **Trade** opens [the trade](Trading-gear) at "Who to re-dress?"; the team trade is on the «Team» tab.
+clears one, "Reset" in the filter clears both. The filter also has **"Order"**: "By name" (as always) or "By power" — the strongest first ([the power estimate](Equipment#the-hero-card)); it shows as a chip too and is remembered. "Mine" and "nothing pressed" are remembered, "To dress" isn't. **Trade** opens [the trade](Trading-gear) at "Who to re-dress?"; the team trade is on the «Team» tab.
 
 ### Levels: core, situational, bench
 

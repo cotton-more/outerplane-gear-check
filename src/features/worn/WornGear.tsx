@@ -10,10 +10,11 @@ import { useT } from '@/i18n';
 import type { Ctx } from '@/game/context';
 import { comboText } from '@/game/build/builds';
 import { wearAll } from '@/features/gear/pool';
+import type { Power } from '@/game/stat/power';
 import type { WornCrit, WornEff, WornView } from './wearing';
 import { EffNum } from './EffSheet';
 import type { GearApi } from '@/features/gear/store/useGear';
-import { SlotIcon, StatIcon } from '@/game/icons/Img';
+import { Icon, SlotIcon, StatIcon } from '@/game/icons/Img';
 import { CritBar, CritText, critZone } from './CritSheet';
 import { tour } from '@/tour/anchors';
 import { Pts, WornSets } from './WornSets';
@@ -83,6 +84,13 @@ function EffLine({ eff, onClick }: { eff: WornEff; onClick?: () => void }) {
     : <p className="wcrit weff" {...tour('weff')}>{body}</p>;
 }
 
+// «Сила ≈ 36 000 · вещи на +10» (HISTORY.md 0330): the same quiet line, the crossed swords of the game's Combat Power; the app reads
+// every worn piece at +10 and can't see the EE, talisman and gems, so it is an estimate — plain text, nothing to tap
+function PowerLine({ power }: { power: Power }) {
+  const t = useT();
+  return <p className="wcrit wpow" {...tour('wpow')}><Icon name="swords" /><span className="crit-t">{t.card.powerLine} <b>≈ {power.cp.toLocaleString(t.card.powerLocale)}</b> <span className="muted">· {t.card.powerNote}</span></span></p>;
+}
+
 // onEnter — «Ввести» у пустого слота; onWearAll — «Да, всё надето». Нет их — обучение и новая версия страницы: слоты
 // показываются, действий нет. share — «Поделиться» у заголовка (ShareButton). shown — карточка показа чужого героя
 // (DEVELOPMENT.md "features/worn"): строки вещей не кнопки, якорей обучения нет, «Что искать» нет; pinned — его закреплённый набор.
@@ -127,6 +135,7 @@ export function WornGear({ c, wv, ctx, gear, onOpenPiece, onEnter, onWearAll, on
         ))}
         {wv.crit && !shown && <CritLine c={c} crit={wv.crit} onClick={onCrit} />}
         {wv.eff && !shown && <EffLine eff={wv.eff} onClick={onEff} />}
+        {wv.power && !shown && <PowerLine power={wv.power} />}
         <WornSets idx={idx} wv={wv} t4={!shown} />
         {/* game-like cards (owner 2026-10-25, HISTORY.md 0260): weapon | accessory, a gap, then helmet | armor, gloves | boots;
             one per row where two don't fit (container query, chars.css) */}

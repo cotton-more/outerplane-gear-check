@@ -350,7 +350,7 @@ describe('reducer: слот и «Следующий»', () => {
 describe('сохранение в localStorage', () => {
   it('прежний набор полей без «показать и без билдов» (cAll)', () => {
     expect(Object.keys(toPersisted(fresh())).sort()).toEqual(
-      ['cOwned', 'ccl', 'cel', 'charId', 'grade', 'lv120', 'quirks', 'rosterOnly', 'settingsOpen', 'slot', 'stage', 'tab'].sort());
+      ['cOwned', 'cSort', 'ccl', 'cel', 'charId', 'grade', 'lv120', 'quirks', 'rosterOnly', 'settingsOpen', 'slot', 'stage', 'tab'].sort());
   });
 
   it('сохранённое состояние восстанавливается без потерь', () => {
@@ -362,6 +362,12 @@ describe('сохранение в localStorage', () => {
   it('битые и незнакомые значения заменяются значениями по умолчанию', () => {
     const s = fromPersisted({ slot: 'bogus', grade: 'mythic', tab: 'x', stage: 'late', charId: 'nobody', rosterOnly: 'yes' } as never, idx);
     expect([s.slot, s.grade, s.tab, s.settings.stage, s.charId, s.settings.rosterOnly]).toEqual(['gloves', 'unique', 'eval', 'grow', null, true]);
+  });
+
+  // «По силе» (HISTORY.md 0330): the list order is remembered; anything but the two known orders reads as «По имени»
+  it('the list order «По силе» survives a restart; a broken value is «По имени»', () => {
+    const back = (cSort: unknown) => fromPersisted(JSON.parse(JSON.stringify({ ...toPersisted(fresh()), cSort })), idx).cSort;
+    expect([back('power'), back('name'), back('bogus'), back(undefined)]).toEqual(['power', 'name', 'name', 'name']);
   });
 
   // 8. «Мои» и «Все» запоминаются, «Доодеть» — нет: после перезапуска «Мои»

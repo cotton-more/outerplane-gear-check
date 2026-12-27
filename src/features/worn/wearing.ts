@@ -13,6 +13,7 @@ import { bonusRows, type BonusRow } from '@/game/set/setBonus';
 import { setValue } from '@/game/set/setValue';
 import { statTotal } from '@/game/stat/total';
 import { effOf, effShown, type Eff, type EffCal, type EffShown } from '@/game/stat/eff';
+import { powerOf, type Power } from '@/game/stat/power';
 import { critNeed, effCal, pieceInput, type GearStore, type Piece } from '@/features/gear/model/gear';
 import { better, bestLayout, epicToLegend, fillerOf, gearRank, layoutValue, type Layout, type LayoutValue } from '@/features/gear/layout';
 import { milli, namedGain, THRESHOLD, type Fit } from '@/features/gear/model/vs';
@@ -85,6 +86,7 @@ export interface WornView {
   seek: SeekRow[];         // «Что искать»: 1–3 из 4, от ближнего, ничего не добавляющие скрыты; закреплён — только его набор
   crit: WornCrit | null;   // «Крит: 45%»; null — no CHC in the chain, nothing worn or the hero has no builds
   eff: WornEff | null;     // «Эфф: ≈ 233»; null — the hero doesn't need EFF (rule R), nothing worn or old data
+  power: Power | null;     // «Сила ≈ 36 000» (HISTORY.md 0330, worn gear read at +10); null — nothing worn or old data
   pool: number;            // вещей в пуле героя
 }
 
@@ -118,6 +120,7 @@ export function wornView(ctx: Ctx, c: Char, st: GearStore, hp: HeroPool | null):
     seek: hp ? seekOf(hp, worn) : [],
     crit: P?.critOn && Object.keys(worn).length ? critOf(ctx, c, Object.values(worn), critNeed(st, c.id)) : null,
     eff: Object.keys(worn).length ? effView(ctx, c, st) : null,
+    power: Object.keys(worn).length ? powerOf(ctx, c, Object.values(worn)) : null,
     pool: pieces.length,
   };
 }
@@ -131,6 +134,13 @@ export function effView(ctx: Ctx, c: Char, st: Pick<GearStore, 'worn' | 'pieces'
   if (!e) return null;
   const cal = effCal(st, c.id);
   return { e, shown: effShown(e, cal), cal };
+}
+
+// the hero's power with what the store says they wear (even nothing: the white stats) — the list's «По силе» order reads this;
+// null — old data without what the estimate needs
+export function powerOfWorn(ctx: Ctx, c: Char, st: Pick<GearStore, 'worn' | 'pieces'>): Power | null {
+  const worn = Object.values(st.worn?.[c.id] ?? {}).map((id) => (id ? st.pieces[id] : undefined)).filter((p): p is Piece => !!p);
+  return powerOf(ctx, c, worn);
 }
 
 function critOf(ctx: Ctx, c: Char, worn: Piece[], need: number): WornCrit {

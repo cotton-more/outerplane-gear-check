@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createIndex } from '@/game/data';
 import type { Char, Dataset } from '@/game/data/types';
-import { charMatches, compareChars, countToDress, effectiveMode, isBare, type CharFilter, type CharMode } from '@/features/roster/charFilter';
+import { charMatches, compareChars, comparePower, countToDress, effectiveMode, isBare, type CharFilter, type CharMode } from '@/features/roster/charFilter';
 
 const D: Dataset = JSON.parse(readFileSync(new URL('../fixtures/data.json', import.meta.url), 'utf8'));
 const idx = createIndex(D);
@@ -147,3 +147,16 @@ describe('порядок', () => {
     for (let i = 1; i < list.length; i++) expect(key(list[i - 1]).localeCompare(key(list[i]), 'en', { sensitivity: 'base' })).toBeLessThanOrEqual(0);
   });
 });
+
+describe('«По силе»: сильные сверху (HISTORY.md 0330)', () => {
+  const [a, b, c] = D.chars.filter((x) => x.builds.length).slice(0, 3);
+  it('by power, the strongest first; equal power and a hero without an estimate — by name', () => {
+    const power = new Map([[a.id, 100], [b.id, 300], [c.id, 100]]);
+    const order = [a, b, c].sort(comparePower(power)).map((x) => x.id);
+    const byName = [a, c].sort(compareChars).map((x) => x.id);
+    expect(order).toEqual([b.id, ...byName]);
+    // no entry (old data) counts as the weakest
+    expect([a, b].sort(comparePower(new Map([[b.id, 50]]))).map((x) => x.id)).toEqual([b.id, a.id]);
+  });
+});
+

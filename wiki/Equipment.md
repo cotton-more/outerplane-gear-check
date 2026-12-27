@@ -140,6 +140,15 @@ typed it" — check the game when convenient. "Reset" forgets the number. Enhanc
 doesn't change the verdict, the pool, the batch or the one-hero trade: we don't know which boss a hero will fight. Only
 the team trade on «Team» with a boss raises it (see [Team check](Team-check)).
 
+**"Power ≈ 36,000 · gear at +10"** under the EFF line — a rough estimate of the hero's power, like the game's. The app counts
+the hero's stats (level and stars from the card, "Quirks"), the worn gear and the multipliers by the game's formulas and puts
+them into the power formula. Gear always counts at +10: the app doesn't know Enhance, and a worn piece at +0 gives a fifth of
+that in the game — a hero in unenhanced gear shows more than in the game. Skills, EE, talisman, gems, codex and affinity
+aren't seen, hence "≈". The line is for comparing heroes with each other, not for guessing the number on the game's
+screen; it doesn't change the verdict, the pool, the batch or the trade. **"Filter" → "Order" → "By power"** puts the
+strongest heroes first in the hero list (inside the core, situational and bench groups too); the chosen order shows as a
+chip above the grid, ✕ brings back the name order.
+
 **"Re-dress: +6.8 pts ▸"** appears above the slots when a layout made from the hero's own pieces is better than what's
 worn by 1+ point (a Legendary in place of an Epic — already at equal points), turns on an effect-set bonus or puts on a recommended weapon or accessory (then the button says
 "Re-dress: better passive"). The sheet shows the total (points, what turns on and off), a row per piece "— instead of the Speed

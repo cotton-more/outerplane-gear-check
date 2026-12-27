@@ -987,3 +987,14 @@ to decide; codex/affinity: the app knows neither level.
 **Checks.** `task test` green (2870); `test/game/power.test.ts` pins the exact stats and the CP-formula bound; dataset rebuilt from
 outerpedia 6c27f32 with 0 changes to the old hero fields.
 
+### 0330 stages C–D — the line on «Надето» and the «По силе» order
+
+**Owner decisions (2026-12-27).** Gear is read at +10 and the number says so («вещи на +10»): no enhance input, no format change.
+Show it on the card and as a list order; tiles stay clean (less on screen).
+**What was built.** `PowerLine` under the EFF line on «Надето» («Сила ≈ 36 998 · вещи на +10», crossed swords, plain text,
+`WornView.power`); `CharSort` ('name' | 'power') in `CharFilter`, persisted as `cSort`, a «Порядок» switch in the filter sheet and
+a chip above the grid; `CharList` sorts by `comparePower` inside the focus groups; `App` computes the heroes' power only while the
+order is «По силе» (`powerOfWorn`). Tip `wornPower` (anchor `wpow`, news), Help item, Wiki (Equipment, Characters, both languages).
+**Checks.** `task test` green (2872); Chrome shots of the card at 411×564, 411×363, 1280×800 and of the sorted list and the filter
+sheet, both themes — the line is one row of ~200 px, nothing wraps.
+

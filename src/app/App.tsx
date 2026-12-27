@@ -10,6 +10,7 @@ import { VBar } from '@/screens/eval/VBar';
 import { useFormFlow } from '@/screens/eval/useFormFlow';
 import { useVerdictModel } from '@/screens/eval/useVerdictModel';
 import { CharList } from '@/features/roster/CharList';
+import { powerOfWorn } from '@/features/worn/wearing';
 import { useFocus } from '@/screens/focus/useFocus';
 import { FocusAdvice } from '@/screens/focus/FocusAdvice';
 import { BenchButton } from '@/screens/focus/BenchButton';
@@ -138,6 +139,10 @@ export function App() {
   const geared = useMemo(() => gearBadges(view), [view]);
   // bench heroes (focus levels): «Доодеть» neither counts nor lists them — they get nothing new (HISTORY.md 0150 stage F)
   const bench = useMemo(() => new Set([...(ctx.focus ?? [])].filter(([, l]) => l === 'bench').map(([id]) => id)), [ctx.focus]);
+  // «По силе» (HISTORY.md 0330): the power of every hero with what the store says they wear — only while the list is sorted by it
+  const power = useMemo(() => (s.cSort === 'power'
+    ? new Map(idx.D.chars.flatMap((c) => { const p = powerOfWorn(ctx, c, gear.store); return p ? [[c.id, p.cp] as const] : []; }))
+    : undefined), [s.cSort, idx, ctx, gear.store]);
   // сколько своих доодеть: число у «Доодеть» в списке и в «Ещё»
   const todressN = useMemo(() => countToDress(idx.D.chars, roster, geared, off, bench), [idx, roster, geared, off, bench]);
 
@@ -404,7 +409,7 @@ export function App() {
               : <Verdict r={shown} s={s} dispatch={dispatch} onOpenChar={openChar} {...listProps} offNote={offNote} nextNote={nextNote} onTwin={onTwin} holders={vm.holders} />)}
           </section>
           <section id="view-chars" className="view chars" role="tabpanel" aria-labelledby="tab-chars" hidden={s.tab !== 'chars'}>
-            <CharList s={s} dispatch={dispatch} rosterApi={ros.rosterUi} geared={geared} off={off} bench={bench} todressN={todressN} bday={bday.today}
+            <CharList s={s} dispatch={dispatch} rosterApi={ros.rosterUi} geared={geared} off={off} bench={bench} power={power} todressN={todressN} bday={bday.today}
               onTrade={canEquip ? () => setTrade({ hero: null }) : undefined}
               levels={levels} top={canEquip ? <FocusAdvice ctx={ctx} f={focus} onHero={openChar} /> : undefined}
               benchAct={canEquip ? <BenchButton ctx={ctx} store={gear.store} onOpen={() => setBenchOpen(true)} /> : undefined} />

@@ -18,7 +18,8 @@ export function CharBar({ s, dispatch, rosterSize, todressN, onTrade }: {
   const { D } = useIndex();
   const [open, setOpen] = useState(false);
   const filter = (patch: Partial<CharFilter>) => dispatch({ type: 'charFilter', patch });
-  const picked = (s.cel ? 1 : 0) + (s.ccl ? 1 : 0);
+  const byPower = s.cSort === 'power';
+  const picked = (s.cel ? 1 : 0) + (s.ccl ? 1 : 0) + (byPower ? 1 : 0);
   const mode = effectiveMode(s.cMode, rosterSize);
   return (
     <div className="cbar">
@@ -47,18 +48,19 @@ export function CharBar({ s, dispatch, rosterSize, todressN, onTrade }: {
         <div className="cbar-chips">
           {s.cel && <Chip name={D.elements[s.cel]} icon={<ElementIcon el={s.cel} />} onOff={() => filter({ cel: '' })} />}
           {s.ccl && <Chip name={D.classes[s.ccl]} icon={<ClassIcon cls={s.ccl} />} onOff={() => filter({ ccl: '' })} />}
+          {byPower && <Chip name={t.ui.sortPower} icon={<Icon name="swords" />} off={t.ui.sortOff(t.ui.sortPower)} onOff={() => filter({ cSort: 'name' })} />}
         </div>
       )}
-      {open && <CharFilterSheet cel={s.cel} ccl={s.ccl} onChange={filter} onClose={() => setOpen(false)} />}
+      {open && <CharFilterSheet cel={s.cel} ccl={s.ccl} sort={s.cSort ?? 'name'} onChange={filter} onClose={() => setOpen(false)} />}
     </div>
   );
 }
 
 // выбранный фильтр: «💧 Water ✕» — нажатие снимает
-function Chip({ name, icon, onOff }: { name: string; icon: ReactNode; onOff: () => void }) {
+function Chip({ name, icon, onOff, off }: { name: string; icon: ReactNode; onOff: () => void; off?: string }) {
   const t = useT();
   return (
-    <button type="button" className="fbtn cbar-chip" aria-label={t.ui.filterOff(name)} onClick={onOff}>
+    <button type="button" className="fbtn cbar-chip" aria-label={off ?? t.ui.filterOff(name)} onClick={onOff}>
       {icon}{name}<span aria-hidden="true">✕</span>
     </button>
   );
