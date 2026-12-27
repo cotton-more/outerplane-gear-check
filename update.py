@@ -432,8 +432,9 @@ def flat_profile(src: dict, cid: str, c: dict) -> dict:
     Evolution rewards come from damage/characters.json (`evolution`: ST_ATK/ST_DEF/ST_HP/ST_SPEED per evolution number;
     progression.json lost `evoRewards` in outerpedia e01cc14). A Core Fusion hero's own entry is empty: it takes the
     original's evolutions (checked in game: Core Fusion Eternal SPD = own stats + the original's evolutions + quirk).
-    Возвращает {"ATK": [база@100, база@макс.LB, quirks], "DEF": [...], "HP": [...], "SPD": [...]}. SPD — та же база
+    Возвращает {"ATK": [база@100, база@макс.LB, quirks], "DEF": [...], "HP": [...], "SPD": [...], "RES": [...]}. SPD — та же база
     для бонуса Speed Set (он в % от базы персонажа); у SPD нет роста по уровню, поэтому проверка базы — только min > 0.
+    RES — белое RES (база по уровню + награды эволюций) для оценки силы героя (HISTORY.md 0330): без quirks, ноль не пишем.
     """
     prog = src["progression"]
     rarity = str(c.get("rarity"))
@@ -441,7 +442,7 @@ def flat_profile(src: dict, cid: str, c: dict) -> dict:
     lb = prog.get("limitBreak", {}).get(f"{rarity}_{c.get('element')}", [])
     base_cap = min(x["requireLevel"] for x in lb) if lb else max([1] + [r["level"] for r in rungs if r["level"] <= 100])
     levels = sorted({base_cap, *[x["maxLevel"] for x in lb]})
-    stat_slug = {"ST_ATK": "atk", "ST_DEF": "def", "ST_HP": "hp", "ST_SPEED": "speed"}
+    stat_slug = {"ST_ATK": "atk", "ST_DEF": "def", "ST_HP": "hp", "ST_SPEED": "speed", "ST_BUFF_RESIST": "buff_resist"}
     rewards: dict[int, dict[str, int]] = {}  # evolution number → {slug: reward}
     dchars = src["dmgChars"]["characters"]
     evo = (dchars.get(cid) or {}).get("evolution") or (dchars.get(str(c.get("originalCharacter") or "")) or {}).get("evolution") or []
@@ -450,7 +451,7 @@ def flat_profile(src: dict, cid: str, c: dict) -> dict:
             if slug := stat_slug.get(x.get("stat")):
                 got = rewards.setdefault(e["level"], {})
                 got[slug] = got.get(slug, 0) + x["value"]
-    axes = (("ATK", "atk"), ("DEF", "def"), ("HP", "hp"), ("SPD", "speed"))
+    axes = (("ATK", "atk"), ("DEF", "def"), ("HP", "hp"), ("SPD", "speed"), ("RES", "buff_resist"))
     at: dict[str, dict[int, int]] = {ax: {} for ax, _ in axes}
     for level in levels:
         cum: dict[str, int] = {}
@@ -480,7 +481,7 @@ def flat_profile(src: dict, cid: str, c: dict) -> dict:
     for axis, slug in axes:
         st = (c.get("stats") or {}).get(slug) or {}
         # без собственной базы сравнение flat/% бессмысленно (иначе база = одни quirks) — пусть страница берёт средние
-        ok = st.get("min", 0) > 0 if axis == "SPD" else st.get("max", 0) > st.get("min", 0) > 0
+        ok = st.get("min", 0) > 0 if axis == "SPD" else st.get("max", 0) > 0 if axis == "RES" else st.get("max", 0) > st.get("min", 0) > 0
         out[axis] = [at[axis][lo], at[axis][hi], quirk[axis]] if ok else None
     return out
 
@@ -683,8 +684,8 @@ def unique_passive(src: dict, cid: str) -> str | None:
     return None
 
 
-def crit_profile(src: dict, cid: str, c: dict) -> dict:
-    """CHC of the hero from sources that are always on, in ‰ (1000 = 100 %): {"base", "cls", "quirk", "trans"?}.
+def crit_profile(src: dict, cid: str, c: dict, stat: str = "critical_rate") -> dict:
+    """CHC (or, with `stat`="critical_dmg", CHD — the same layers) of the hero from sources that are always on, in ‰ (1000 = 100 %): {"base", "cls", "quirk", "trans"?}.
 
     base — stats.critical_rate (no growth); cls — the class passive (class_passive skill): BT_STAT_PREMIUM on the hero
     with ST_CRITICAL_RATE, OAT_ADD, PASSIVE (Striker: ATTACKER_PASSIVE_2 = 50); quirk — awakening quirk nodes with
@@ -692,14 +693,14 @@ def crit_profile(src: dict, cid: str, c: dict) -> dict:
     with gear and clamps CHC at 1000 (CStatValue_SetFinalValue.cs); trans — see below.
     """
     skills, buffs, prog = src["skills"], src["dmgBuffs"]["buffs"], src["progression"]
-    st = (c.get("stats") or {}).get("critical_rate") or {}
+    st = (c.get("stats") or {}).get(stat) or {}
     cls = 0
     for sid in c.get("skills") or []:
         sk = skills.get(sid) or {}
         if sk.get("type") != "class_passive":
             continue
         for e in sk.get("effects") or []:
-            if e.get("type") != "BT_STAT_PREMIUM" or e.get("stat") != "critical_rate" or e.get("target") != "me":
+            if e.get("type") != "BT_STAT_PREMIUM" or e.get("stat") != stat or e.get("target") != "me":
                 continue
             for b in buffs.get(e.get("buff"), [])[:1]:
                 if b.get("applyingType") == "OAT_ADD" and b.get("createType") in ("PASSIVE", "PASSIVE2"):
@@ -708,16 +709,59 @@ def crit_profile(src: dict, cid: str, c: dict) -> dict:
     blocks = [q.get("elemental", {}).get(c.get("element")), q.get("class", {}).get(c.get("class")),
               q.get("subclass", {}).get(c.get("subClass")) if c.get("subClass") else None]
     quirk = sum(b.get("value", 0) for bl in blocks for b in (bl or {}).get("stat", [])
-                if b.get("stat") == "critical_rate" and b.get("applying") != "rate")
+                if b.get("stat") == stat and b.get("applying") != "rate")
     out = {"base": st.get("min", 0), "cls": cls, "quirk": quirk}
     # transcend passive (skill 8) CHC by the in-game ★1…6, ‰ — ME and MY_TEAM rows both land on the bearer's own
     # sheet; passive, so before the 100 % clamp
     sid = unique_passive(src, cid)
     rows = (src["progression"].get("skill8") or {}).get(sid or "", {})
     trans = [sum(r.get("value", 0) for r in rows.get(str(trans_level(src, cid, star)), [])
-                 if r.get("stat") == "critical_rate" and r.get("applying") == "add") for star in range(1, 7)]
+                 if r.get("stat") == stat and r.get("applying") == "add") for star in range(1, 7)]
     if any(trans):
         out["trans"] = trans
+    return out
+
+
+def power_profile(src: dict, cid: str, c: dict) -> dict:
+    """What the hero's power estimate (game/stat/power, HISTORY.md 0330) needs on top of flat / spd / chc / chd / eff:
+    {"tr"?: [‰ of ATK = DEF = HP by the in-game ★1…6], "cls"?: {"ATK"|"DEF"|"HP": ‰}, "qr"?: {...}}.
+
+    tr — the transcend ladder's stat rate at the plain step of each ★ (ATK, DEF and HP are equal in every step of every
+    hero), enters CalcFinalStat's rate pool with the gear's rates; cls — the class passive's permanent self rate premium
+    (Mage ATK +10 %, Healer HP +10 %, Defender DEF +15 %), qr — the same from the awakening quirk tree's buff layer
+    (Striker ATK +15 %, by the `quirks` setting); both multiply the whole sum last (the `buffRate` of CalcFinalStat). Checked on
+    five of the owner's heroes in HISTORY.md 0330. Empty — {}.
+    """
+    out: dict = {}
+    plain = {s.get("showStar"): s.get("atk", 0) for s in trans_steps(src, cid) if s.get("starPlus", 0) == 0}
+    tr = [plain.get(star, 0) for star in range(1, 7)]
+    if any(tr):
+        out["tr"] = tr
+    axis = {"atk": "ATK", "def": "DEF", "hp": "HP"}
+    skills, buffs = src["skills"], src["dmgBuffs"]["buffs"]
+    cls: dict[str, int] = {}
+    for sid in c.get("skills") or []:
+        sk = skills.get(sid) or {}
+        if sk.get("type") != "class_passive":
+            continue
+        for e in sk.get("effects") or []:
+            if e.get("type") != "BT_STAT_PREMIUM" or e.get("stat") not in axis or e.get("target") != "me":
+                continue
+            for b in buffs.get(e.get("buff"), [])[:1]:
+                if b.get("applyingType") == "OAT_RATE" and b.get("createType") in ("PASSIVE", "PASSIVE2"):
+                    cls[axis[e["stat"]]] = cls.get(axis[e["stat"]], 0) + b.get("value", 0)
+    if cls:
+        out["cls"] = cls
+    q = src["progression"].get("quirks", {})
+    blocks = [q.get("elemental", {}).get(c.get("element")), q.get("class", {}).get(c.get("class")),
+              q.get("subclass", {}).get(c.get("subClass")) if c.get("subClass") else None]
+    qr: dict[str, int] = {}
+    for bl in blocks:
+        for b in (bl or {}).get("buff", []):
+            if b.get("stat") in axis and b.get("applying") == "rate":
+                qr[axis[b["stat"]]] = qr.get(axis[b["stat"]], 0) + b.get("value", 0)
+    if qr:
+        out["qr"] = qr
     return out
 
 
@@ -1435,7 +1479,10 @@ def build_dataset(src: dict, prov: dict, warn: Warnings, ranks: dict | None = No
         entry["rankPvp"] = cur.get("rankPvp")
         entry["flat"] = flat_profile(src, cid, c)
         entry["spd"] = entry["flat"].pop("SPD")  # база SPD для бонуса Speed Set: [lv100, макс. Limit Break, quirks]
+        entry["res"] = entry["flat"].pop("RES")  # white RES for the power estimate: [lv100, max Limit Break, 0] or None
         entry["chc"] = crit_profile(src, cid, c)
+        entry["chd"] = crit_profile(src, cid, c, "critical_dmg")
+        entry["pw"] = power_profile(src, cid, c)
         entry["eff"] = eff_profile(src, cid, c)
         if up := spd_up(src, cid):
             entry["spdUp"] = up

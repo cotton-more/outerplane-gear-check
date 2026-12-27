@@ -960,3 +960,30 @@ byte-identical on GEAR11 to the commit before each stage (C+D, E, F — `offdump
 `focus-bench` / `focus-levels` unchanged since review 0152; review 0153's dom probe and shots (411×564, 280 px, both
 themes) of the bench sheet. Also fixed on the way: a reserve's «когда выпадет хорошие перчатки» → «выпадут» (and «once
 good … gloves drop»), wrong since the wait texts came in (a00168e, 2026-10-10).
+
+## 0330 Hero power — an estimate of the game's Combat Power (stages A–B: data and the estimator)
+
+**Why.** The owner wants the app to show roughly which heroes are levelled, like the game's CP (his Ame: 39 319). Exact
+match not needed (owner, 2026-12-27). Chaos gear is ignored (nobody wears it yet).
+**What was built.** `update.py`: white RES in `flat_profile` (popped into `Char.res`), `crit_profile` with a `stat` argument
+(`Char.chd`, the same layers as CHC), `power_profile` (`Char.pw`: `tr` the transcend ladder's ‰ of ATK = DEF = HP by ★, `cls`
+the class passive's rate, `qr` the quirk tree's buff rate). `game/stat/total` takes CHD, DMG UP%, DMG RED%, PEN%.
+`game/stat/power`: `powerStats` (final stats), `combatPower` (outerpedia's port of the client's CalcBattlePower, doubles),
+`powerOf`. No screen uses it yet.
+**Findings (five of the owner's heroes, in-game stat screens, `test/fixtures/hero-power.json`).** (1) The CP formula on the
+screen's final stats + 500 per ★ is 500…2200 below the game's CP (skills, EE, talisman): `SKILL_CONST` 1500 puts all five within
+4 %. (2) The white stat (base at Lv100 + evolutions up to Lv100 + the quirk tree's stat layer) equals the screen's value minus
+its brackets in 30 of 30 cases. The brackets `(+X)` are everything else — transcend, codex, affinity, passives, gear.
+(3) With gear read at +10 SPD, EFF, RES, CHD, DMG UP and DMG RED match the screen exactly wherever the pieces are at +10; the
+rest is off because some worn pieces are not enhanced: at +0 a piece's main is a fifth (Drakhan's gloves EFF 9 of 45, shoes RES
+10 of 50; her weapon and accessory ATK% and flat ATK too: the estimate 5298 against 3248). The app stores no enhance level.
+(4) Left out, all small: codex (Ame ATK +86 from codex 10 %), affinity, skill passives (Ame's CHC +25 beyond the model),
+Viella's team SPD row, DMG UP / DMG RED of evolutions and transcend rows other than CHC/CHD/EFF/ATK-DEF-HP.
+**Hard parts.** The decompiled `CalcFinalStat.cs` is no longer in outerpedia; the spec (`docs/specs/damage-formula.md` §3, §16)
+and `src/lib/stat-compose.ts` carry the formula. `Char.flat` already held the white ATK/DEF/HP (Lv100 / max Limit Break +
+quirks), so only RES, CHD and the buff layers were new.
+**Not built and why.** A screen: where to show it (card, roster tile, sort) and what to do about enhance level are the owner's
+to decide; codex/affinity: the app knows neither level.
+**Checks.** `task test` green (2870); `test/game/power.test.ts` pins the exact stats and the CP-formula bound; dataset rebuilt from
+outerpedia 6c27f32 with 0 changes to the old hero fields.
+

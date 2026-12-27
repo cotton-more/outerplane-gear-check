@@ -65,6 +65,14 @@ export interface Char {
   // `quirks` setting). Missing in old snapshots: no «Крит: 45%» line. trans — CHC of the transcend passive by the
   // in-game ★1…6, ‰ (the bearer's own sheet); only for the heroes whose stars give crit
   chc?: { base: number; cls: number; quirk: number; trans?: number[] };
+  // CHD the same way (update.py crit_profile, stat critical_dmg), ‰: 1500 = 150 %. Missing in old snapshots
+  chd?: { base: number; cls: number; quirk: number; trans?: number[] };
+  // white RES [Lv100, Lv120, 0] (update.py flat_profile, no quirks) — for the power estimate (game/stat/power); missing in old snapshots
+  res?: [number, number, number] | null;
+  // what the power estimate needs on top (update.py power_profile, HISTORY.md 0330): tr — ‰ of ATK = DEF = HP of the transcend
+  // ladder by the in-game ★1…6; cls — the class passive's permanent self rate (Mage ATK +100 ‰, Healer HP, Defender DEF); qr — the
+  // same from the quirk tree's buff layer (Striker ATK +150 ‰, by `quirks`). Missing — none of them (or an old snapshot)
+  pw?: { tr?: number[]; cls?: Partial<Record<'ATK' | 'DEF' | 'HP', number>>; qr?: Partial<Record<'ATK' | 'DEF' | 'HP', number>> };
   // EFF from sources that are always on (update.py eff_profile; the game's formula in HISTORY.md 0200-boss RESEARCH §1.2):
   // w — white EFF [Lv100, Lv120] (the `lv120` setting picks one); r — flat quirk node (Ranger +50, by `quirks`); p — a
   // passive's permanent premium, ‰ (Core Fusion Notia +500, only at Core Fusion level 5 = fusion passive level 2; the

@@ -1,0 +1,840 @@
+{
+ "_about": "Five of the owner's heroes on 2026-12-27 (HISTORY.md 0330): the hero's profile as update.py builds it (outerpedia 6c27f32), the worn pieces from the hero code, and the numbers of the in-game stat screen (stats, CP). Pieces are read at +10; some of the real ones are not enhanced.",
+ "heroes": {
+  "Ame": {
+   "char": {
+    "id": "2000065",
+    "name": "Ame",
+    "rarity": 3,
+    "element": "earth",
+    "class": "mage",
+    "subClass": "wizard",
+    "flat": {
+     "levels": [
+      100,
+      120
+     ],
+     "ATK": [
+      1005,
+      1399,
+      400
+     ],
+     "DEF": [
+      240,
+      326,
+      600
+     ],
+     "HP": [
+      4186,
+      5403,
+      100
+     ]
+    },
+    "spd": [
+     124,
+     124,
+     0
+    ],
+    "res": [
+     100,
+     130,
+     0
+    ],
+    "chc": {
+     "base": 50,
+     "cls": 0,
+     "quirk": 100,
+     "trans": [
+      0,
+      0,
+      0,
+      30,
+      30,
+      60
+     ]
+    },
+    "chd": {
+     "base": 1500,
+     "cls": 0,
+     "quirk": 300
+    },
+    "eff": {
+     "w": [
+      120,
+      140
+     ]
+    },
+    "pw": {
+     "tr": [
+      0,
+      0,
+      100,
+      160,
+      220,
+      300
+     ],
+     "cls": {
+      "ATK": 100
+     }
+    }
+   },
+   "pieces": [
+    {
+     "slot": "weapon",
+     "grade": "unique",
+     "setId": null,
+     "itemKey": "27",
+     "main": "DEF%",
+     "lit": {
+      "CHD": 3,
+      "EFF": 1,
+      "ATK%": 3,
+      "DEF": 1
+     },
+     "bt": 0
+    },
+    {
+     "slot": "accessory",
+     "grade": "unique",
+     "setId": null,
+     "itemKey": "1018",
+     "main": "SPD",
+     "lit": {
+      "DMG RED%": 1,
+      "HP%": 3,
+      "ATK%": 3,
+      "RES": 2
+     },
+     "bt": 0
+    },
+    {
+     "slot": "helmet",
+     "grade": "unique",
+     "setId": "13",
+     "itemKey": null,
+     "main": null,
+     "lit": {
+      "ATK": 2,
+      "SPD": 1,
+      "DEF%": 1,
+      "ATK%": 1
+     },
+     "bt": 0
+    },
+    {
+     "slot": "armor",
+     "grade": "unique",
+     "setId": "13",
+     "itemKey": null,
+     "main": null,
+     "lit": {
+      "CHD": 2,
+      "EFF": 2,
+      "RES": 2,
+      "SPD": 2
+     },
+     "bt": 0
+    },
+    {
+     "slot": "gloves",
+     "grade": "unique",
+     "setId": "13",
+     "itemKey": null,
+     "main": null,
+     "lit": {
+      "CHD": 2,
+      "EFF": 2,
+      "RES": 2,
+      "SPD": 2
+     },
+     "bt": 0
+    },
+    {
+     "slot": "shoes",
+     "grade": "rare",
+     "setId": "13",
+     "itemKey": null,
+     "main": null,
+     "lit": {
+      "RES": 2,
+      "DMG UP%": 3,
+      "EFF": 1
+     },
+     "bt": null
+    }
+   ],
+   "game": {
+    "star": 6,
+    "cp": 39319,
+    "s": {
+     "ATK": 3714,
+     "DEF": 2296,
+     "HP": 7586,
+     "SPD": 210,
+     "CHC": 46,
+     "CHD": 217.6,
+     "UP": 8,
+     "RED": 2.4,
+     "EFF": 188,
+     "RES": 165
+    }
+   }
+  },
+  "Viella": {
+   "char": {
+    "id": "2000108",
+    "name": "Viella",
+    "rarity": 3,
+    "element": "earth",
+    "class": "healer",
+    "subClass": "sage",
+    "flat": {
+     "levels": [
+      100,
+      120
+     ],
+     "ATK": [
+      717,
+      938,
+      200
+     ],
+     "DEF": [
+      754,
+      1016,
+      600
+     ],
+     "HP": [
+      4018,
+      5314,
+      300
+     ]
+    },
+    "spd": [
+     107,
+     112,
+     0
+    ],
+    "res": [
+     175,
+     246,
+     0
+    ],
+    "chc": {
+     "base": 50,
+     "cls": 0,
+     "quirk": 100
+    },
+    "chd": {
+     "base": 1500,
+     "cls": 0,
+     "quirk": 300
+    },
+    "eff": {
+     "w": [
+      120,
+      120
+     ]
+    },
+    "pw": {
+     "tr": [
+      0,
+      0,
+      100,
+      160,
+      220,
+      300
+     ],
+     "cls": {
+      "HP": 100
+     }
+    }
+   },
+   "pieces": [
+    {
+     "slot": "weapon",
+     "grade": "rare",
+     "setId": null,
+     "itemKey": null,
+     "main": "HP%",
+     "lit": {
+      "DEF%": 2,
+      "DMG RED%": 3,
+      "DEF": 3
+     },
+     "bt": 0
+    },
+    {
+     "slot": "accessory",
+     "grade": "rare",
+     "setId": null,
+     "itemKey": null,
+     "main": "SPD",
+     "lit": {
+      "CHC": 2,
+      "RES": 2,
+      "HP%": 3
+     },
+     "bt": null
+    },
+    {
+     "slot": "helmet",
+     "grade": "rare",
+     "setId": "2",
+     "itemKey": null,
+     "main": null,
+     "lit": {
+      "SPD": 2,
+      "DEF%": 2,
+      "DMG UP%": 2
+     },
+     "bt": null
+    },
+    {
+     "slot": "armor",
+     "grade": "rare",
+     "setId": "2",
+     "itemKey": null,
+     "main": null,
+     "lit": {
+      "HP%": 2,
+      "SPD": 3,
+      "DMG RED%": 1
+     },
+     "bt": null
+    },
+    {
+     "slot": "gloves",
+     "grade": "rare",
+     "setId": "16",
+     "itemKey": null,
+     "main": null,
+     "lit": {
+      "SPD": 3,
+      "HP%": 1,
+      "DMG UP%": 3
+     },
+     "bt": 4
+    },
+    {
+     "slot": "shoes",
+     "grade": "unique",
+     "setId": "20",
+     "itemKey": null,
+     "main": null,
+     "lit": {
+      "RES": 2,
+      "DEF%": 2,
+      "ATK%": 2,
+      "DMG UP%": 2
+     },
+     "bt": 0
+    }
+   ],
+   "game": {
+    "star": 6,
+    "cp": 28633,
+    "s": {
+     "ATK": 2236,
+     "DEF": 2884,
+     "HP": 9799,
+     "SPD": 176,
+     "CHC": 21,
+     "CHD": 180,
+     "UP": 14,
+     "RED": 9.6,
+     "EFF": 174,
+     "RES": 202
+    }
+   }
+  },
+  "Ember": {
+   "char": {
+    "id": "2000094",
+    "name": "Ember",
+    "rarity": 3,
+    "element": "fire",
+    "class": "defender",
+    "subClass": "sweeper",
+    "flat": {
+     "levels": [
+      100,
+      120
+     ],
+     "ATK": [
+      838,
+      1180,
+      300
+     ],
+     "DEF": [
+      635,
+      749,
+      400
+     ],
+     "HP": [
+      4880,
+      6644,
+      200
+     ]
+    },
+    "spd": [
+     104,
+     109,
+     2
+    ],
+    "res": [
+     160,
+     209,
+     0
+    ],
+    "chc": {
+     "base": 50,
+     "cls": 0,
+     "quirk": 100
+    },
+    "chd": {
+     "base": 1500,
+     "cls": 0,
+     "quirk": 300
+    },
+    "eff": {
+     "w": [
+      80,
+      80
+     ],
+     "ee": 1000,
+     "d": 1
+    },
+    "pw": {
+     "tr": [
+      0,
+      0,
+      100,
+      160,
+      220,
+      300
+     ],
+     "cls": {
+      "DEF": 150
+     }
+    }
+   },
+   "pieces": [
+    {
+     "slot": "weapon",
+     "grade": "unique",
+     "setId": null,
+     "itemKey": "15",
+     "main": "ATK%",
+     "lit": {
+      "EFF": 1,
+      "DEF%": 1,
+      "HP%": 3,
+      "DMG RED%": 3
+     },
+     "bt": 3
+    },
+    {
+     "slot": "accessory",
+     "grade": "rare",
+     "setId": null,
+     "itemKey": null,
+     "main": "ATK%",
+     "lit": {
+      "DEF": 3,
+      "EFF": 3,
+      "SPD": 2
+     },
+     "bt": 0
+    },
+    {
+     "slot": "helmet",
+     "grade": "rare",
+     "setId": "7",
+     "itemKey": null,
+     "main": null,
+     "lit": {
+      "EFF": 3,
+      "DMG UP%": 1,
+      "ATK%": 3
+     },
+     "bt": null
+    },
+    {
+     "slot": "armor",
+     "grade": "rare",
+     "setId": "7",
+     "itemKey": null,
+     "main": null,
+     "lit": {
+      "CHD": 1,
+      "RES": 2,
+      "EFF": 2
+     },
+     "bt": null
+    },
+    {
+     "slot": "gloves",
+     "grade": "rare",
+     "setId": "19",
+     "itemKey": null,
+     "main": null,
+     "lit": {
+      "DEF%": 3,
+      "HP%": 1,
+      "DMG UP%": 1
+     },
+     "bt": null
+    },
+    {
+     "slot": "shoes",
+     "grade": "rare",
+     "setId": "19",
+     "itemKey": null,
+     "main": null,
+     "lit": {
+      "DEF%": 3,
+      "CHC": 2,
+      "DMG UP%": 3
+     },
+     "bt": null
+    }
+   ],
+   "game": {
+    "star": 6,
+    "cp": 27908,
+    "s": {
+     "ATK": 4169,
+     "DEF": 2353,
+     "HP": 8337,
+     "SPD": 112,
+     "CHC": 21,
+     "CHD": 184,
+     "UP": 10,
+     "RED": 12,
+     "EFF": 143,
+     "RES": 177
+    }
+   }
+  },
+  "Drakhan": {
+   "char": {
+    "id": "2000062",
+    "name": "Drakhan",
+    "rarity": 3,
+    "element": "light",
+    "class": "striker",
+    "subClass": "attacker",
+    "flat": {
+     "levels": [
+      100,
+      120
+     ],
+     "ATK": [
+      1099,
+      1503,
+      200
+     ],
+     "DEF": [
+      320,
+      396,
+      600
+     ],
+     "HP": [
+      3884,
+      5314,
+      200
+     ]
+    },
+    "spd": [
+     134,
+     134,
+     2
+    ],
+    "res": [
+     110,
+     144,
+     0
+    ],
+    "chc": {
+     "base": 50,
+     "cls": 50,
+     "quirk": 100
+    },
+    "chd": {
+     "base": 1500,
+     "cls": 0,
+     "quirk": 300,
+     "trans": [
+      0,
+      0,
+      0,
+      40,
+      40,
+      80
+     ]
+    },
+    "eff": {
+     "w": [
+      120,
+      140
+     ]
+    },
+    "pw": {
+     "tr": [
+      0,
+      0,
+      100,
+      160,
+      220,
+      300
+     ],
+     "qr": {
+      "ATK": 150
+     }
+    }
+   },
+   "pieces": [
+    {
+     "slot": "weapon",
+     "grade": "rare",
+     "setId": null,
+     "itemKey": null,
+     "main": "ATK%",
+     "lit": {
+      "DEF%": 3,
+      "DMG RED%": 3,
+      "DMG UP%": 3
+     },
+     "bt": null
+    },
+    {
+     "slot": "accessory",
+     "grade": "unique",
+     "setId": null,
+     "itemKey": "1036",
+     "main": "ATK%",
+     "lit": {
+      "ATK": 3,
+      "CHC": 1,
+      "DEF": 2,
+      "EFF": 2
+     },
+     "bt": 0
+    },
+    {
+     "slot": "helmet",
+     "grade": "unique",
+     "setId": "12",
+     "itemKey": null,
+     "main": null,
+     "lit": {
+      "RES": 1,
+      "DEF%": 1,
+      "CHC": 3,
+      "HP": 2
+     },
+     "bt": 0
+    },
+    {
+     "slot": "armor",
+     "grade": "rare",
+     "setId": "1",
+     "itemKey": null,
+     "main": null,
+     "lit": {
+      "CHD": 1,
+      "CHC": 3,
+      "EFF": 3
+     },
+     "bt": null
+    },
+    {
+     "slot": "gloves",
+     "grade": "rare",
+     "setId": "1",
+     "itemKey": null,
+     "main": null,
+     "lit": {
+      "EFF": 1,
+      "RES": 2,
+      "DMG UP%": 3
+     },
+     "bt": null
+    },
+    {
+     "slot": "shoes",
+     "grade": "unique",
+     "setId": "12",
+     "itemKey": null,
+     "main": null,
+     "lit": {
+      "CHC": 3,
+      "ATK": 2,
+      "EFF": 2,
+      "SPD": 1
+     },
+     "bt": 0
+    }
+   ],
+   "game": {
+    "star": 6,
+    "cp": 27613,
+    "s": {
+     "ATK": 3248,
+     "DEF": 1566,
+     "HP": 6456,
+     "SPD": 139,
+     "CHC": 50,
+     "CHD": 212,
+     "UP": 12,
+     "RED": 7.2,
+     "EFF": 153,
+     "RES": 128
+    }
+   }
+  },
+  "Caren": {
+   "char": {
+    "id": "2000089",
+    "name": "Caren",
+    "rarity": 3,
+    "element": "water",
+    "class": "striker",
+    "subClass": "bruiser",
+    "flat": {
+     "levels": [
+      100,
+      120
+     ],
+     "ATK": [
+      982,
+      1350,
+      200
+     ],
+     "DEF": [
+      613,
+      782,
+      800
+     ],
+     "HP": [
+      4951,
+      6983,
+      0
+     ]
+    },
+    "spd": [
+     98,
+     98,
+     4
+    ],
+    "res": [
+     190,
+     248,
+     0
+    ],
+    "chc": {
+     "base": 50,
+     "cls": 50,
+     "quirk": 100
+    },
+    "chd": {
+     "base": 1500,
+     "cls": 0,
+     "quirk": 300
+    },
+    "eff": {
+     "w": [
+      120,
+      120
+     ]
+    },
+    "pw": {
+     "tr": [
+      0,
+      0,
+      100,
+      160,
+      220,
+      300
+     ],
+     "qr": {
+      "ATK": 150
+     }
+    }
+   },
+   "pieces": [
+    {
+     "slot": "weapon",
+     "grade": "unique",
+     "setId": null,
+     "itemKey": "19",
+     "main": "DEF%",
+     "lit": {
+      "CHC": 3,
+      "HP%": 1,
+      "CHD": 2,
+      "DMG UP%": 2
+     },
+     "bt": 1
+    },
+    {
+     "slot": "accessory",
+     "grade": "unique",
+     "setId": null,
+     "itemKey": "1020",
+     "main": "ATK%",
+     "lit": {
+      "CHC": 3,
+      "SPD": 1,
+      "DEF%": 2,
+      "HP%": 1
+     },
+     "bt": 0
+    },
+    {
+     "slot": "helmet",
+     "grade": "rare",
+     "setId": "1",
+     "itemKey": null,
+     "main": null,
+     "lit": {
+      "DEF%": 3,
+      "SPD": 2,
+      "CHC": 2
+     },
+     "bt": null
+    },
+    {
+     "slot": "gloves",
+     "grade": "unique",
+     "setId": "19",
+     "itemKey": null,
+     "main": null,
+     "lit": {
+      "SPD": 1,
+      "EFF": 2,
+      "DEF%": 3,
+      "CHD": 3
+     },
+     "bt": 1
+    }
+   ],
+   "game": {
+    "star": 5,
+    "cp": 27076,
+    "s": {
+     "ATK": 3128,
+     "DEF": 3134,
+     "HP": 7321,
+     "SPD": 114,
+     "CHC": 44,
+     "CHD": 200,
+     "UP": 4,
+     "RED": 0,
+     "EFF": 136,
+     "RES": 190
+    }
+   }
+  }
+ }
+}

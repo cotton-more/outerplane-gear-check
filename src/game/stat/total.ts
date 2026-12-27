@@ -10,7 +10,7 @@ import { MAX_LIT, type Subs } from '@/game/item/subs';
 import { bonusRows, type BonusRow } from '@/game/set/setBonus';
 import { heroStar } from '@/game/hero/star';
 
-export type TotalStat = 'CHC';
+export type TotalStat = 'CHC' | 'CHD' | 'DMG UP%' | 'DMG RED%' | 'PEN%';
 
 // what a piece brings to the total: its main lines (at +10 by tier) and substats; set rows by set and tier
 export interface StatPiece {
@@ -47,8 +47,8 @@ export const mainValue = (ctx: Ctx, p: Pick<StatPiece, 'slot' | 'grade' | 'bt'>,
 
 // the hero's own part, %: base, class passive, awakening quirks (only with the `quirks` setting), transcend passive at the
 // hero's ★ (not set — the minimum, where no hero has transcend crit)
-export function ownStat(ctx: Ctx, hero: Char, _stat: TotalStat): Pick<StatTotal, 'base' | 'cls' | 'quirk' | 'trans'> {
-  const own = hero.chc;
+export function ownStat(ctx: Ctx, hero: Char, stat: TotalStat): Pick<StatTotal, 'base' | 'cls' | 'quirk' | 'trans'> {
+  const own = stat === 'CHC' ? hero.chc : stat === 'CHD' ? hero.chd : undefined;
   const star = heroStar(hero, ctx.stars[hero.id]);
   return {
     base: (own?.base ?? 0) / 10, cls: (own?.cls ?? 0) / 10, quirk: ctx.settings.quirks ? (own?.quirk ?? 0) / 10 : 0,
