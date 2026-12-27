@@ -4,8 +4,12 @@
 // and the caller's actions below it (the card: «Убрать из ростера»); what the stars give is not shown here, it just counts.
 // With `level` (the card, HISTORY.md 0205) — under the stars one pill «по умолчанию | Lv 100 | Lv 120» (owner 2026-10-12: a
 // three-way switch): «по умолчанию» chosen — the level the settings give is lit pale gold; a level chosen — bright gold.
+// With `ee` (the card, HISTORY.md 0330) — under the level a second pill of the same make, «◆ EE  Нет | Есть»: the hero has their
+// Exclusive Equipment (unlocked at affinity 10); «Есть» is lit bright gold, and a quiet line under it says what the EE gives
+// the hero (the stat rows of `Char.ee`) or, without them, when it unlocks.
 import type { ReactNode } from 'react';
 import type { Char } from '@/game/data/types';
+import { Icon } from '@/game/icons/Img';
 import { TABLER } from '@/game/icons/tabler';
 import { useT } from '@/i18n';
 import { Sheet } from '@/shared/ui/Sheet';
@@ -56,14 +60,39 @@ function LevelRow({ lv120, marked, onLevel }: LevelPick) {
   );
 }
 
-export function StarSheet({ c, star, min, onStar, level, onClose, children }: {
-  c: Char; star: number; min?: number; onStar?: (n: number) => void; level?: LevelPick; onClose: () => void; children?: ReactNode;
+export interface EePick { has: boolean; onEe?: (v: boolean) => void }
+
+// what the hero's EE gives as short chips' text: «+35 % HP», «+100 % EFF», «+40 SPD»
+export function eeGives(c: Pick<Char, 'ee'>): string[] {
+  const r = Object.entries(c.ee?.r ?? {}).map(([k, v]) => `+${v / 10} % ${k}`);
+  const a = Object.entries(c.ee?.a ?? {}).map(([k, v]) => (k === 'CHD' ? `+${v / 10} % ${k}` : `+${v} ${k}`));
+  return [...r, ...a];
+}
+
+function EeRow({ c, has, onEe }: EePick & { c: Char }) {
+  const t = useT();
+  const gives = eeGives(c);
+  return (
+    <>
+      <div className="ee-pill" role="group" aria-label={t.ui.eeGroup}>
+        <span className="ee-name"><Icon name="diamond" /><b>EE</b></span>
+        <button type="button" className={`ee-seg ee-no${has ? '' : ' on'}`} aria-pressed={!has} disabled={!onEe} onClick={() => onEe?.(false)}>{t.ui.eeNo}</button>
+        <button type="button" className={`ee-seg ee-yes${has ? ' on' : ''}`} aria-pressed={has} disabled={!onEe} onClick={() => onEe?.(true)}>{t.ui.eeYes}</button>
+      </div>
+      <p className="hs-hint">{has && gives.length ? t.ui.eeGives(gives.join(' · ')) : t.ui.eeUnlock}</p>
+    </>
+  );
+}
+
+export function StarSheet({ c, star, min, onStar, level, ee, onClose, children }: {
+  c: Char; star: number; min?: number; onStar?: (n: number) => void; level?: LevelPick; ee?: EePick; onClose: () => void; children?: ReactNode;
 }) {
   const t = useT();
   return (
-    <Sheet title={level ? t.ui.starsLevel(c.name) : t.ui.stars(c.name)} onClose={onClose} className="hs-sheet">
+    <Sheet title={ee ? t.ui.starsEe(c.name) : level ? t.ui.starsLevel(c.name) : t.ui.stars(c.name)} onClose={onClose} className="hs-sheet">
       {onStar && <StarPick star={star} min={min} onStar={onStar} />}
       {level && <LevelRow {...level} />}
+      {ee && <EeRow c={c} {...ee} />}
       {children && <div className="hs-act">{children}</div>}
     </Sheet>
   );

@@ -765,6 +765,35 @@ def power_profile(src: dict, cid: str, c: dict) -> dict:
     return out
 
 
+EE_AXIS = {"atk": "ATK", "def": "DEF", "hp": "HP", "buff_chance": "EFF", "buff_resist": "RES", "speed": "SPD", "critical_dmg": "CHD"}
+
+
+def ee_profile(src: dict, cid: str, c: dict) -> dict:
+    """What the hero's Exclusive Equipment always gives the wearer from its first level (HISTORY.md 0330): {"r"?: {axis: ‰},
+    "a"?: {axis: points}} — permanent self rows of BT_STAT_PREMIUM (PASSIVE, no duration, target ME) of the EE's own passives;
+    r — a rate (OAT_RATE) on ATK / DEF / HP / EFF / RES, a — an addition (OAT_ADD) on SPD (points) and CHD (‰). The passives
+    flagged `isAdd` come only at EE level 10 (the player's EE level is unknown) and stay out; so do temporary and conditional rows.
+    Empty — {}. The EE is unlocked at affinity 10 (`trustLevel` in ee.json, 10 for all 132 EEs); the app asks the player whether
+    the hero has it (GearStore.ee)."""
+    buffs, passives = src["dmgBuffs"]["buffs"], src["passives"]
+    out: dict = {}
+    for p in (src["ee"].get(c.get("ee") or cid) or {}).get("passives", []):
+        if p.get("isAdd"):
+            continue
+        for e in (passives.get(p["id"]) or {}).get("effects", []):
+            axis = EE_AXIS.get(e.get("stat"))
+            if e.get("type") != "BT_STAT_PREMIUM" or not axis:
+                continue
+            for r in buffs.get(e.get("buff"), [])[:1]:
+                if r.get("targetType") != "ME" or r.get("createType") not in ("PASSIVE", "PASSIVE2") or r.get("turnDuration") != -1:
+                    continue
+                kind = {"OAT_RATE": "r", "OAT_ADD": "a"}.get(r.get("applyingType"))
+                if kind and (kind == "r") == (axis in ("ATK", "DEF", "HP", "EFF", "RES")) and r.get("value"):
+                    got = out.setdefault(kind, {})
+                    got[axis] = got.get(axis, 0) + r["value"]
+    return out
+
+
 EFF_LEVELS = (100, 120)  # white EFF at Lv100 and Lv120 — the `lv120` setting picks one
 
 
@@ -1483,6 +1512,8 @@ def build_dataset(src: dict, prov: dict, warn: Warnings, ranks: dict | None = No
         entry["chc"] = crit_profile(src, cid, c)
         entry["chd"] = crit_profile(src, cid, c, "critical_dmg")
         entry["pw"] = power_profile(src, cid, c)
+        if ee := ee_profile(src, cid, c):
+            entry["ee"] = ee
         entry["eff"] = eff_profile(src, cid, c)
         if up := spd_up(src, cid):
             entry["spdUp"] = up

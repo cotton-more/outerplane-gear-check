@@ -144,7 +144,7 @@ describe('backup code', () => {
     const b = legend('b', { CHC: 1, CHD: 1, SPD: 1, 'ATK%': 1 });
     const st: GearStore = { v: 3, seq: 9, pieces: { a, b }, pools: { [RIN]: ['a', 'b'] }, worn: { [RIN]: { helmet: 'a' } } };
     const code = encodeBackup(st, [RIN]);
-    expect(code).toMatch(/^OGC-GEAR12-/);
+    expect(code).toMatch(/^OGC-GEAR13-/);
     const got = decodeBackup(code) as Backup;
     const [x, y] = got.raw.pools[RIN].map((id) => got.raw.pieces[id]);
     expect(x.open).toBe('ATK%');

@@ -58,6 +58,9 @@ export interface GearStore {
   // (lv120). Doesn't depend on the pool; Core Fusion moves it X → CF like the stars (in the game Core Fusion X keeps the
   // hero's level as it keeps the stars)
   lv?: Record<string, 100 | 120>;
+  // hero → true: the hero has their Exclusive Equipment (the player marks it on the card, HISTORY.md 0330; it is unlocked at affinity
+  // 10 and nobody takes it off). No entry — no EE. Doesn't depend on the pool; Core Fusion moves it X → CF like the stars
+  ee?: Record<string, true>;
   // hero → the focus level the player chose by hand (HISTORY.md 0150; features/focus/levels): it wins over the automatic
   // one. No entry — automatic. Doesn't depend on the pool; Core Fusion moves it X → CF like the stars (CF X holds X's
   // fights). Not in the hero share code
@@ -171,22 +174,23 @@ export const isWorn = (st: GearStore, charId: string, p: Pick<Piece, 'id' | 'slo
 // которые есть и у других, остаются у них (gc). Dropped — всё, что ушло, для «Вернуть»
 export interface Dropped {
   charId: string; ids: string[]; pieces: Record<string, Piece>; at: number;
-  worn?: Worn; pin?: string; crit?: number; stars?: number; eff?: EffCal; lv?: 100 | 120; focus?: Level; park?: string[];
+  worn?: Worn; pin?: string; crit?: number; stars?: number; eff?: EffCal; lv?: 100 | 120; ee?: true; focus?: Level; park?: string[];
 }
 export function dropChar(st: GearStore, charId: string): { st: GearStore; dropped: Dropped } {
   const ids = st.pools[charId] ?? [];
   const { [charId]: _, ...pools } = st.pools;
-  const { pin: _p, crit: _c, stars: _s, eff: _e, lv: _l, focus: _f, ...rest } = st;
+  const { pin: _p, crit: _c, stars: _s, eff: _e, lv: _l, ee: _ee, focus: _f, ...rest } = st;
   const { [charId]: myPin, ...pin } = st.pin ?? {};
   const { [charId]: myCrit, ...crit } = st.crit ?? {};
   const { [charId]: myStars, ...stars } = st.stars ?? {};
   const { [charId]: myEff, ...eff } = st.eff ?? {};
   const { [charId]: myLv, ...lv } = st.lv ?? {};
+  const { [charId]: myEe, ...ee } = st.ee ?? {};
   const { [charId]: myFocus, ...focus } = st.focus ?? {};
   const next = gc({
     ...rest, pools, ...(Object.keys(pin).length ? { pin } : {}), ...(Object.keys(crit).length ? { crit } : {}),
     ...(Object.keys(stars).length ? { stars } : {}), ...(Object.keys(eff).length ? { eff } : {}),
-    ...(Object.keys(lv).length ? { lv } : {}), ...(Object.keys(focus).length ? { focus } : {}),
+    ...(Object.keys(lv).length ? { lv } : {}), ...(Object.keys(ee).length ? { ee } : {}), ...(Object.keys(focus).length ? { focus } : {}),
   });
   const parked = ids.filter((id) => st.park?.includes(id) && !next.park?.includes(id));
   const dropped: Dropped = {
@@ -200,6 +204,7 @@ export function dropChar(st: GearStore, charId: string): { st: GearStore; droppe
     ...(myStars !== undefined ? { stars: myStars } : {}),
     ...(myEff !== undefined ? { eff: myEff } : {}),
     ...(myLv !== undefined ? { lv: myLv } : {}),
+    ...(myEe !== undefined ? { ee: myEe } : {}),
     ...(myFocus !== undefined ? { focus: myFocus } : {}),
   };
   return { st: next, dropped };
@@ -217,11 +222,12 @@ export function undoDrop(st: GearStore, d: Dropped): GearStore {
   const stars = d.stars !== undefined ? { ...st.stars, [d.charId]: st.stars?.[d.charId] ?? d.stars } : st.stars;
   const eff = d.eff !== undefined ? { ...st.eff, [d.charId]: st.eff?.[d.charId] ?? d.eff } : st.eff;
   const lv = d.lv !== undefined ? { ...st.lv, [d.charId]: st.lv?.[d.charId] ?? d.lv } : st.lv;
+  const ee = d.ee ? { ...st.ee, [d.charId]: true as const } : st.ee;
   const focus = d.focus !== undefined ? { ...st.focus, [d.charId]: st.focus?.[d.charId] ?? d.focus } : st.focus;
   const park = d.park ? [...(st.park ?? []), ...d.park.filter((id) => !st.park?.includes(id))] : st.park;
   return syncWorn({
     ...st, pieces, pools: Object.fromEntries(entries), ...(worn ? { worn } : {}), ...(pin ? { pin } : {}), ...(crit ? { crit } : {}),
-    ...(stars ? { stars } : {}), ...(eff ? { eff } : {}), ...(lv ? { lv } : {}), ...(focus ? { focus } : {}), ...(park ? { park } : {}),
+    ...(stars ? { stars } : {}), ...(eff ? { eff } : {}), ...(lv ? { lv } : {}), ...(ee ? { ee } : {}), ...(focus ? { focus } : {}), ...(park ? { park } : {}),
   });
 }
 
@@ -379,6 +385,18 @@ export function setLevel(st: GearStore, charId: string, v: 100 | 120 | null): Ge
   const lv = v === null ? rest : { ...rest, [charId]: v };
   const next: GearStore = { ...st, lv };
   if (!Object.keys(lv).length) delete next.lv;
+  return next;
+}
+
+// the hero has their Exclusive Equipment (marked on the card, HISTORY.md 0330)
+export const hasEe = (st: Pick<GearStore, 'ee'>, charId: string): boolean => st.ee?.[charId] === true;
+// mark or unmark the EE. Nothing changed — the same store
+export function setEe(st: GearStore, charId: string, on: boolean): GearStore {
+  if (hasEe(st, charId) === on) return st;
+  const { [charId]: _, ...rest } = st.ee ?? {};
+  const ee = on ? { ...rest, [charId]: true as const } : rest;
+  const next: GearStore = { ...st, ee };
+  if (!Object.keys(ee).length) delete next.ee;
   return next;
 }
 

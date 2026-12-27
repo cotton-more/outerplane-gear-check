@@ -143,7 +143,7 @@ the team trade on «Team» with a boss raises it (see [Team check](Team-check)).
 **"Power ≈ 36,000 · gear at +10"** under the EFF line — a rough estimate of the hero's power, like the game's. The app counts
 the hero's stats (level and stars from the card, "Quirks"), the worn gear and the multipliers by the game's formulas and puts
 them into the power formula. Gear always counts at +10: the app doesn't know Enhance, and a worn piece at +0 gives a fifth of
-that in the game — a hero in unenhanced gear shows more than in the game. Skills, EE, talisman, gems, codex and affinity
+that in the game — a hero in unenhanced gear shows more than in the game. The **EE** counts when you mark it by the hero's stars (see [Characters](Characters-and-guild-code)): its permanent stat bonuses (Hilde's "+35 % HP" is a quarter of her power) and its share of the power; the EE's level is unknown, so bonuses that come only at +10 aren't counted. Skills, talisman, gems, codex and affinity
 aren't seen, hence "≈". The line is for comparing heroes with each other, not for guessing the number on the game's
 screen; it doesn't change the verdict, the pool, the batch or the trade. **"Filter" → "Order" → "By power"** puts the
 strongest heroes first in the hero list (inside the core, situational and bench groups too); the chosen order shows as a

@@ -165,7 +165,7 @@ describe('2. резервная копия', () => {
   });
 
   it('2.2 вид: без пробелов, только буквы и цифры после префикса', () => {
-    expect(encodeBackup(rich(), roster10)).toMatch(/^OGC-GEAR12-[0-9A-Za-z]+$/);
+    expect(encodeBackup(rich(), roster10)).toMatch(/^OGC-GEAR13-[0-9A-Za-z]+$/);
   });
 
   it('2.7 начинается с OGC-GEAR и номера больше 2; разбор выпущенной версии — «код новее»', () => {
@@ -177,7 +177,7 @@ describe('2. резервная копия', () => {
 
   describe('2.8 целостность', () => {
     const code = encodeBackup(rich(), roster10);
-    const head = 'OGC-GEAR12-'.length;
+    const head = 'OGC-GEAR13-'.length;
     const body = code.slice(head);
     const flip = (s: string, i: number) => s.slice(0, i) + (s[i] === 'a' ? 'b' : 'a') + s.slice(i + 1);
     const sw = [...body].findIndex((ch, i) => i >= 10 && ch !== body[i + 1]); // соседние разные знаки
@@ -193,28 +193,28 @@ describe('2. резервная копия', () => {
     it.each(cases)('%s — «повреждён»', (_, bad) => {
       expect(decodeBackup(bad)).toBe('broken');
     });
-    // a code whose CRC is valid but the stars field is out of range (the field is the 3 bits before the EFF, level and
-    // focus flags of a stars-only code)
+    // a code whose CRC is valid but the stars field is out of range (the field is the 3 bits before the EFF, level,
+    // focus and EE flags of a stars-only code)
     it.each([0, 7])('звёзды %i при верной сумме — «повреждён»', (n) => {
-      const bits = unseal(encodeBackup(store([], {}, { stars: { [CAREN]: 5 } }), []).replace('OGC-GEAR12-', ''))!;
-      const bad = [...bits.slice(0, -6), (n >> 2) & 1, (n >> 1) & 1, n & 1, 0, 0, 0];
-      expect(decodeBackup(`OGC-GEAR12-${seal(bits)}`)).not.toBe('broken'); // the untouched code reads
-      expect(decodeBackup(`OGC-GEAR12-${seal(bad)}`)).toBe('broken');
+      const bits = unseal(encodeBackup(store([], {}, { stars: { [CAREN]: 5 } }), []).replace('OGC-GEAR13-', ''))!;
+      const bad = [...bits.slice(0, -7), (n >> 2) & 1, (n >> 1) & 1, n & 1, 0, 0, 0, 0];
+      expect(decodeBackup(`OGC-GEAR13-${seal(bits)}`)).not.toBe('broken'); // the untouched code reads
+      expect(decodeBackup(`OGC-GEAR13-${seal(bad)}`)).toBe('broken');
     });
-    // the same for the typed EFF: an EFF-only code ends with the two 14-bit numbers, the level and the focus flags; 0 and
+    // the same for the typed EFF: an EFF-only code ends with the two 14-bit numbers, the level, focus and EE flags; 0 and
     // 10 000+ are out of range
     it.each([0, 10000])('эфф %i при верной сумме — «повреждён»', (n) => {
-      const bits = unseal(encodeBackup(store([], {}, { eff: { [CAREN]: { typed: 466, at: 233 } } }), []).replace('OGC-GEAR12-', ''))!;
+      const bits = unseal(encodeBackup(store([], {}, { eff: { [CAREN]: { typed: 466, at: 233 } } }), []).replace('OGC-GEAR13-', ''))!;
       const num = Array.from({ length: 14 }, (_, i) => (n >> (13 - i)) & 1);
-      expect(decodeBackup(`OGC-GEAR12-${seal(bits)}`)).not.toBe('broken');
-      expect(decodeBackup(`OGC-GEAR12-${seal([...bits.slice(0, -30), ...num, ...bits.slice(-16)])}`)).toBe('broken');
-      expect(decodeBackup(`OGC-GEAR12-${seal([...bits.slice(0, -16), ...num, ...bits.slice(-2)])}`)).toBe('broken');
+      expect(decodeBackup(`OGC-GEAR13-${seal(bits)}`)).not.toBe('broken');
+      expect(decodeBackup(`OGC-GEAR13-${seal([...bits.slice(0, -31), ...num, ...bits.slice(-17)])}`)).toBe('broken');
+      expect(decodeBackup(`OGC-GEAR13-${seal([...bits.slice(0, -17), ...num, ...bits.slice(-3)])}`)).toBe('broken');
     });
-    // the focus level: a focus-only code ends with its 2 bits; 3 is no level
+    // the focus level: a focus-only code ends with its 2 bits and the EE flag; 3 is no level
     it('уровень фокуса 3 при верной сумме — «повреждён»', () => {
-      const bits = unseal(encodeBackup(store([], {}, { focus: { [CAREN]: 'bench' } }), []).replace('OGC-GEAR12-', ''))!;
-      expect(decodeBackup(`OGC-GEAR12-${seal(bits)}`)).not.toBe('broken');
-      expect(decodeBackup(`OGC-GEAR12-${seal([...bits.slice(0, -2), 1, 1])}`)).toBe('broken');
+      const bits = unseal(encodeBackup(store([], {}, { focus: { [CAREN]: 'bench' } }), []).replace('OGC-GEAR13-', ''))!;
+      expect(decodeBackup(`OGC-GEAR13-${seal(bits)}`)).not.toBe('broken');
+      expect(decodeBackup(`OGC-GEAR13-${seal([...bits.slice(0, -3), 1, 1, 0])}`)).toBe('broken');
     });
     it('обрезан на любую длину — «повреждён»', () => {
       for (let n = head; n < code.length; n++) expect(decodeBackup(code.slice(0, n))).toBe('broken');
@@ -231,7 +231,7 @@ describe('2. резервная копия', () => {
   // a code of OGC-GEAR10 (before the Transistone lock), made by main's encoder: Caren, six Speed helmets T?, T0…T4, one CHC substat each.
   // The bits up to the parked block are the same in GEAR9–GEAR11, so the same code read as GEAR9 shows the old T0 meaning
   const OLD10 = 'OGC-GEAR10-BqmhgYhAX3ULLW2fstyfNSTBMaTHTuLGiPjJQpleKViv9bAcEw2jijLzh';
-  it('2.11 OGC-GEAR10 keeps T0–T4 and «T?»; OGC-GEAR9 reads T0 as «T?», T1–T4 as they are; GEAR12 keeps them too', () => {
+  it('2.11 OGC-GEAR10 keeps T0–T4 and «T?»; OGC-GEAR9 reads T0 as «T?», T1–T4 as they are; GEAR13 keeps them too', () => {
     const bts = (b: Backup) => b.raw.pools[CAREN].map((id) => b.raw.pieces[id].bt);
     const now = decodeBackup(OLD10) as Backup;
     expect([bts(now), now.raw.btx]).toEqual([[null, 0, 1, 2, 3, 4], true]);
@@ -240,13 +240,13 @@ describe('2. резервная копия', () => {
     expect(bts(old)).toEqual([null, null, 1, 2, 3, 4]);
     const ps = ([null, 0, 1, 2, 3, 4] as const).map((bt) => P('helmet', { setId: set('Speed'), bt }));
     const code = encodeBackup(store(ps, { [CAREN]: ps.map((p) => p.id) }), [CAREN]);
-    expect(code.startsWith('OGC-GEAR12-')).toBe(true);
+    expect(code.startsWith('OGC-GEAR13-')).toBe(true);
     expect(bts(decodeBackup(code) as Backup)).toEqual([null, 0, 1, 2, 3, 4]);
   });
 
   it('2.10 номер формата выше известного — «новее»', () => {
-    expect(decodeBackup('OGC-GEAR13-abc')).toBe('newer');
     expect(decodeBackup('OGC-GEAR14-abc')).toBe('newer');
+    expect(decodeBackup('OGC-GEAR15-abc')).toBe('newer');
   });
 
   // HISTORY.md 0150: OGC-GEAR12 adds the hero's focus level chosen by hand. A code of OGC-GEAR11, made by main's encoder
@@ -260,6 +260,18 @@ describe('2. резервная копия', () => {
     expect(new Set(old.roster)).toEqual(new Set([CAREN, KAPPA]));
     expect([old.raw.stars, old.raw.lv, old.raw.focus]).toEqual([{ [KAPPA]: 5 }, { [CAREN]: 120 }, undefined]);
     expect(old.raw.pieces[old.raw.worn![CAREN].helmet!].bt).toBe(3);
+  });
+
+  // HISTORY.md 0330: OGC-GEAR13 adds the EE mark, one flag after the focus level; a hero with only the mark is in the list; a code of
+  // OGC-GEAR12 (the same bits without that flag) reads without it
+  it('2.13 OGC-GEAR13: the EE mark goes and comes back; OGC-GEAR12 reads without it', () => {
+    const b = round(store([], {}, { ee: { [CAREN]: true, [KAPPA]: true }, stars: { [KAPPA]: 4 } }), []);
+    expect(b.raw.ee).toEqual({ [CAREN]: true, [KAPPA]: true });
+    expect(b.raw.stars).toEqual({ [KAPPA]: 4 });
+    expect(Object.keys(round(store([], {}, { ee: { [CAREN]: true } }), []).raw.ee ?? {})).toEqual([CAREN]); // a hero with only the mark is in the list
+    const bits = unseal(encodeBackup(store([], {}, { stars: { [KAPPA]: 4 } }), []).replace('OGC-GEAR13-', ''))!;
+    const old = decodeBackup(`OGC-GEAR12-${seal(bits.slice(0, -1))}`) as Backup;
+    expect([old.raw.stars, old.raw.ee]).toEqual([{ [KAPPA]: 4 }, undefined]);
   });
 
   // код, записанный до закрепления (этап 7, 099d038): у Caren выбран билд, у Kappa «Не отдавать», «Собираю» у варианта

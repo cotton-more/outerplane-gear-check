@@ -15,6 +15,8 @@
 // (2 bits) of the one substat still open. Not in the hero code and not in the chat piece code.
 // From OGC-GEAR12 — the hero's focus level chosen by hand (HISTORY.md 0150): a flag and 2 bits (0 core, 1 situational,
 // 2 bench), after the level; a hero with only a focus level is in the list too. Not in the hero code.
+// From OGC-GEAR13 — the hero has their Exclusive Equipment (HISTORY.md 0330): one flag bit after the focus level; a hero with only the EE
+// mark is in the list too. Not in the hero code.
 // Не переносится (решение 3): незнакомые поля, номера вещей (выдаются заново), порядок ростера, отдельные «жёлтые».
 // Общая запись (вещь в пулах двух героев) становится двумя копиями.
 // OGC-GEAR8 (no parking), OGC-GEAR7 (no level), OGC-GEAR6 (no EFF), OGC-GEAR5 (no stars), OGC-GEAR4 (no N) and OGC-GEAR3 (before pinning) still read: выбранный билд, «Не отдавать» и «Собираю / Не собираю» в нём пропускаются.
@@ -29,7 +31,7 @@ import { readGearCode } from '@/features/gear/store/gearStore';
 import { heroCodeIn } from '@/features/gear/store/heroCode';
 import { parseRoster } from './rosterCode';
 
-const VERSION = 12;
+const VERSION = 13;
 const FOCUS_BITS = 2; // LEVELS index: core, situ, bench
 const OPEN_BITS = 2; // the open substat's row 0…3
 const CRIT_BITS = 7; // N 0…100
@@ -81,7 +83,8 @@ export function encodeBackup(st: GearStore, roster: readonly string[]): string {
   const typed = Object.keys(st.eff ?? {}).filter((id) => effOf(id) !== null);
   const levelled = Object.keys(st.lv ?? {}).filter((id) => st.lv![id] === 100 || st.lv![id] === 120);
   const focused = Object.keys(st.focus ?? {}).filter((id) => LEVELS.includes(st.focus![id]));
-  const heroes = [...new Set([...roster, ...pools.map(([id]) => id), ...pinners, ...critters, ...starred, ...typed, ...levelled, ...focused])];
+  const equipped = Object.keys(st.ee ?? {}).filter((id) => st.ee![id] === true);
+  const heroes = [...new Set([...roster, ...pools.map(([id]) => id), ...pinners, ...critters, ...starred, ...typed, ...levelled, ...focused, ...equipped])];
   if (!heroes.length) return '';
   const nums = heroes.filter((id) => asNum(id) !== null).sort((a, z) => asNum(a)! - asNum(z)!);
   const strs = heroes.filter((id) => asNum(id) === null);
@@ -147,6 +150,7 @@ export function encodeBackup(st: GearStore, roster: readonly string[]): string {
     const focus = focused.includes(id) ? LEVELS.indexOf(st.focus![id]) : -1;
     w.put(focus >= 0 ? 1 : 0, 1);
     if (focus >= 0) w.put(focus, FOCUS_BITS);
+    w.put(equipped.includes(id) ? 1 : 0, 1);
   }
   return `OGC-GEAR${VERSION}-${seal(w.bits)}`;
 }
@@ -170,7 +174,7 @@ export function decodeBackup(text: string): Backup | 'newer' | 'broken' | null {
 
 // v — версия кода: 3 — после пула выбранный билд и «Не отдавать», затем «Собираю»; всё это пропускаем; 4 — закрепление;
 // 5 — plus the hero's N; 6 — plus the hero's stars; 7 — plus the typed EFF; 8 — plus the hero's level; 9 — plus parked pieces;
-// 10 — exact Breakthrough; 11 — plus the Transistone lock; 12 — plus the focus level
+// 10 — exact Breakthrough; 11 — plus the Transistone lock; 12 — plus the focus level; 13 — plus the EE mark
 function read(r: BitReader, v: number): Backup {
   const names: string[] = [], sigs: string[] = [];
   for (let n = r.vlq(3); n > 0; n--) names.push(r.str());
@@ -191,7 +195,7 @@ function read(r: BitReader, v: number): Backup {
   const st: GearStore = { v: 3, seq: 0, pieces: {}, pools: {}, btx: true }; // bt already read by the code's version (readBody exact)
   const roster: string[] = [];
   const worn: Record<string, Worn> = {}, pin: Record<string, string> = {}, crit: Record<string, number> = {}, stars: Record<string, number> = {};
-  const eff: Record<string, EffCal> = {}, lv: Record<string, 100 | 120> = {}, focus: Record<string, Level> = {};
+  const eff: Record<string, EffCal> = {}, lv: Record<string, 100 | 120> = {}, focus: Record<string, Level> = {}, ee: Record<string, true> = {};
   const park: string[] = [];
   for (const id of heroes) {
     if (r.get(1)) roster.push(id);
@@ -256,6 +260,7 @@ function read(r: BitReader, v: number): Backup {
       if (!l) throw new RangeError('focus');
       focus[id] = l;
     }
+    if (v > 12 && r.get(1)) ee[id] = true;
   }
   if (r.left) throw new RangeError('tail');
   return {
@@ -263,7 +268,7 @@ function read(r: BitReader, v: number): Backup {
     raw: {
       ...st, ...(Object.keys(worn).length ? { worn } : {}), ...(Object.keys(pin).length ? { pin } : {}),
       ...(Object.keys(crit).length ? { crit } : {}), ...(Object.keys(stars).length ? { stars } : {}),
-      ...(Object.keys(eff).length ? { eff } : {}), ...(Object.keys(lv).length ? { lv } : {}),
+      ...(Object.keys(eff).length ? { eff } : {}), ...(Object.keys(lv).length ? { lv } : {}), ...(Object.keys(ee).length ? { ee } : {}),
       ...(Object.keys(focus).length ? { focus } : {}), ...(park.length ? { park } : {}),
     },
   };

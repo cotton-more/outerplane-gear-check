@@ -53,7 +53,7 @@ import { BatchPaused, BatchStrip } from '@/features/batch/ui/BatchStrip';
 import { BatchMarks } from '@/features/batch/ui/BatchMarks';
 import { BatchPanel, batchTitle } from '@/features/batch/ui/BatchPanel';
 import { AskSheet } from '@/shared/ui/AskSheet';
-import { makeCtx, NO_LV, NO_STARS } from '@/game/context';
+import { makeCtx, NO_EE, NO_LV, NO_STARS } from '@/game/context';
 import { focusInput, levelsOf, withFocus } from '@/features/focus/levels';
 import { useIndex } from '@/game/data/IndexContext';
 import { heroName } from '@/game/hero/HeroName';
@@ -123,8 +123,8 @@ export function App() {
   const demoTry = demo ? { value: demo.tryOn, set: (v: TryOn | null) => setDemo((d) => d && { ...d, tryOn: v }) } : null;
   // Core Fusion (features/gear/model/fusion): есть CF — X неактивен (X → CF): не кандидат вердикта, не в списке героев и не герой режима «для героя»
   const off = useMemo(() => replacedX(idx, roster, gear.store.pools), [idx, roster, gear.store.pools]);
-  const base = useMemo(() => makeCtx(idx, s.settings, roster, t, off, gear.store.stars ?? NO_STARS, gear.store.lv ?? NO_LV),
-    [idx, s.settings, roster, t, off, gear.store.stars, gear.store.lv]);
+  const base = useMemo(() => makeCtx(idx, s.settings, roster, t, off, gear.store.stars ?? NO_STARS, gear.store.lv ?? NO_LV, gear.store.ee ?? NO_EE),
+    [idx, s.settings, roster, t, off, gear.store.stars, gear.store.lv, gear.store.ee]);
   // focus levels (features/focus, HISTORY.md 0150): core / situational / bench decide who receives pieces (ctx.focus). Per
   // roster, stars, manual moves and the day («new» and «tier raised» count days); off without a roster scope or guide data,
   // and while touring (the demo must not see the player's real levels, review 0152 N8)

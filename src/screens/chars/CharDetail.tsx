@@ -9,7 +9,7 @@ import type { Ctx } from '@/game/context';
 import { comboText } from '@/game/build/builds';
 import type { RosterApi } from '@/features/roster/useRoster';
 import type { GearApi } from '@/features/gear/store/useGear';
-import { critNeed, levelOf, setCrit, setEff, setLevel, setPin, setStars, starOf, transistoneIn, undoPin, updateIn, type GearStore, type Piece, type PieceEdit, type Rolled } from '@/features/gear/model/gear';
+import { critNeed, hasEe, levelOf, setCrit, setEe, setEff, setLevel, setPin, setStars, starOf, transistoneIn, undoPin, updateIn, type GearStore, type Piece, type PieceEdit, type Rolled } from '@/features/gear/model/gear';
 import type { Subs } from '@/game/item/subs';
 import type { EffCal } from '@/game/stat/eff';
 import { undoWear, undoWearAll, wearAll, wearFromPool, type PoolView } from '@/features/gear/pool';
@@ -180,6 +180,12 @@ export function CharDetail({ charId, ctx, view, rosterApi, gear, active, sheetOp
     const next = setLevel(gear.store, c.id, v);
     if (next !== gear.store) gear.set(next);
   };
+  // the EE mark (HISTORY.md 0330): the hero has their Exclusive Equipment; saved at once, the sheet stays open, no message
+  const ee = hasEe(gear.store, c.id);
+  const saveEe = (v: boolean) => {
+    const next = setEe(gear.store, c.id, v);
+    if (next !== gear.store) gear.set(next);
+  };
   // «Поделиться»: надета хоть одна вещь (SPEC 3.1)
   const shareCode = canShare && wv && wv.count > 0 ? shareCodeOf(c, gear.store, pieces, pin?.key ?? null) : null;
   const enter = onTryOn ? (slot: SlotId) => onTryOn(c, slot, undefined, false, true) : undefined;
@@ -200,7 +206,7 @@ export function CharDetail({ charId, ctx, view, rosterApi, gear, active, sheetOp
       {/* owner 2026-10-12 (0197): one element at the name — not in the roster: grey ☆, a tap adds the hero at their minimum ★;
           in the roster: the hero's stars, a tap opens the sheet (pick ★, or «Убрать из ростера» — the only way out) */}
       <CharHead c={c} ctx={ctx} star={own
-        ? <button type="button" className="cd-stars hit" aria-label={t.card.starsAria(c.name, stars, lv120)} onClick={() => setSheet('stars')} {...tour('hstars')}><MiniStars n={stars} />{lv120 && <span className="cd-lv" aria-hidden="true">{t.card.lv120Mark}</span>}</button>
+        ? <button type="button" className="cd-stars hit" aria-label={t.card.starsAria(c.name, stars, lv120, ee)} onClick={() => setSheet('stars')} {...tour('hstars')}><MiniStars n={stars} />{lv120 && <span className="cd-lv" aria-hidden="true">{t.card.lv120Mark}</span>}{ee && <span className="cd-ee" aria-hidden="true" title={t.ui.eeGroup}><Icon name="diamond" /></span>}</button>
         : <button type="button" className="cd-star" aria-pressed={false} aria-label={t.ui.rosterToggle(c.name, false)} onClick={() => rosterApi.toggle(c.id)}>☆</button>} />
       {own && !fusedBy && focus && <LevelRow c={c} ctx={ctx} f={focus} star={starOf(gear.store, c.id)} />}
       {fusedBy && (
@@ -271,7 +277,7 @@ export function CharDetail({ charId, ctx, view, rosterApi, gear, active, sheetOp
       )}
       {/* read-only card (tour, newer data): no ★ pick, only the way out of the roster */}
       {sheet === 'stars' && own && (
-        <StarSheet c={c} star={stars} min={minStar(c)} onStar={live ? saveStars : undefined} level={{ lv120, marked, onLevel: live ? saveLevel : undefined }} onClose={() => setSheet(null)}>
+        <StarSheet c={c} star={stars} min={minStar(c)} onStar={live ? saveStars : undefined} level={{ lv120, marked, onLevel: live ? saveLevel : undefined }} ee={{ has: ee, onEe: live ? saveEe : undefined }} onClose={() => setSheet(null)}>
           <button type="button" className="btn" onClick={() => { setSheet(null); rosterApi.toggle(c.id); }}>{t.ui.rosterRemove}</button>
         </StarSheet>
       )}

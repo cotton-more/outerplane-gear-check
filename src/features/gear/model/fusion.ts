@@ -35,26 +35,27 @@ export const starsTo = (stars: GearStore['stars'], from: string, to: string) => 
 const entryMoved = <T>(m: HeroMap<T>, from: string, to: string): T | undefined =>
   m?.[from] !== undefined && m[to] === undefined ? m[from] : undefined;
 // карта героев в хранилище (stars, crit, pin, eff, lv, focus): пустой нет — поля нет
-export function withMap<K extends 'stars' | 'crit' | 'pin' | 'eff' | 'lv' | 'focus'>(st: GearStore, key: K, m: GearStore[K]): GearStore {
+export function withMap<K extends 'stars' | 'crit' | 'pin' | 'eff' | 'lv' | 'ee' | 'focus'>(st: GearStore, key: K, m: GearStore[K]): GearStore {
   if (m === st[key]) return st;
   const { [key]: _, ...rest } = st;
   return (m ? { ...rest, [key]: m } : rest) as GearStore;
 }
 export const withStars = (st: GearStore, stars: GearStore['stars']): GearStore => withMap(st, 'stars', stars);
 // ★, N, эфф и уровень from — к to, pin from снят; что перешло и что снято — для «Вернуть»
-interface Carried { stars?: number; crit?: number; pin?: string; eff?: EffCal; lv?: 100 | 120; focus?: Level }
+interface Carried { stars?: number; crit?: number; pin?: string; eff?: EffCal; lv?: 100 | 120; ee?: true; focus?: Level }
 function carry(st: GearStore, from: string, to: string): { st: GearStore; carried: Carried } {
   const carried: Carried = {};
   const stars = entryMoved(st.stars, from, to), crit = entryMoved(st.crit, from, to), pin = st.pin?.[from];
-  const eff = entryMoved(st.eff, from, to), lv = entryMoved(st.lv, from, to), focus = entryMoved(st.focus, from, to);
+  const eff = entryMoved(st.eff, from, to), lv = entryMoved(st.lv, from, to), ee = entryMoved(st.ee, from, to), focus = entryMoved(st.focus, from, to);
   if (stars !== undefined) carried.stars = stars;
   if (crit !== undefined) carried.crit = crit;
   if (pin !== undefined) carried.pin = pin;
   if (eff !== undefined) carried.eff = eff;
   if (lv !== undefined) carried.lv = lv;
+  if (ee !== undefined) carried.ee = ee;
   if (focus !== undefined) carried.focus = focus;
-  const next = withMap(withMap(withMap(withMap(withMap(withMap(st, 'stars', entryTo(st.stars, from, to)), 'crit', entryTo(st.crit, from, to)), 'pin', entryTo(st.pin, from, null)),
-    'eff', entryTo(st.eff, from, to)), 'lv', entryTo(st.lv, from, to)), 'focus', entryTo(st.focus, from, to));
+  const next = withMap(withMap(withMap(withMap(withMap(withMap(withMap(st, 'stars', entryTo(st.stars, from, to)), 'crit', entryTo(st.crit, from, to)), 'pin', entryTo(st.pin, from, null)),
+    'eff', entryTo(st.eff, from, to)), 'lv', entryTo(st.lv, from, to)), 'ee', entryTo(st.ee, from, to)), 'focus', entryTo(st.focus, from, to));
   return { st: next, carried };
 }
 
@@ -140,9 +141,9 @@ function clearOutside(idx: Index, roster: readonly string[], st: GearStore): { s
     const out = Object.fromEntries(Object.entries(m).filter(([id]) => keep(id) || !cleared.add(id)));
     return Object.keys(out).length === Object.keys(m).length ? m : out;
   };
-  const pin = part(st.pin), crit = part(st.crit), stars = part(st.stars), eff = part(st.eff), lv = part(st.lv), focus = part(st.focus);
+  const pin = part(st.pin), crit = part(st.crit), stars = part(st.stars), eff = part(st.eff), lv = part(st.lv), ee = part(st.ee), focus = part(st.focus);
   if (!cleared.size) return { st, cleared: [] };
-  const { pin: _p, crit: _c, stars: _s, eff: _e, lv: _l, focus: _f, ...rest } = st;
+  const { pin: _p, crit: _c, stars: _s, eff: _e, lv: _l, ee: _ee, focus: _f, ...rest } = st;
   const has = <T>(m: Record<string, T> | undefined) => (m && Object.keys(m).length ? m : undefined);
   const next: GearStore = { ...rest };
   if (has(pin)) next.pin = pin;
@@ -150,6 +151,7 @@ function clearOutside(idx: Index, roster: readonly string[], st: GearStore): { s
   if (has(stars)) next.stars = stars;
   if (has(eff)) next.eff = eff;
   if (has(lv)) next.lv = lv;
+  if (has(ee)) next.ee = ee;
   if (has(focus)) next.focus = focus;
   return { st: next, cleared: [...cleared] };
 }

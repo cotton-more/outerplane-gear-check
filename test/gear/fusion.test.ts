@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createIndex } from '@/game/data';
 import type { Dataset } from '@/game/data/types';
-import { dropChar, effCal, levelOf, setCrit, setEff, setLevel, setStars, undoDrop, updateIn, type GearStore, type Piece } from '@/features/gear/model/gear';
+import { dropChar, effCal, hasEe, levelOf, setCrit, setEe, setEff, setLevel, setStars, undoDrop, updateIn, type GearStore, type Piece } from '@/features/gear/model/gear';
 import { buildKey } from '@/game/build/variants';
 import { removeFrom } from '@/features/gear/pool';
 import { normalizeFusion, normalizeStored, replacedX, switchFusion } from '@/features/gear/model/fusion';
@@ -475,3 +475,44 @@ describe('уровень героя (lv)', () => {
     expect(readsWhole(bad, idx)).toBe(false);
   });
 });
+
+// the EE mark (HISTORY.md 0330): stored like the level — set / reset, drop and «Вернуть», Core Fusion moves it, a hero out of the roster
+// loses it, the store reads it back
+describe('EE героя (ee)', () => {
+  it('setEe: отметить и снять; то же — то же хранилище; снятая последняя — поле уходит', () => {
+    const st = setEe(v2({}), CAREN, true);
+    expect([hasEe(st, CAREN), hasEe(st, KAPPA)]).toEqual([true, false]);
+    expect(setEe(st, CAREN, true)).toBe(st);
+    expect(setEe(st, KAPPA, false)).toBe(st);
+    expect('ee' in setEe(st, CAREN, false)).toBe(false);
+    expect(hasEe(setEe(st, KAPPA, true), CAREN)).toBe(true);
+  });
+  it('dropChar снимает, undoDrop возвращает; отметили заново за это время — остаётся отметка', () => {
+    const st = setEe(v2({ [CAREN]: ['p1'] }), CAREN, true);
+    const r = dropChar(st, CAREN);
+    expect([r.st.ee, r.dropped.ee]).toEqual([undefined, true]);
+    expect(undoDrop(r.st, r.dropped)).toEqual(st);
+    expect(hasEe(undoDrop(setEe(r.st, CAREN, true), r.dropped), CAREN)).toBe(true);
+  });
+  it('нормализация: к CF вместе с ★ и уровнем; окно перехода — туда, «Вернуть» — обратно', () => {
+    const r = normalizeFusion(idx, [CF], setEe(v2({ [X]: ['p1'] }), X, true));
+    expect(r.st.ee).toEqual({ [CF]: true });
+    const sw = switchFusion(idx, [X], setEe(v2({ [X]: ['p1'] }), X, true), CF)!;
+    expect([sw.st.ee, sw.ee]).toEqual([{ [CF]: true }, true]);
+    expect(unfuseChar(sw.st, sw.from, sw.to, sw).ee).toEqual({ [X]: true });
+  });
+  it('герой не из ростера — отметка убирается (cleared)', () => {
+    const r = normalizeStored(idx, [CAREN], setEe(setEe(v2({ [CAREN]: ['p1'] }), KAPPA, true), CAREN, true));
+    expect([r.st.ee, r.cleared]).toEqual([{ [CAREN]: true }, [KAPPA]]);
+  });
+  it('хранилище: читается как было; всё, что не true, отброшено — «не целиком»', () => {
+    const st = setEe(v2({ [CAREN]: ['p1'] }), CAREN, true);
+    const raw = JSON.parse(JSON.stringify(st));
+    expect(loadGear(raw, idx, [CAREN]).st.ee).toEqual({ [CAREN]: true });
+    expect(readsWhole(raw, idx)).toBe(true);
+    const bad = { ...raw, ee: { [CAREN]: true, [KAPPA]: false, [X]: 1 } };
+    expect(loadGear(bad, idx, [CAREN, KAPPA, X]).st.ee).toEqual({ [CAREN]: true });
+    expect(readsWhole(bad, idx)).toBe(false);
+  });
+});
+

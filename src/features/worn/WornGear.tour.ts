@@ -13,5 +13,5 @@ export default defineTips(
   { id: 'wornBudget', rev: 1, since: '2026-10-10', at: 'wbudget', news: true, when: (c) => c.s.tab === 'chars' },
   { id: 'wornCrit', rev: 1, since: '2026-10-11', at: 'wcrit', news: true, when: (c) => c.s.tab === 'chars' },
   { id: 'wornEff', rev: 1, since: '2026-10-12', at: 'weff', news: true, when: (c) => c.s.tab === 'chars' },
-  { id: 'wornPower', rev: 1, since: '2026-12-27', at: 'wpow', news: true, when: (c) => c.s.tab === 'chars' },
+  { id: 'wornPower', rev: 2, since: '2026-12-27', at: 'wpow', news: true, when: (c) => c.s.tab === 'chars' },
 );

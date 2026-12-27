@@ -529,11 +529,11 @@ describe('«Надето»: the hero\'s stars', () => {
     expect($('.cd-head .cd-stars')).toBeNull();
   });
 
-  it('tap → the sheet «Stars and level: Regina»; ★5 → saved, the sheet closes, the line and the crit sheet count 65%', async () => {
+  it('tap → the sheet «Stars, level and EE: Regina»; ★5 → saved, the sheet closes, the line and the crit sheet count 65%', async () => {
     await mount({ gear: worn([WEAK], regina.id), roster: [regina.id] }, { charId: regina.id });
     const before = line();
     await click($('.cd-head button.cd-stars'));
-    expect($('.drawer.hs-sheet .drawer-title, .drawer.hs-sheet h3, .drawer.hs-sheet h2')?.textContent).toBe('Stars and level: Poolside Trickster Regina');
+    expect($('.drawer.hs-sheet .drawer-title, .drawer.hs-sheet h3, .drawer.hs-sheet h2')?.textContent).toBe('Stars, level and EE: Poolside Trickster Regina');
     expect($('.hs-crit')).toBeNull(); // the sheet only picks the stars; what they give is not shown
     await click($$('.drawer.hs-sheet .hs-big button')[4]);
     expect($('.drawer.hs-sheet')).toBeNull();
@@ -599,6 +599,35 @@ describe('«Надето»: the hero\'s level', () => {
     expect($('.cd-head .cd-lv')).toBeNull();
     await click($('.cd-head button.cd-stars'));
     expect(pressed()).toEqual(['Lv100']);
+  });
+});
+
+// The EE mark (HISTORY.md 0330): «◆ EE  No | Has» in the star sheet; «Has» is stored and shows a diamond by the stars; the line under the
+// pill says when the EE unlocks (a hero with stat rows says what it gives — eeGives, test/game/power)
+describe('«Надето»: the hero\'s EE', () => {
+  const akari = D.chars.find((c) => c.name === 'Akari')!;
+  const worn = (ps: Pc[], hero: string, o: Pc = {}) => G(ps, { [hero]: ps.map((p) => p.id as string) }, { worn: { [hero]: Object.fromEntries(ps.map((p) => [p.slot, p.id])) }, ...o });
+  const pressed = () => $$('.drawer.hs-sheet .ee-seg[aria-pressed="true"]').map((b) => b.textContent);
+
+  it('not marked: «No» is pressed, no diamond; «Has» → stored, a diamond by the stars, the sheet stays; «No» → the mark goes', async () => {
+    await mount({ gear: worn([WEAK], akari.id), roster: [akari.id] }, { charId: akari.id });
+    expect($('.cd-head .cd-ee')).toBeNull();
+    await click($('.cd-head button.cd-stars'));
+    expect($('.drawer.hs-sheet .ee-pill')?.getAttribute('aria-label')).toBe('Exclusive Equipment (EE)');
+    expect([pressed(), $('.drawer.hs-sheet .hs-hint')?.textContent]).toEqual([['No'], 'EE unlocks at affinity 10']);
+    await click(byText('.drawer.hs-sheet .ee-seg', 'Has'));
+    expect(stored().ee).toEqual({ [akari.id]: true });
+    expect(pressed()).toEqual(['Has']);
+    expect($('.cd-head .cd-ee')).not.toBeNull();
+    expect($('.cd-head button.cd-stars')?.getAttribute('aria-label')).toBe('Akari’s stars: ★3, has EE — change or remove from roster');
+    await click(byText('.drawer.hs-sheet .ee-seg', 'No'));
+    expect([stored().ee, pressed(), $('.cd-head .cd-ee')]).toEqual([undefined, ['No'], null]);
+  });
+  it('a stored mark shows at once; the level pill is untouched (its own pressed halves)', async () => {
+    await mount({ gear: worn([WEAK], akari.id, { ee: { [akari.id]: true } }), roster: [akari.id] }, { charId: akari.id });
+    expect($('.cd-head .cd-ee')).not.toBeNull();
+    await click($('.cd-head button.cd-stars'));
+    expect([pressed(), $$('.drawer.hs-sheet .lv-seg.on').length]).toEqual([['Has'], 2]); // «default» and the soft level
   });
 });
 

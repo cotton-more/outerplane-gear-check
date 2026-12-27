@@ -69,6 +69,10 @@ export interface Char {
   chd?: { base: number; cls: number; quirk: number; trans?: number[] };
   // white RES [Lv100, Lv120, 0] (update.py flat_profile, no quirks) — for the power estimate (game/stat/power); missing in old snapshots
   res?: [number, number, number] | null;
+  // what the hero's Exclusive Equipment always gives from its first level (update.py ee_profile, HISTORY.md 0330): r — a rate in ‰
+  // on ATK / DEF / HP / EFF / RES, a — an addition on SPD (points) and CHD (‰). The EE is unlocked at affinity 10; the player marks
+  // that the hero has it (GearStore.ee). Missing — the EE adds no stat of these (or an old snapshot)
+  ee?: { r?: Partial<Record<'ATK' | 'DEF' | 'HP' | 'EFF' | 'RES', number>>; a?: Partial<Record<'SPD' | 'CHD', number>> };
   // what the power estimate needs on top (update.py power_profile, HISTORY.md 0330): tr — ‰ of ATK = DEF = HP of the transcend
   // ladder by the in-game ★1…6; cls — the class passive's permanent self rate (Mage ATK +100 ‰, Healer HP, Defender DEF); qr — the
   // same from the quirk tree's buff layer (Striker ATK +150 ‰, by `quirks`). Missing — none of them (or an old snapshot)

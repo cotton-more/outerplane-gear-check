@@ -26,6 +26,8 @@ export interface Ctx {
   stars: Readonly<Record<string, number>>;
   // hero → the level marked on the card (100 or 120, `gear.ts lv`, HISTORY.md 0205); no entry — the `lv120` setting (the default)
   lv: Readonly<Record<string, number>>;
+  // hero → true: marked on the card as having their Exclusive Equipment (`gear.ts ee`, HISTORY.md 0330); no entry — no EE
+  ee: Readonly<Record<string, true>>;
   // hero → focus level (features/focus withFocus, HISTORY.md 0150 stage C): who receives pieces. null — levels off (no roster
   // scope, no guide data, tests): every candidate receives, as before. A hero missing from the map is situational, never bench
   focus: ReadonlyMap<string, FocusLevel> | null;
@@ -36,12 +38,13 @@ export interface Ctx {
 
 export const NO_STARS: Readonly<Record<string, number>> = Object.freeze({});
 export const NO_LV: Readonly<Record<string, number>> = Object.freeze({});
+export const NO_EE: Readonly<Record<string, true>> = Object.freeze({});
 
 export function makeCtx(idx: Index, settings: Settings, roster: ReadonlySet<string>, t: Texts = ru, off: ReadonlyMap<string, string> = new Map(),
-  stars: Readonly<Record<string, number>> = NO_STARS, lv: Readonly<Record<string, number>> = NO_LV): Ctx {
+  stars: Readonly<Record<string, number>> = NO_STARS, lv: Readonly<Record<string, number>> = NO_LV, ee: Readonly<Record<string, true>> = NO_EE): Ctx {
   const scoped = settings.rosterOnly && roster.size > 0;
   return {
-    idx, settings, roster, scoped, off, stars, lv, t, focus: null,
+    idx, settings, roster, scoped, off, stars, lv, ee, t, focus: null,
     inScope: (c) => !off.has(c.id) && (!scoped || roster.has(c.id)),
     outScope: (c) => !off.has(c.id) && scoped && !roster.has(c.id),
   };

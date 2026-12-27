@@ -6,7 +6,10 @@
 // W — the white stat: base at the level + evolutions up to it + the quirk tree's stat layer (game/data `Char.flat`, checked
 // against the stat screens of five heroes: 30 of 30 exact). RES the same way without the premium; EFF, SPD, CHC are the app's
 // own totals (game/stat/eff, spd, total), CHD / DMG UP / DMG RED / PEN the additive ones (game/stat/total).
-// Left out — they only add, so the estimate is a lower bound: the codex and affinity (a few %), skill passives, EE, talisman, gems,
+// The Exclusive Equipment (`Ctx.ee`, marked on the card; unlocked at affinity 10): when marked, the hero's permanent EE rows
+// (`Char.ee`, from the EE's first level) count like the class passive — Hilde's «+35 % HP» is +25 % of her power — and the
+// EE's constant of the CP formula (EE_CONST) is added. The EE's level is unknown: the rows that come at EE +10 are left out.
+// Left out — they only add, so the estimate is a lower bound: the codex and affinity (a few %), skill passives, talisman, gems,
 // DMG UP / DMG RED of the hero's own evolutions and transcend. Gear is read at +10 (the app doesn't know a piece's enhance
 // level): a worn piece at +0 gives a fifth of its main in the game, so a hero in unenhanced gear is shown too high.
 //
@@ -32,6 +35,9 @@ export interface PowerStats {
 // skill levels, EE and talisman — not known to the app: the mean of the game − formula gaps of five heroes (500, 1500, 1600,
 // 1600, 2200), rounded
 export const SKILL_CONST = 1500;
+// the EE's part of the CP constant: 300 + 100 per EE level in the game's formula (gear-solver cp.ts, checked on Hilde: her EE at +1 added
+// 401 to the CP); the level is unknown, so the one measured
+export const EE_CONST = 400;
 
 const AXES = ['ATK', 'DEF', 'HP'] as const;
 
@@ -52,7 +58,7 @@ function gearAxis(ctx: Ctx, axis: (typeof AXES)[number], pieces: readonly StatPi
 }
 
 // RES: the substat RES% (2.5 % a segment) and the Resilience set rows are a rate on W, the main lines are flat (as EFF)
-function resOf(ctx: Ctx, c: Char, pieces: readonly StatPiece[]): number | null {
+function resOf(ctx: Ctx, c: Char, pieces: readonly StatPiece[], premium: number): number | null {
   const w = c.res?.[lv120Of(ctx, c) ? 1 : 0];
   if (!w) return null;
   let segs = 0, flat = 0;
@@ -62,14 +68,15 @@ function resOf(ctx: Ctx, c: Char, pieces: readonly StatPiece[]): number | null {
   }
   const sets = bonusRows(ctx.idx.SET, pieces).reduce((n, r) => n + (r.bon.stat === 'RES' && r.bon.mode === 'add' ? r.bon.value : 0), 0);
   const rate = Math.round((segs * (ctx.idx.SUB.RES?.step ?? 0) + sets) * 10);
-  return Math.floor((w * (1000 + rate)) / 1000) + flat;
+  return Math.floor(((Math.floor((w * (1000 + rate)) / 1000) + flat) * (1000 + premium)) / 1000);
 }
 
 // null — data without what the estimate needs (an old snapshot: no `flat`, `spd`, `eff` or `res`)
 export function powerStats(ctx: Ctx, c: Char, pieces: readonly StatPiece[]): PowerStats | null {
   const lv = lv120Of(ctx, c) ? 1 : 0;
   const star = heroStar(c, ctx.stars[c.id]);
-  const spd = spdOf(ctx, c, pieces), eff = effOf(ctx, c, pieces), res = resOf(ctx, c, pieces);
+  const ee = ctx.ee?.[c.id] ? c.ee : undefined;
+  const spd = spdOf(ctx, c, pieces), eff = effOf(ctx, c, pieces), res = resOf(ctx, c, pieces, ee?.r?.RES ?? 0);
   if (!c.flat || !spd || !eff || res === null) return null;
   const axis = {} as Record<(typeof AXES)[number], number>;
   for (const a of AXES) {
@@ -77,20 +84,22 @@ export function powerStats(ctx: Ctx, c: Char, pieces: readonly StatPiece[]): Pow
     if (!f) return null;
     const w = f[lv] + (ctx.settings.quirks ? f[2] : 0);
     const g = gearAxis(ctx, a, pieces);
-    const buff = (c.pw?.cls?.[a] ?? 0) + (ctx.settings.quirks ? c.pw?.qr?.[a] ?? 0 : 0);
+    const buff = (c.pw?.cls?.[a] ?? 0) + (ctx.settings.quirks ? c.pw?.qr?.[a] ?? 0 : 0) + (ee?.r?.[a] ?? 0);
     const core = Math.floor((w * (1000 + (c.pw?.tr?.[star - 1] ?? 0) + g.rate)) / 1000) + g.flat;
     axis[a] = Math.floor((core * (1000 + buff)) / 1000);
   }
   const t = (s: Parameters<typeof statTotal>[3]) => statTotal(ctx, c, pieces, s).total;
   return {
-    ...axis, SPD: spd.total, EFF: eff.total, RES: res,
-    CHC: t('CHC'), CHD: t('CHD'), PEN: t('PEN%'), UP: t('DMG UP%'), RED: t('DMG RED%'),
+    ...axis, SPD: spd.total + (ee?.a?.SPD ?? 0), RES: res,
+    // the EE's EFF premium multiplies like the premiums the app already counts (transcend, a passive)
+    EFF: ee?.r?.EFF ? Math.floor((eff.base * (1000 + eff.premium + ee.r.EFF)) / 1000) : eff.total,
+    CHC: t('CHC'), CHD: t('CHD') + (ee?.a?.CHD ?? 0) / 10, PEN: t('PEN%'), UP: t('DMG UP%'), RED: t('DMG RED%'),
   };
 }
 
 // the game's CalcBattlePower (outerpedia combat-power.ts) in doubles — the client's float32 steps move the result by ±1 —
-// on the stats above, plus the stars (500 each) and SKILL_CONST
-export function combatPower(s: PowerStats, star: number): number {
+// on the stats above, plus the stars (500 each), SKILL_CONST and, with the EE, EE_CONST
+export function combatPower(s: PowerStats, star: number, hasEe = false): number {
   const chc = Math.min(s.CHC * 10, 1000), chd = s.CHD * 10, up = s.UP * 10, pen = s.PEN * 10, red = s.RED * 10;
   const sum = chd + up;
   const crit = sum < 2001 ? sum / 1000 : 2.5 + 2 * (1 - (1 - Math.min(1, (sum - 2000) / 2500)) ** 2);
@@ -98,7 +107,7 @@ export function combatPower(s: PowerStats, star: number): number {
   const atk = (s.ATK + s.ATK * ((1000 + chc) / 1000) * crit * ((1000 + pen * 1.5) / 1000) * spd * eff) / 8;
   const hd = s.HP + s.DEF;
   const def = hd * (1.05 + 0.15 * (44000 / (hd + 44000))) * (1 + 0.25 * (red / (red + 200))) * (1 + 0.25 * (s.RES / (s.RES + 200)));
-  return Math.floor(atk + def + star * 500 + SKILL_CONST);
+  return Math.floor(atk + def + star * 500 + SKILL_CONST + (hasEe ? EE_CONST : 0));
 }
 
 export interface Power { stats: PowerStats; cp: number }
@@ -106,5 +115,5 @@ export interface Power { stats: PowerStats; cp: number }
 // the estimate for a hero in `pieces`; null — data too old
 export function powerOf(ctx: Ctx, c: Char, pieces: readonly StatPiece[]): Power | null {
   const stats = powerStats(ctx, c, pieces);
-  return stats && { stats, cp: combatPower(stats, heroStar(c, ctx.stars[c.id])) };
+  return stats && { stats, cp: combatPower(stats, heroStar(c, ctx.stars[c.id]), !!ctx.ee?.[c.id]) };
 }

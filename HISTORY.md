@@ -998,3 +998,21 @@ order is «По силе» (`powerOfWorn`). Tip `wornPower` (anchor `wpow`, news
 **Checks.** `task test` green (2872); Chrome shots of the card at 411×564, 411×363, 1280×800 and of the sorted list and the filter
 sheet, both themes — the line is one row of ~200 px, nothing wraps.
 
+### 0330 stage E — the EE mark
+
+**Why.** Owner, 2026-12-27, Hilde: 52 649 in the game with her EE, 43 303 without; the app showed ~42k. Her EE is «+35 % HP» (a permanent
+`BT_STAT_PREMIUM` row: HP = core × 1.35 + codex) plus the CP formula's EE constant (300 + 100 × EE level; hers is +1, 401). The EE
+is unlocked at affinity 10 (`trustLevel` 10 in all 132 EEs), nobody takes it off. **Owner decision:** a mark per hero on the card (not
+the affinity number, not «everyone has it»), pretty — the pill of the star sheet, a diamond by the stars.
+**What was built.** `update.py` `ee_profile` → `Char.ee` ({r: rates ‰ on ATK/DEF/HP/EFF/RES, a: SPD points / CHD ‰}) from the EE's passives
+without `isAdd` (those come at EE +10; the player's EE level is unknown) — 16 heroes today. `GearStore.ee` (hero → true) next to `lv`: set,
+drop/«Вернуть», Core Fusion moves it, a hero out of the roster loses it, the store reads it back; backup **OGC-GEAR13** (a flag after the
+focus level; not in the hero code); `Ctx.ee`. `game/stat/power` counts the rows like the class passive and adds `EE_CONST` (400, the one
+measured). The star sheet gets «◆ EE · Нет | Есть» (the level pill's twin; «Есть» in the stars' gold) with a line «EE даёт: +35 % HP»
+(or «EE открывается на близости 10»); a diamond by the stars on the card; tips `heroStars` rev 3 and `wornPower` rev 2, Help, Wiki.
+**Not built and why.** EE level and its +10 passives (unknown to the app); the EE's own main option (it shows no stat on the screens);
+the EFF line on «Надето» doesn't take the EE (its premium is a typed-number matter, `effShown`); affinity (its flat stats are 60 per 20
+levels — a rounding error).
+**Checks.** `task test` green; Chrome shots of the sheet and the card header at 280, 411×564, 411×363 and 1280×800, both themes,
+RU (Hilde) and EN (Ame): the pill is one row of 46 px, nothing wraps, no horizontal scroll.
+
