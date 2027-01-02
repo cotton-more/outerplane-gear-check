@@ -78,7 +78,13 @@ anything else. Both grades? Two batches: Legendary first, then Epic — the seco
    feeding" and so on. "Record the plan" writes the piece's new T itself; a piece with "T?" gets up to four — tap its real T on its card. A
    piece that looks like one already set aside asks: "Same as Hilde's set-aside (Oct 5)? Then do nothing." — if you
    have two of them, tap "It's a different one". **"Don't take"** on a line — plan it again without that hero. A piece
-   that would suit only heroes outside your roster is "Dismantle": there's no one to set it aside for.
+   that would suit only heroes outside your roster is "Dismantle": there's no one to set it aside for. A piece to
+   dismantle that the plan took off a hero, or that already has a Breakthrough in it (T1 and up), has two quiet lines
+   under its row — why nobody takes it: the heroes it is not better for ("No better than what Astei and Nella already
+   wear"; or "Fits only heroes outside your roster: Demiurge Delta"; or "The substats fit nobody") and why it is no
+   Breakthrough material ("No Breakthrough — Immortal Pride: only Mene (bench) has it" — the game feeds a piece only
+   to a copy of the same item; next to each hero holding one: bench, already T4, not worth a Breakthrough, or "T4 after
+   this batch"). A plain piece of the batch goes to "Dismantle" without a word.
 
    Above the plan — **"Check in the game: Luna, Ember ▾"**: the heroes the plan touches. Open it — under each, the slots
    the plan depends on (what it puts on, feeds or keeps a reserve for) as the app has them, or "Gloves: empty". Check
@@ -104,7 +110,7 @@ anything else. Both grades? Two batches: Legendary first, then Epic — the seco
       armor — Epic: just to the inventory, nothing to do"; a Legendary's fate: "lock it: Kuro's reserve (the "Lock"
       step)", "goes on Aisla (a step below)", "feed to this Breakthrough" or "feed: Breakthrough of Caren's helmet",
       "dismantle (the last stage)" — right under that line the piece's name and substats as the game shows them,
-      so you can recognise it without waiting for the last stage.
+      so you can recognise it without waiting for the last stage, and below them why nobody takes it (the two lines above).
    2. **Lock** what you keep: the title says what it is — armor its slot ("Helmet"), a weapon or accessory its item;
       below it for whom: "for Gnosis Domine" (set aside to wear when the set comes together), "for Gnosis Domine ·
       reserve: feed once a good Speed helmet drops" — Breakthrough material for a piece the hero doesn't have yet (a
@@ -122,7 +128,7 @@ anything else. Both grades? Two batches: Legendary first, then Epic — the seco
    4. **Dismantle — in one selection, last:** "Select in the game: 7" — after the Breakthrough, so nothing meant as feed
       is dismantled. Each piece on a line — its substats ("HP 1, EFF% 2, DMG RED% 1"); a weapon or accessory with its
       name and main first (Epic blue, Legendary red): "Sublime Melody · HP% · DMG UP% 3, EFF% 1, …"; "T4" shows only
-      at T4. When there was a Breakthrough step, the last line "+ feed the Breakthrough didn't take" — dismantle it too. A set-aside piece in this list
+      at T4. A piece with a Breakthrough in it, or one the plan pushed out of a hero's set-aside, has the reason for the dismantle under its line (one taken off a worn slot said it in its equip step). When there was a Breakthrough step, the last line "+ feed the Breakthrough didn't take" — dismantle it too. A set-aside piece in this list
       is locked in the game: "first unlock N set-aside".
 
    Tick steps ✓ — the walk is saved, even if the phone unloads the page. If the substats in the game differ from the

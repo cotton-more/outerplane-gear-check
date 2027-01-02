@@ -12,6 +12,7 @@ import { subsText } from '@/game/text';
 import { namedGain } from '@/features/gear/model/vs';
 import { wornAtEnd, type Fate, type Line, type Off, type Plan } from '@/features/batch/plan';
 import { BatchPiece } from './BatchList';
+import { NopeNote } from './NopeNote';
 import { withHero } from '@/game/hero/HeroTag';
 import { capLine, gradeTone, itemCaption, Painted } from '@/features/gear/ui/pieceText';
 import type { ItemInput } from '@/game/item/item';
@@ -133,6 +134,7 @@ export function BatchPlan({ ctx, plan, onSkip, onTwin, onWalk, onGive, whose }: 
               {hero && <button type="button" className="linkbtn small tskip hit" onClick={() => onSkip(l.id, hero.id)}>{t.batch.skip}</button>}
               {bench && <button type="button" className="linkbtn small tskip hit" onClick={() => onGive(l.id, bench.id)}>{t.batch.give}</button>}
               {l.fate.kind === 'same' && !l.off && <button type="button" className="linkbtn small btwin hit" onClick={() => onTwin(l.n)}>{t.fit.twin(l.input.slot)}</button>}
+              {l.nope && <NopeNote ctx={ctx} nope={l.nope} x={l.input} />}
             </li>
           );
         })}

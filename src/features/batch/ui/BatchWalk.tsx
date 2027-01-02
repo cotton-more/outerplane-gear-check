@@ -22,6 +22,7 @@ import { formPiece } from '@/features/gear/verdict';
 import { inputOfPiece } from '@/features/batch/plan';
 import { SubToken } from '@/game/item/SubToken';
 import { waitText, withItem, withWait } from './BatchPlan';
+import { NopeNote } from './NopeNote';
 
 // the caption line of a taken-off or set-aside piece: «Noblewoman's Guile · HP%», «Steel Sword · ATK% · T4» (Q4); armor —
 // its set, «Speed Set» (it can be of any set, owner 2026-11-29); a piece of the batch has its caption in the title
@@ -143,7 +144,8 @@ function offLine(ctx: Ctx, t: Texts, s: Extract<Step, { stage: 1 }>): ReactNode 
   // a piece to dismantle is shown at once (owner 2026-12-19): by the last stage it is found by its stats, and a Legendary
   // must be recognised before it is lost — its name and substats as the game's panel shows them
   const x = inputOfPiece(o.piece);
-  return <>{line}<span className="bstep-offp"><span className={`gname ${gradeTone(x.grade)}`}>{capOf(ctx, t, x)}</span><SubLines subs={gameSubs(ctx.idx, x.subs)} /></span></>;
+  return <>{line}<span className="bstep-offp"><span className={`gname ${gradeTone(x.grade)}`}>{capOf(ctx, t, x)}</span><SubLines subs={gameSubs(ctx.idx, x.subs)} /></span>
+    {o.nope && <NopeNote ctx={ctx} nope={o.nope} x={x} />}</>;
 }
 
 // «Против нынешней» (owner 2026-12-26): what the piece put on changes against the one the game takes off — the substats that
@@ -228,7 +230,12 @@ function stepText(ctx: Ctx, t: Texts, s: Step): StepText {
     }
     case 4: {
       // each piece on its own line, what it is — «Sublime Melody · HP% · SPD 1, CHC 2, …»; the locked ones first need unlocking
-      const lines = s.where.map((w, i) => ('n' in w ? <PieceLine ctx={ctx} x={s.inputs[i]} /> : <DescLine ctx={ctx} t={t} w={w} />));
+      // (a piece with a reason — a Breakthrough in it — has it under its line; a taken-off one said it in its equip step)
+      const lines = s.where.map((w, i) => {
+        const line = 'n' in w ? <PieceLine ctx={ctx} x={s.inputs[i]} /> : <DescLine ctx={ctx} t={t} w={w} />;
+        const nope = s.nopes[i];
+        return nope ? <>{line}<NopeNote ctx={ctx} nope={nope} x={s.inputs[i]} /></> : line;
+      });
       return { title: t.batch.junkTitle(s.where.length), hero: null, more: [...(s.unlock ? [t.batch.btUnlock(s.unlock)] : []), ...(s.takeOff ? [t.batch.takeOff(s.takeOff)] : []), ...lines, ...(s.left ? [t.batch.dzLeft] : [])] };
     }
   }

@@ -8,6 +8,7 @@ import { FEEDS, feedGain, feedsLeft, type Bt, type ItemInput } from '@/game/item
 import { activePieces, pieceInput, type GearStore, type Piece } from '@/features/gear/model/gear';
 import { putOn, removeFrom, removeUndo, stashOn, undoPut, type PutResult } from '@/features/gear/pool';
 import { heroPool, verdictOf, weighed, type HeroPool, type Pools, type Result, type Same } from '@/features/gear/verdict';
+import { needsNope, noTakeOf, type NoTake } from './nope';
 
 // a piece as entered; n — its position in the game list (E and 🔒 entries count too, batch.ts entriesOf), default
 // index + 1. twin — «Это другой»: it only looks like a set-aside record
@@ -34,8 +35,9 @@ export type Fate =
   | { kind: 'none' };                                               // no verdict: the item isn't in outerpedia data
 // a piece the plan takes from a hero: was — how the hero held it, 'worn' (taken off) or 'stash' (a set-aside record)
 export interface Off { c: Char; piece: Piece; was: 'worn' | 'stash' }
-// n — the entry; a taken-off piece (off) sits right under the entry that replaced it. id — key for «Не брать»
-export interface Line { id: string; n: number; off?: Off; input: ItemInput; fate: Fate }
+// n — the entry; a taken-off piece (off) sits right under the entry that replaced it. id — key for «Не брать». nope — why
+// nobody takes a piece sent to the dismantle, only for one taken off a hero or with a Breakthrough in it (nope.ts)
+export interface Line { id: string; n: number; off?: Off; input: ItemInput; fate: Fate; nope?: NoTake }
 export type Op =
   | { c: string; r: PutResult }                                          // «Надень» (putOn) or «Отложи» (stashOn)
   | { c: string; drop: Piece; back: (x: GearStore) => GearStore }        // another hero's reserve leaves (removeFrom)
@@ -298,15 +300,22 @@ function pass(ctx: Ctx, pools: (st: GearStore) => Pools, base: GearStore, entrie
   // the end T of a new piece the plan feeds short of T4 — on its line like «T4» (a «T?» piece stays unmarked)
   const endOf = new Map<number, Bt>([...newBt].filter(([id, bt]) => made.has(id) && bt < 4).map(([id, bt]) => [made.get(id)!, bt]));
 
+  // the reason a «Разобрать» piece goes (nope.ts), judged on the final store with the player's own «Не брать» only
+  const nopeOf = (id: string, off: boolean, x: ItemInput, twin: boolean, f: Fate): { nope?: NoTake } => {
+    if (f.kind !== 'junk' || !needsNope(off, x)) return {};
+    const r = verdictOf(ctx, pools(st), x, { twin, ...optsOf(id, own), full });
+    return r && (r.kind === 'junk' || r.kind === 'maybe') ? { nope: noTakeOf(ctx, pools(st), r, x, full) } : {};
+  };
   const lines: Line[] = [];
   entries.forEach((e, i) => {
     const n = e.n ?? i + 1;
     let fate = fates.get(String(n))!;
     if ((fate.kind === 'wear' || fate.kind === 'keep') && t4Of.has(n)) fate = { ...fate, t4: true };
     else if ((fate.kind === 'wear' || fate.kind === 'keep') && endOf.has(n)) fate = { ...fate, endBt: endOf.get(n) };
-    lines.push({ id: String(n), n, input: e.input, fate });
+    lines.push({ id: String(n), n, input: e.input, fate, ...nopeOf(String(n), false, e.input, !!e.twin, fate) });
     for (const o of offs.filter((x) => x.n === n && fates.has(x.id))) {
-      lines.push({ id: o.id, n, off: { c: o.c, piece: o.piece, was: o.was }, input: inputOfPiece(o.piece), fate: fates.get(o.id)! });
+      const input = inputOfPiece(o.piece), f = fates.get(o.id)!;
+      lines.push({ id: o.id, n, off: { c: o.c, piece: o.piece, was: o.was }, input, fate: f, ...nopeOf(o.id, true, input, false, f) });
     }
   });
   const counts: Counts = { wear: 0, keep: 0, feed: 0, junk: 0 };

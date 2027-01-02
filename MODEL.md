@@ -547,6 +547,19 @@ It reuses the model: `world:worldOf` builds each hero's **gauge** from `piecePoi
     «Отдать» (`Batch.give`, keys `line>hero` like «Не брать», moved with ✕ / «Вернуть»): that hero becomes a receiver
     for the line (`VerdictOpts.give`). «Не брать» on a given line removes the give. «Разобрать скамейку» (`bench.ts`) is
     a batch of its own, §17 item 6.
+15. **Why a piece is dismantled** (owner 2027-01-02, HISTORY.md 0340; `nope.ts`, `ui/NopeNote`, `verdict.ts:btHolders`): a «Разобрать»
+    line of a piece the plan **took off a hero** (worn or pushed out of the hero's set-aside) or that **already has a Breakthrough in
+    it** (T1 and up) carries `Line.nope` — the reason nobody takes it, judged on the plan's final store by the same `verdictOf` the
+    player would get by entering the piece now (a piece it would not call junk / «Спорно» there gets none). A plain piece of the
+    batch — no T, T0, «T?» — has none: «seven of ten pieces go to the dismantle without a word». Information only, the plan has
+    decided. `holds` — the receivers it passes the bar for that gain nothing (wear something not worse), best by points; `maybe` —
+    only heroes outside the roster would wear it; `bench` — a bench hero would (the line names her, so no wear clause); `bt` —
+    every roster hero's piece of the same kind (`sameForBt`: the same item, or the armor's set, slot and grade) that is no target,
+    with why: bench hero, already T4, not worth a Breakthrough (a reserve, a weak or an unrecommended piece), or full (the plan's
+    own feeds reach T4: «T4 after this batch»); empty — nobody holds one («other copies: nobody has»). Two lines under the row of the
+    plan, under the taken-off piece in its equip step (its name and substats, then the reason), and in the dismantle step for a
+    piece with a Breakthrough or one pushed out of a set-aside (a piece taken off a worn slot says it in its equip step — not
+    twice). The reason is a field of the line, not of `Fate`: the fates compare as before.
 
 **Known limitations** (reviewed, left as they are):
 - The re-plan (item 3) can turn the verdict's «Надень» into another fate (dismantle, feed, reserve): bounded (one round

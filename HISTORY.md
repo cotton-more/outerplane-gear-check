@@ -1016,3 +1016,27 @@ levels — a rounding error).
 **Checks.** `task test` green; Chrome shots of the sheet and the card header at 280, 411×564, 411×363 and 1280×800, both themes,
 RU (Hilde) and EN (Ame): the pill is one row of 46 px, nothing wraps, no horizontal scroll.
 
+## 0340 Batch — why a piece goes to the dismantle
+No folder (owner question in chat, 2027-01-02). **Why.** Astei's Legendary Immortal Pride (T1, HP%) came off when the plan put
+Legacy of the Dream on her, and the plan said «Разобрать». The owner doubted it: a taken-off piece might be rated differently as
+a new one, or be worth giving to another hero or feeding into a Breakthrough. The idea was a second walk over the taken-off
+pieces; I advised against it — the plan already rates a taken-off Legendary like a new piece, on the final store, after all
+entries (MODEL.md §8 items 2, 4, 10; `plan.ts` `decide`), so a second walk would answer the same and add a pass through the
+game's screens. The owner's own check of the piece's code gave «Спорно» (only Demiurge Delta, outside the roster) and the plan's
+answer was right; what was missing was the reason — he had to re-check by code to trust it.
+**What we built** (MODEL.md §8 item 15). A `Line.nope` on the «Разобрать» line of a piece taken off a hero or with a Breakthrough
+in it (T1+): who it is not better for (or «only outside the roster», or «the substats fit nobody»), and why no copy of the same
+kind is a Breakthrough target (`btHolders`: bench / already T4 / not worth it / T4 after this batch; none at all). Shown as two quiet
+lines under the plan row, under the taken-off piece in its equip step, and in the dismantle step for pieces no equip step
+speaks for. Texts `batch.nope…`, Help and the wiki pair, `NopeNote` = helper in `tour/coverage.ts`.
+**Owner decisions.** A reason only for pieces taken off a hero or with a Breakthrough, none for the rest of the batch («seven
+of ten go without a word») — 2027-01-02. Texts as proposed (Breakthrough as «прорыв» in the lines: the owner's word);
+not in «Что нового» (a line inside the plan, no tip).
+**Hard parts.** The reason must come from the final store, not from the moment the line was decided (a later equip can fill a
+target): computed at the end of `pass`, with the player's own «Не брать». A bench hero's copy is no target because nothing is
+fed there — the reason says «скамейка» before «weak». The stored roster of the owner's own check showed Astei herself among
+«holds»: she wears the new piece now — true, and it is the answer to «why the swap».
+**Not built and why.** A second walk over taken-off pieces (same verdict, one more pass); a reason on every line (noise); a
+per-piece «why not» for a Legendary the verdict keeps (nothing to explain).
+**Checks.** `test/batch/nope.test.ts` (taken off / T0 / T1 / «T?», bench holder, T4 holder, the walk), the dismantle-step test in
+`mergefix.test.ts`; the owner's latest backup rendered the two lines for his Immortal Pride.

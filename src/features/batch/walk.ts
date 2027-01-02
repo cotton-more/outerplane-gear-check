@@ -19,6 +19,7 @@ import type { Char, SlotId } from '@/game/data/types';
 import type { Piece } from '@/features/gear/model/gear';
 import { FEEDS, feedGain, type Bt, type ItemInput } from '@/game/item/item';
 import { inputOfPiece, wornAtEnd, type Fate, type Line, type Plan, type Target } from './plan';
+import type { NoTake } from './nope';
 
 // where a piece is: an entry of the batch (n — its number), or only a description (piece + its hero — taken off or set aside;
 // 'on' — a bench hero still wears it in the game: «Разобрать скамейку» (HISTORY.md 0150, review 0152 S2) — the player takes
@@ -41,7 +42,7 @@ export type OffFate =
   | { kind: 'wear'; c: Char }
   | { kind: 'feed'; here: true }
   | { kind: 'feed'; here: false; c: Char; slot: SlotId; stash: boolean }
-  | { kind: 'junk'; piece: Piece };                           // the piece itself: the equip step shows it, the dismantle is the last stage
+  | { kind: 'junk'; piece: Piece; nope?: NoTake };            // the piece itself: the equip step shows it (and why nobody takes it), the dismantle is the last stage
 export type Step =
   // bt — the Breakthrough of the piece put on, right after the equip (owner 2026-11-28); off — the fate of the piece the
   // equip takes off (none: the slot was empty in the game)
@@ -49,8 +50,9 @@ export type Step =
   | { key: string; stage: 2; where: Where; kept: Kept | null }
   // one step: the game's dismantle is one multi-select; inputs — each piece, to check (owner 2026-10-09); unlock — how
   // many of them are set-aside records (locked in the game: unlock them first); left — a Breakthrough step comes before,
-  // so the feed it didn't take is dismantled here too
-  | { key: string; stage: 4; where: Where[]; inputs: ItemInput[]; unlock: number; takeOff: number; left: boolean }
+  // so the feed it didn't take is dismantled here too. nopes — per piece, why nobody takes it (nope.ts), null where its
+  // equip step said it already or the piece needs no reason
+  | { key: string; stage: 4; where: Where[]; inputs: ItemInput[]; nopes: (NoTake | null)[]; unlock: number; takeOff: number; left: boolean }
   // target — the worn piece of a hero, or a piece named by its description (set aside — a piece the plan keeps for a hero,
   // of this batch or recorded); piece — the target's own record (its name in the step), mats — the planned feed, each to
   // check (owner 2026-10-09: a Legendary item takes only copies of itself). from — the target's T before the feed, null —
@@ -76,7 +78,7 @@ export function walkOf(plan: Plan, bench?: (n: number) => Exclude<Where, { n: nu
   const was = (w: Where) => ('n' in w ? null : w.was);
   const equip: Extract<Step, { stage: 1 }>[] = [];
   const lock: Extract<Step, { stage: 2 }>[] = [];
-  const junk: { where: Where; input: ItemInput }[] = [];
+  const junk: { where: Where; input: ItemInput; nope: NoTake | null }[] = [];
   let unlockJunk = 0;                              // set-aside records among them: locked in the game, the dismantle skips them
   let offJunk = 0;                                 // pieces a bench hero still wears: take them off first
   const feeds = new Map<string, Omit<Extract<Step, { stage: 3 }>, 'key' | 'stage' | 'from' | 'to' | 'steps'>>();
@@ -124,7 +126,8 @@ export function walkOf(plan: Plan, bench?: (n: number) => Exclude<Where, { n: nu
         lock.push({ key: `lk:${l.id}`, stage: 2, where, kept: keptOf(l, f) });
         break;
       case 'junk':
-        junk.push({ where, input: l.input }); // a taken-off piece's line carries its record as input too
+        // a taken-off piece's line carries its record as input too; the reason of one taken off a worn slot is said in that equip step
+        junk.push({ where, input: l.input, nope: l.off?.was === 'worn' ? null : l.nope ?? null });
         if (was(where) === 'stash') unlockJunk++;
         if (was(where) === 'on') offJunk++;
         break;
@@ -191,7 +194,7 @@ export function walkOf(plan: Plan, bench?: (n: number) => Exclude<Where, { n: nu
       case 'reserve': return { kind: 'lock', c: f.c, reserve: true };
       case 'same': return { kind: 'lock', c: f.same.c, reserve: false };
       case 'wear': return { kind: 'wear', c: f.c };
-      case 'junk': return { kind: 'junk', piece: l.off.piece };
+      case 'junk': return { kind: 'junk', piece: l.off.piece, ...(l.nope ? { nope: l.nope } : {}) };
       case 'feed': {
         if (s.bt?.mats.some((m) => 'off' in m.where && m.where.off.id === id)) return { kind: 'feed', here: true };
         const t = targetOf(f.to);
@@ -205,6 +208,6 @@ export function walkOf(plan: Plan, bench?: (n: number) => Exclude<Where, { n: nu
   // dismantle: in the order of the batch; pieces with no number after them
   junk.sort((a, z) => ('n' in a.where ? a.where.n : Infinity) - ('n' in z.where ? z.where.n : Infinity));
   const dz: Extract<Step, { stage: 4 }>[] = junk.length
-    ? [{ key: 'dz', stage: 4, where: junk.map((x) => x.where), inputs: junk.map((x) => x.input), unlock: unlockJunk, takeOff: offJunk, left: bt.length > 0 || order.some((s) => s.bt) }] : [];
+    ? [{ key: 'dz', stage: 4, where: junk.map((x) => x.where), inputs: junk.map((x) => x.input), nopes: junk.map((x) => x.nope), unlock: unlockJunk, takeOff: offJunk, left: bt.length > 0 || order.some((s) => s.bt) }] : [];
   return { steps: [...order, ...lock, ...bt, ...dz] };
 }

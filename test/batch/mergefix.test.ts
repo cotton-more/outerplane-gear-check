@@ -179,9 +179,15 @@ describe('A2 / A3: the dismantle step', () => {
     expect(walk.steps.find((s) => s.stage === 4)).toMatchObject({ unlock: 1, left: true });
     const en = screens('en', ctx, b, p, walk), ru = screens('ru', ctx, b, p, walk);
     const dz = en.walk.find((s) => s[0].startsWith('Select in the game'))!;
-    expect(dz.slice(1)).toEqual(['first unlock 1 set-aside', "Caren's set-aside helmet — Speed Set (SPD 1, RES% 1, EFF% 1, HP 1)", "+ feed the Breakthrough didn't take"]);
+    // the pushed-out set-aside piece carries why nobody takes it (HISTORY.md 0340) — no equip step says it for a set-aside record
+    const [unlock, held, left] = dz.slice(1);
+    expect(unlock).toBe('first unlock 1 set-aside');
+    expect(held).toBe("Caren's set-aside helmet — Speed Set (SPD 1, RES% 1, EFF% 1, HP 1)The substats fit nobodyNo Breakthrough — Speed Set · helmet: only Caren (T4 after this batch) has it");
+    expect(left).toBe("+ feed the Breakthrough didn't take");
     expect(ru.walk.find((s) => s[0].startsWith('Отметь в игре'))!.slice(1)).toEqual([
-      'сначала сними замок с 1 отложенной', 'Отложенный шлем Caren — Speed Set (SPD 1, RES% 1, EFF% 1, HP 1)', '+ корм, который Breakthrough не взял']);
+      'сначала сними замок с 1 отложенной',
+      'Отложенный шлем Caren — Speed Set (SPD 1, RES% 1, EFF% 1, HP 1)Сабстаты не подходят никомуВ прорыв некуда — Speed Set · шлем: только у Caren (T4 после партии)',
+      '+ корм, который Breakthrough не взял']);
   });
   it('no Breakthrough step — no «leftover feed» line, and nothing locked — no unlock line', () => {
     const { ctx, st } = world(['Caren'], { Caren: [sG(), sB(), mk('eH', 'helmet', 'Speed', { 'DEF%': 3, CHC: 3, CHD: 2 }, 0, { grade: 'rare' })] });

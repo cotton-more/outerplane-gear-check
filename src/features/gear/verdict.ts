@@ -133,6 +133,27 @@ function materialTargets(hp: HeroPool, x: Piece): Target[] {
     .map((piece) => ({ c: hp.c, piece, worn: hp.wornIds.has(piece.id) }));
 }
 
+// Why a piece has no Breakthrough target (the batch's reason for a dismantle, HISTORY.md 0340): each roster hero's piece of
+// the same kind (sameForBt) that `materialTargets` left out, and why — a bench hero (nothing is fed there), already T4,
+// not worth a Breakthrough (a reserve, a weak or an unrecommended piece), or full (the plan's feeds already reach T4).
+// A piece that would be a target is not listed: the verdict would have fed it. Empty — nobody holds the kind at all
+export type NoTarget = 'bench' | 't4' | 'weak' | 'full';
+export interface BtHolder { c: Char; piece: Piece; why: NoTarget }
+export function btHolders(ctx: Ctx, pools: Pools, x: Piece, full: ReadonlySet<string> = new Set()): BtHolder[] {
+  const out: BtHolder[] = [];
+  for (const c of rosterChars(ctx)) {
+    const hp = pools(c.id);
+    if (!hp) continue;
+    for (const q of hp.pieces) {
+      if (q.id === x.id || !sameForBt(x, q)) continue;
+      const why: NoTarget | null = benched(ctx, c.id) ? 'bench' : (q.bt ?? 0) >= 4 ? 't4'
+        : !hp.info.strong.has(q.id) || !btWorth(hp.P, q) ? 'weak' : full.has(q.id) ? 'full' : null;
+      if (why) out.push({ c, piece: q, why });
+    }
+  }
+  return out;
+}
+
 // MODEL.md §4 items 3b, 3c: a reserve is weak (below the threshold) and not at T4. Armor: the set is started, the slot has none of it, fewer reserves of this kind than
 // CFG.reservePerHero. Weapon and accessory: a Legendary the hero's builds recommend while the hero has no good copy
 function reserveFor(hp: HeroPool, x: Piece, h: HeroRes): boolean {
