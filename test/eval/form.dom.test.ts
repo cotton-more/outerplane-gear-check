@@ -102,17 +102,17 @@ describe('без вердикта карточки нет, нужное поле
     await mount({ slot: 'accessory', grade: 'rare' }, {});
     expect($('.statgrid.main-mode')).toBeTruthy();
     await act(async () => $('.statgrid.main-mode .sg[aria-label="CHD"]')!.click());
-    expect($('.mainchip')?.textContent).toContain('CHD');
+    expect($('.mainchip')?.textContent).toContain('Crit DMG');
     expect($('.statgrid.main-mode')).toBeNull();
     await act(async () => $('.statgrid .sg[aria-label="SPD"], .statgrid .sg[title="SPD"]')?.click());
     await act(async () => $('.mainchip')!.click());
     expect($('.statgrid.main-mode .sg.cur')?.getAttribute('aria-label')).toBe('CHD');
     // the same main again — closes, keeps it
     await act(async () => $('.statgrid.main-mode .sg.cur')!.click());
-    expect($('.mainchip')?.textContent).toContain('CHD');
+    expect($('.mainchip')?.textContent).toContain('Crit DMG');
     await act(async () => $('.mainchip')!.click());
     await act(async () => $('.statgrid.main-mode .sg[aria-label="RES"]')!.click());
-    expect($('.mainchip')?.textContent).toContain('RES');
+    expect($('.mainchip')?.textContent).toContain('Resilience');
     expect($('.statgrid.main-mode')).toBeNull();
   });
 });

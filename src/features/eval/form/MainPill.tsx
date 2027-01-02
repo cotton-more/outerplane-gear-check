@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useT } from '@/i18n';
+import { StatIcon } from '@/game/icons/Img';
 import { tour, type Anchor } from '@/tour/anchors';
 import type { MainOption } from './lists';
 
@@ -13,7 +14,6 @@ import type { MainOption } from './lists';
 // MainChip — an accessory has 4–12 mains: the first tap in the grid picks it (StatGrid main mode), then it sits here in a
 // pill as wide as a weapon's (the main on a raised plate and «сменить»); a tap puts the grid back to picking the main (`open`), the
 // substats stay. No main yet — the same pill with «Main ↓» pointing at the grid. So the second row is always «main pill + T».
-const SHORT: Record<string, string> = { 'DMG UP%': 'DMG↑%', 'DMG RED%': 'DMG↓%', 'CDMG RED%': 'CD↓%' };
 
 export function MainPill({ all, opts, main, need, at, onPick }: {
   all: readonly string[]; opts: MainOption[]; main: string | null; need: boolean; at?: Anchor; onPick: (key: string) => void;
@@ -34,8 +34,12 @@ export function MainPill({ all, opts, main, need, at, onPick }: {
   );
 }
 
-export function MainChip({ main, open, need, at, onToggle }: {
-  main: string | null; open: boolean; need: boolean; at?: Anchor; onToggle: () => void;
+// The chip has room, so the main is named in full, in the game's words («Crit DMG», not CHD). The game calls flat and % ATK / DEF / HP
+// the same, so those three keep the «%» to tell a % main from a flat one.
+const mainName = (names: Record<string, string>, k: string) => (names[k] ?? k) + (/^(ATK|DEF|HP)%$/.test(k) ? ' %' : '');
+
+export function MainChip({ main, names, open, need, at, onToggle }: {
+  main: string | null; names: Record<string, string>; open: boolean; need: boolean; at?: Anchor; onToggle: () => void;
 }) {
   const t = useT();
   // the same pill as a weapon's, as wide (owner 2026-11-22: the row is always «main pill + T»): empty — «Main ↓» inside;
@@ -43,7 +47,7 @@ export function MainChip({ main, open, need, at, onToggle }: {
   if (!main) return <span className={need ? 'lv-pill mainchip empty need' : 'lv-pill mainchip empty'} {...(at && tour(at))}><span className="mc-none">{t.ui.mainInGrid}</span></span>;
   return (
     <button type="button" className={open ? 'lv-pill mainchip open' : 'lv-pill mainchip'} aria-expanded={open} title={t.ui.mainChange} onClick={onToggle} {...(at && tour(at))}>
-      <span className="lv-seg on">{SHORT[main] ?? main}</span><span className="mc-act">{open ? t.ui.mainChipOpen : t.ui.mainChipChange}</span>
+      <span className="lv-seg on"><StatIcon stat={main} main /><span className="mc-name">{mainName(names, main)}</span></span><span className="mc-act">{open ? t.ui.mainChipOpen : t.ui.mainChipChange}</span>
     </button>
   );
 }

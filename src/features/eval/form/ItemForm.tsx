@@ -94,7 +94,7 @@ export function ItemForm({ s, dispatch, ctx, zone, hint = null, lock = null, ask
   );
   const mainField = weapon
     ? <MainPill all={pillAll} opts={opts} main={s.main} need={need === 'main'} at={at('pick' as const)} onPick={pickMain} />
-    : <MainChip main={s.main} open={mainOpen} need={need === 'main'} at={at('pick' as const)} onToggle={() => setMainOpen((x) => !x)} />;
+    : <MainChip main={s.main} names={ctx.idx.D.statNames} open={mainOpen} need={need === 'main'} at={at('pick' as const)} onToggle={() => setMainOpen((x) => !x)} />;
   const btChip = <BtChip value={s.bt} armor={armor} anchor={anchors} onPick={(bt) => dispatch({ type: 'bt', bt })} />;
 
   return (
