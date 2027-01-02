@@ -76,6 +76,10 @@ def default_cache_dir() -> Path:
         return Path.home() / "Library" / "Caches" / "outerplane-gear"
     return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "outerplane-gear"
 
+# Стат, который outerpedia пишет в приоритетах (пресеты tankDef/tankHP), но на 6★ он не выпадает: страница его
+# пропускает, это известный случай, а не опечатка — предупреждение не нужно.
+NON_SUBSTAT_TOKENS = {"CDMG RED%"}
+
 SOURCE_FILES = {
     "reco": "data/curated/gear-reco.json",
     "presets": "data/curated/gear-presets.json",
@@ -2299,7 +2303,7 @@ def build_view(label: str, b: dict, ctx: dict, ee_names: dict, warn: Warnings) -
     subs = parse_priority(subs_raw)
     for tok in {t for tier in subs for t in tier}:
         axis = tok.rstrip("%")
-        if tok not in ctx["sub_keys"] and axis not in ("ATK", "DEF", "HP"):
+        if tok not in ctx["sub_keys"] and axis not in ("ATK", "DEF", "HP") and tok not in NON_SUBSTAT_TOKENS:
             warn.add(f"{label}: в приоритете «{tok}», но такой сабстат на 6★ не выпадает — страница его пропустит")
 
     note = b.get("note")
