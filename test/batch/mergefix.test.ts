@@ -270,12 +270,19 @@ describe('a taken-off armor piece names its set (owner 2026-11-29)', () => {
       return (['ru', 'en'] as const).map((lang) => {
         const body = new JSDOM(`<body>${renderToStaticMarkup(createElement(IndexContext.Provider, { value: idx }, createElement(LangContext.Provider, { value: TEXTS[lang] },
           createElement(BatchWalk, { ctx, done: batchOf([]).done, plan: p, walk: walkOf(p), note: '', onTick: () => {}, onDone: () => {} }))))}</body>`).window.document.body;
+        // the lock line stands before the new piece's substats, every other fate line after them
+        const [off] = body.querySelectorAll('.bstep-off'), subs = body.querySelector('.bstep-subs');
+        if (off && subs) lineBefore.push(!!(off.compareDocumentPosition(subs) & 4));
         return [...body.querySelectorAll('.bstep-off')].map((e) => e.textContent);
       });
     };
+    const lineBefore: boolean[] = [];
     expect(offs(epic, { kind: 'inventory' })).toEqual([['Снятая броня — Epic: просто в инвентарь, ничего не\u00A0делай'], ['Removed armor — Epic: just to the inventory, nothing to do']]);
     expect(offs(leg, { kind: 'wear', c: luna, instead: null })[0]).toEqual(['Снятая броня — наденешь на Luna (шаг ниже)']);
-    expect(offs(leg, { kind: 'keep', c: caren, t4: false, held: true })).toEqual([['Снятая броня — под замок: запас Caren (шаг «Замок»)'], ['Removed armor — lock it: Caren\'s reserve (the "Lock" step)']]);
+    // a piece to lock is the step's first line, before the new one goes on — not a fate line at the end (owner 2027-01-02)
+    expect(offs(leg, { kind: 'keep', c: caren, t4: false, held: true })).toEqual([['Надетая броня — сначала под замок: запас Caren'], ['Worn armor — lock it first: Caren\'s reserve']]);
+    expect(offs(leg, { kind: 'keep', c: caren, t4: false })[0]).toEqual(['Надетая броня — сначала под замок: для Caren']);
+    expect(lineBefore).toEqual([false, false, false, false, true, true, true, true]);
     // a piece bound for the dismantle shows its set and substats right here (owner 2026-12-19), not only at the last stage
     const [junkRu] = offs(leg, { kind: 'junk', piece: leg });
     expect(junkRu).toHaveLength(1);

@@ -232,6 +232,27 @@ describe('an equip step says what becomes of the piece it takes off (owner 2026-
     expect(offOf(planOf(old, { kind: 'wear', c: luna, instead: null }))).toMatchObject({ off: { kind: 'wear', c: { name: 'Luna' } } });
     expect(offOf(planOf(old, { kind: 'junk' }))).toMatchObject({ off: { kind: 'junk' } });
   });
+  it('a kept piece the equip takes off is locked in that step: no stage 2 step for it (owner 2027-01-02)', () => {
+    const stagesOf = (plan: Plan) => walkOf(plan).steps.map((s) => s.stage);
+    // Legendary kept (held / for another hero / reserve): the equip says it, the lock stage stays empty
+    expect(stagesOf(planOf(old, { kind: 'keep', c: caren, t4: false, held: true }))).toEqual([1]);
+    expect(stagesOf(planOf(old, { kind: 'keep', c: luna, t4: false }))).toEqual([1]);
+    expect(stagesOf(planOf(old, { kind: 'reserve', c: luna }))).toEqual([1]);
+    expect(stagesOf(planOf(old, { kind: 'same', same: { c: luna, piece: good('s') } }))).toEqual([1]);
+    // other fates never had a lock step
+    expect(stagesOf(planOf(old, { kind: 'wear', c: luna, instead: null }))).toEqual([1, 1]);
+    // a piece of the batch kept for a hero still has its lock step; only the taken-off one moved into the equip
+    const kept = { id: '2', n: 2, input: x('k'), fate: { kind: 'keep', c: luna, t4: false } };
+    const plan = planOf(old, { kind: 'keep', c: caren, t4: false, held: true });
+    const both = { ...plan, lines: [...plan.lines, kept] } as unknown as Plan;
+    expect(walkOf(both).steps.map((s) => [s.stage, s.key])).toEqual([[1, 'eq:1'], [2, 'lk:2']]);
+  });
+  it('an equip that takes nothing off has no lock line; a piece no equip step speaks for keeps its lock step', () => {
+    // the taken-off line of a hero with no equip step for that slot (nothing carries it) must not vanish
+    const lone = { lines: [{ id: '1~1', n: 1, off: { piece: old, c: caren, was: 'worn' }, input: inputOfPiece(old), fate: { kind: 'keep', c: caren, t4: false, held: true } }],
+      st: { v: 3, seq: 0, pieces: {}, pools: {}, worn: {} } } as unknown as Plan;
+    expect(walkOf(lone).steps.map((s) => s.stage)).toEqual([2]);
+  });
   it('fed: to this very step\'s Breakthrough, or to another hero\'s worn or set-aside piece', () => {
     expect(offOf(planOf(old, { kind: 'feed', to: { entry: 1 } }))).toMatchObject({ off: { kind: 'feed', here: true } });
     const lH = good('lH');

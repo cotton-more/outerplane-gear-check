@@ -478,10 +478,14 @@ It reuses the model: `world:worldOf` builds each hero's **gauge** from `piecePoi
    fed** gets its Breakthrough inside its equip step («Затем Breakthrough этими», the tiers, the feed piece by piece —
    named, not «any»: nothing is locked yet); such a step comes after the equips that take its feed off other heroes.
    **The piece an equip takes off** (owner 2026-11-29, `walk:OffFate`): the equip step's last line says its fate, so the
-   player never has to match it with a later stage — «Снятая броня — Epic: просто в инвентарь, ничего не делай», «— под
-   замок: запас Kuro (шаг «Замок»)» (held or a reserve; «для X» when kept for X), «— наденешь на Aisla (шаг ниже)», «— корм
-   этому Breakthrough» / «— корм: Breakthrough шлема Caren», «— в разбор (последний этап)». The piece is the hero's worn one
-   of that slot in the game — the plan's `off` line with `was: 'worn'`, that hero and slot; an empty slot has no line.
+   player never has to match it with a later stage — «Снятая броня — Epic: просто в инвентарь, ничего не делай»,
+   «— наденешь на Aisla (шаг ниже)», «— корм этому Breakthrough» / «— корм: Breakthrough шлема Caren», «— в разбор
+   (последний этап)». The piece is the hero's worn one of that slot in the game — the plan's `off` line with `was: 'worn'`,
+   that hero and slot; an empty slot has no line. **A kept one is locked in the equip step itself** (owner 2027-01-02): «Надетая
+   броня — сначала под замок: запас Kuro» (held or a reserve; «для X» when kept for X) is the step's FIRST line, under the
+   title — in the game the worn piece is locked before the new one goes on, so there is no separate stage 2 step for it
+   (`walkOf` drops the lock step of a line an equip step carries; a taken-off piece no equip step speaks for keeps its step).
+   Stage 2 stays for the batch's own kept pieces, set-aside look-alikes and bench pieces.
    **«Против нынешней»** (owner 2026-12-26, `why:whyOf`; information only — the plan has decided already): under the substat column of
    an equip step that takes a piece off, what the new piece changes against it, so a piece the game's compare panel calls worse
    («Speed +9 → +6») can be seen to count as better. One slot of the hero's layout at the plan's end, with the new piece and with the

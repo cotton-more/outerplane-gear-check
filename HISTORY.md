@@ -1040,3 +1040,18 @@ fed there — the reason says «скамейка» before «weak». The stored r
 per-piece «why not» for a Legendary the verdict keeps (nothing to explain).
 **Checks.** `test/batch/nope.test.ts` (taken off / T0 / T1 / «T?», bench holder, T4 holder, the walk), the dismantle-step test in
 `mergefix.test.ts`; the owner's latest backup rendered the two lines for his Immortal Pride.
+
+## 0350 Batch — the worn piece is locked in its equip step
+No folder (owner idea in chat, 2027-01-02). **Why.** An equip step ended with «Снятое оружие — под замок: запас Kitsune… (шаг
+«Замок»)» and the same piece came again in stage 2 — two visits to one hero for one piece. In the game the worn piece can be
+locked before the new one goes on, so the lock belongs to the equip.
+**What we built** (MODEL.md §8 item 7). A piece an equip takes off and the plan keeps (`keep` held or for a hero, `reserve`,
+`same`) is the FIRST line of that equip step — «Надетая броня — сначала под замок: запас Kuro» (`batch.lockFirst` + `offLock`) —
+and `walkOf` drops its stage 2 step (`lockedHere`). The other fates keep their line at the end. Stage 2 stays for the batch's
+own kept pieces, set-aside look-alikes and bench pieces; a taken-off piece no equip step speaks for keeps its lock step.
+**Owner decisions.** Lock in the equip step, before the equip — 2027-01-02. The line names no piece (the worn one is the only
+one in that slot; the junk line shows its piece because it is about to be destroyed).
+**Not built and why.** A second tick for the lock inside the equip card (one tick = lock + equip, the card is the checkbox);
+the tour tip keeps «надеть, замок, Breakthrough, разобрать» — the stages still exist.
+**Checks.** `test/batch/walk.test.ts` (no stage 2 step for the three fates and `same`, the batch's own lock stays, a lone
+taken-off line keeps its step), the texts in `mergefix.test.ts`.

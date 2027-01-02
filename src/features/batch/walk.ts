@@ -3,12 +3,13 @@
 // stats, and a Breakthrough in the middle of the walk moves the list). The dismantle comes last, so nothing meant for a
 // Breakthrough is dismantled by mistake (owner 2026-10-09).
 //   1 equip — at the hero: «Caren → шлем» + substats as the game shows them, to check after a tap; last — what becomes of
-//     the piece the game takes off the hero (OffFate, owner 2026-11-29). A piece taken off one
+//     the piece the game takes off the hero (OffFate, owner 2026-11-29); when it is kept (a lock), the line comes FIRST and the
+//     stage 2 step for it is dropped: the player locks the worn piece, then puts the new one on (owner 2027-01-02). A piece taken off one
 //     hero and put on another — after the equip that takes it off. A piece of the batch the plan feeds gets its
 //     Breakthrough right in its equip step (owner 2026-11-28: equip, then Breakthrough at the same hero), the feed named
 //     piece by piece — nothing is locked yet, so «any from the list» could eat a kept one; such a step comes after the
 //     equips that take its feed off other heroes.
-//   2 lock — what is kept: set aside, reserves, «Спорно → Отложить», a set-aside look-alike («same»).
+//   2 lock — what is kept: set aside, reserves, a set-aside look-alike («same»); not the piece an equip takes off (stage 1 says it).
 //   3 Breakthrough — the other targets (worn before the batch, set aside): how many from the list, and how many set-aside
 //     ones to unlock first. Kept pieces are worn or locked by now, so any piece of the kind will do; the target and every
 //     piece are named by stats («several identical — take the first», owner 2026-10-09). A target that isn't worn is
@@ -34,7 +35,8 @@ export interface Kept { n: number; input: ItemInput; c: Char; why: 'keep' | 'res
 export interface Feed { n: number; unlock: number; takeOff: number; mats: { where: Where; input: ItemInput }[]; from: Bt | null; to: Bt | null; steps: number }
 // what becomes of the piece an equip takes off the hero in the game — the equip step says it, not only a later stage
 // (owner 2026-11-29): an Epic just goes to the inventory; a Legendary is locked (kept for a hero, or a reserve), worn by
-// another hero (a step below), fed (to this step's own Breakthrough, or to another target) or dismantled
+// another hero (a step below), fed (to this step's own Breakthrough, or to another target) or dismantled. The lock is done
+// in the equip step itself, before the new piece goes on (owner 2027-01-02): the piece has no stage 2 step of its own
 export type OffFate =
   | { kind: 'epic' }
   | { kind: 'inventory' }                                     // a Legendary into the inventory (the bench plan: never dismantled)
@@ -184,8 +186,8 @@ export function walkOf(plan: Plan, bench?: (n: number) => Exclude<Where, { n: nu
   }
   // the piece each equip takes off in the game: what the hero wears there now — the plan's line of the hero's worn piece
   // of that slot (one per hero and slot; a record the plan put on and replaced again never went on in the game)
-  const offFate = (s: Extract<Step, { stage: 1 }>): OffFate | undefined => {
-    const l = plan.lines.find((x) => x.off?.was === 'worn' && x.off.c.id === s.c.id && x.off.piece.slot === s.slot);
+  const takenOffBy = (s: Extract<Step, { stage: 1 }>) => plan.lines.find((x) => x.off?.was === 'worn' && x.off.c.id === s.c.id && x.off.piece.slot === s.slot);
+  const offFate = (s: Extract<Step, { stage: 1 }>, l: Line | undefined): OffFate | undefined => {
     if (!l?.off) return undefined;
     const f = l.fate, id = l.off.piece.id;
     switch (f.kind) {
@@ -204,10 +206,16 @@ export function walkOf(plan: Plan, bench?: (n: number) => Exclude<Where, { n: nu
       default: return undefined;
     }
   };
-  for (const s of order) { const o = offFate(s); if (o) s.off = o; }
+  // a kept piece the equip takes off is locked in that equip step (first, before the new one goes on): no lock step of its own
+  const lockedHere = new Set<string>();
+  for (const s of order) {
+    const l = takenOffBy(s), o = offFate(s, l);
+    if (o) s.off = o;
+    if (l && o?.kind === 'lock') lockedHere.add(`lk:${l.id}`);
+  }
   // dismantle: in the order of the batch; pieces with no number after them
   junk.sort((a, z) => ('n' in a.where ? a.where.n : Infinity) - ('n' in z.where ? z.where.n : Infinity));
   const dz: Extract<Step, { stage: 4 }>[] = junk.length
     ? [{ key: 'dz', stage: 4, where: junk.map((x) => x.where), inputs: junk.map((x) => x.input), nopes: junk.map((x) => x.nope), unlock: unlockJunk, takeOff: offJunk, left: bt.length > 0 || order.some((s) => s.bt) }] : [];
-  return { steps: [...order, ...lock, ...bt, ...dz] };
+  return { steps: [...order, ...lock.filter((s) => !lockedHere.has(s.key)), ...bt, ...dz] };
 }

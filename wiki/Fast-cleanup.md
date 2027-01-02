@@ -106,12 +106,14 @@ anything else. Both grades? Two batches: Legendary first, then Epic — the seco
       accessory's item, armor's set ("Speed Set"). When the plan feeds the piece at once, below comes "Then
       Breakthrough with these" with the tiers (◆◆◇◇, "T0 → T2") and each piece of feed by its substats (a feed at T1–T4 shows its tier, "Speed Set · T1": it goes into the target with the piece, which is why one feed can give "T0 → T2"): equip it and
       do the Breakthrough right there, at that hero — with exactly these pieces, not any: nothing is locked yet, and
-      "any" could be a piece you keep. The last line — what becomes of the piece the game took off the hero: "Removed
-      armor — Epic: just to the inventory, nothing to do"; a Legendary's fate: "lock it: Kuro's reserve (the "Lock"
-      step)", "goes on Aisla (a step below)", "feed to this Breakthrough" or "feed: Breakthrough of Caren's helmet",
+      "any" could be a piece you keep. When the plan keeps the piece the hero wears in that slot, the **first** line under the
+      title says so: "Worn armor — lock it first: Kuro's reserve" (or "…: for Aisla") — lock the worn piece in the game, then
+      put the new one on; that piece has no Lock step of its own. The last line — what becomes of the piece the game took off the hero: "Removed
+      armor — Epic: just to the inventory, nothing to do"; a Legendary's fate: "goes on Aisla (a step below)",
+      "feed to this Breakthrough" or "feed: Breakthrough of Caren's helmet",
       "dismantle (the last stage)" — right under that line the piece's name and substats as the game shows them,
       so you can recognise it without waiting for the last stage, and below them why nobody takes it (the two lines above).
-   2. **Lock** what you keep: the title says what it is — armor its slot ("Helmet"), a weapon or accessory its item;
+   2. **Lock** what you keep (not the piece an equip takes off — that one is locked in its equip step): the title says what it is — armor its slot ("Helmet"), a weapon or accessory its item;
       below it for whom: "for Gnosis Domine" (set aside to wear when the set comes together), "for Gnosis Domine ·
       reserve: feed once a good Speed helmet drops" — Breakthrough material for a piece the hero doesn't have yet (a
       weapon or accessory names the main stat it waits for: "…once a Spirit of Unification · PEN% drops", the item in red), and the substats to check. A lock means "in someone's

@@ -58,7 +58,7 @@ function DescLine({ ctx, t, w, feed }: { ctx: Ctx; t: Texts; w: Exclude<Where, {
 // weapon or accessory, for whom the kept piece stays, lines under it, and — for an equip and a lock — the substats as a
 // column, line for line as the game's middle panel shows them (owner 2026-10-08); an equip's own Breakthrough under them
 // (`then`, owner 2026-11-28)
-interface StepText { title: string; hero: Char | null; paint?: { what: string; grade: ItemInput['grade'] }; cap?: string; grade?: ItemInput['grade']; kept?: { text: string; c: Char | null; x: ItemInput }; more: ReactNode[]; subs?: string[]; bt?: Bt; then?: Then; off?: ReactNode }
+interface StepText { title: string; hero: Char | null; paint?: { what: string; grade: ItemInput['grade'] }; cap?: string; grade?: ItemInput['grade']; kept?: { text: string; c: Char | null; x: ItemInput }; more: ReactNode[]; subs?: string[]; bt?: Bt; then?: Then; off?: ReactNode; lockFirst?: ReactNode }
 // the Breakthrough right after an equip: the pips, the set-aside ones to unlock, the feed piece by piece
 interface Then { from: number | null; to: number | null; steps: number; unlock: number; takeOff: number; mats: ReactNode[] }
 // a Breakthrough step (owner 2026-10-10, «target card + pips»): the target as a card — its item, all its substats and its
@@ -132,12 +132,15 @@ const thenOf = (ctx: Ctx, t: Texts, f: Feed | undefined): Then | undefined =>
   f && { from: f.from, to: f.to, steps: f.steps, unlock: f.unlock, takeOff: f.takeOff, mats: matsOf(ctx, t, f) };
 
 // an equip step's last line: what becomes of the piece the game takes off the hero (owner 2026-11-29) — «Снятая броня —
-// Epic: просто в инвентарь, ничего не делай», «Снятая броня — наденешь на Aisla (шаг ниже)»; the hero it names, tagged
+// Epic: просто в инвентарь, ничего не делай», «Снятая броня — наденешь на Aisla (шаг ниже)»; the hero it names, tagged.
+// A piece to lock is the exception: it is the step's FIRST line, «Надетая броня — сначала под замок: запас Kuro» — in the game
+// the worn piece is locked before the new one goes on (owner 2027-01-02)
 function offLine(ctx: Ctx, t: Texts, s: Extract<Step, { stage: 1 }>): ReactNode {
   const o = s.off;
   if (!o) return null;
   const b = t.batch;
-  const what = o.kind === 'epic' ? b.offEpic : o.kind === 'inventory' ? b.offInventory : o.kind === 'lock' ? b.offLock(o.c.name, o.reserve) : o.kind === 'wear' ? b.offWear(o.c.name)
+  if (o.kind === 'lock') return withHero(b.lockFirst(s.slot, b.offLock(o.c.name, o.reserve)), o.c);
+  const what = o.kind === 'epic' ? b.offEpic : o.kind === 'inventory' ? b.offInventory : o.kind === 'wear' ? b.offWear(o.c.name)
     : o.kind === 'junk' ? b.offJunk : o.here ? b.offFeedHere : b.offFeed(o.slot, o.c.name, o.stash);
   const line = withHero(b.offFate(s.slot, what), 'c' in o ? o.c : null);
   if (o.kind !== 'junk') return line;
@@ -192,13 +195,14 @@ function stepText(ctx: Ctx, t: Texts, s: Step): StepText {
       // a piece taken off another hero or set aside is named by its hero, then its caption line
       const w = s.where;
       const then = thenOf(ctx, t, s.bt);
-      const off = offLine(ctx, t, s);
+      const line = offLine(ctx, t, s);
+      const [lockFirst, off] = s.off?.kind === 'lock' ? [line, null] : [null, line];
       if ('n' in w) {
         const what = batchCaption(t, ctx.idx, formPiece(s.input));
-        return { title: t.batch.equipTo(s.c.name, what), hero: s.c, paint: { what, grade: s.input.grade }, grade: s.input.grade, more: [], subs: gameSubs(ctx.idx, s.subs), then, off };
+        return { title: t.batch.equipTo(s.c.name, what), hero: s.c, paint: { what, grade: s.input.grade }, grade: s.input.grade, more: [], subs: gameSubs(ctx.idx, s.subs), then, off, lockFirst };
       }
       return { title: t.batch.equipTo(s.c.name, t.batch.offAt(w.off.slot, w.c.name, w.was)), hero: s.c, cap: capOf(ctx, t, s.input), grade: s.input.grade,
-        more: w.was === 'on' ? [withHero(t.batch.onNow(w.c.name), w.c)] : [], subs: gameSubs(ctx.idx, s.subs), then, off };
+        more: w.was === 'on' ? [withHero(t.batch.onNow(w.c.name), w.c)] : [], subs: gameSubs(ctx.idx, s.subs), then, off, lockFirst };
     }
     case 2: {
       if (!('n' in s.where)) {
@@ -271,7 +275,7 @@ export function BatchWalk({ ctx, done: ticked, plan, walk, note, onTick, onDone 
             {st === 3 && <p className="muted small">{t.batch.btNote}</p>}
             <ol className="bgear-list">
               {steps.map((s) => {
-                const { title, hero, paint, cap, grade, kept, more, subs, bt, then, off } = stepText(ctx, t, s);
+                const { title, hero, paint, cap, grade, kept, more, subs, bt, then, off, lockFirst } = stepText(ctx, t, s);
                 const done = ticked.includes(s.key);
                 return (
                   <li key={s.key} className={`bgear-row bstep${done ? ' done' : ''}`}>
@@ -287,6 +291,8 @@ export function BatchWalk({ ctx, done: ticked, plan, walk, note, onTick, onDone 
                         {cap && <span className={`bstep-m gname ${gradeTone(grade)}`}>{cap}</span>}
                         {kept && <span className="bstep-k">{withWait(kept.text, kept.c, t, ctx, kept.x)}</span>}
                         {more.map((m, i) => <span key={i} className="bstep-m">{m}</span>)}
+                        {/* the worn piece to lock — first: in the game it is locked before the new one goes on (owner 2027-01-02) */}
+                        {lockFirst && <span className="bstep-m bstep-off">{lockFirst}</span>}
                         {bt && <BtCard ctx={ctx} t={t} bt={bt} />}
                         {subs && <SubLines subs={subs} />}
                         {whys.has(s.key) && <WhyBlock ctx={ctx} t={t} w={whys.get(s.key)!} />}
